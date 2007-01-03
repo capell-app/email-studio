@@ -13,6 +13,7 @@ use Capell\EmailStudio\Models\EmailSuppression;
 use Capell\Tests\AbstractTestCase;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 it('throttles provider webhook events', function (): void {
     $route = Route::getRoutes()->getByName('capell-email-studio.provider-events');
@@ -198,6 +199,9 @@ it('does not let delayed sent events regress bounced recipients', function (): v
     expect($recipient->refresh()->status)->toBe(EmailRecipientStatus::Bounced);
 });
 
+/**
+ * @return TestResponse<Response>
+ */
 function postSignedEmailStudioWebhook(AbstractTestCase $testCase, string $token, string $body, string $secret): TestResponse
 {
     return $testCase->call(

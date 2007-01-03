@@ -10,6 +10,8 @@ use Spatie\LaravelData\Data;
 class EmailTemplateDefinitionData extends Data
 {
     /**
+     * @param  view-string|null  $htmlView
+     * @param  view-string|null  $textView
      * @param  list<EmailTemplateVariableData>  $variables
      * @param  array<string, mixed>  $sampleData
      * @param  array<int, array{email: string, name?: string|null}>  $cc

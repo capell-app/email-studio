@@ -130,6 +130,7 @@ class RegisterAuthEmailTemplatesAction
     }
 
     /**
+     * @param  view-string  $htmlView
      * @param  list<string>  $variables
      * @param  array<string, mixed>  $sampleData
      */
