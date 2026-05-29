@@ -22,6 +22,7 @@ use Capell\EmailStudio\Support\EmailTemplateRegistry;
 use Capell\EmailStudio\Support\Providers\FakeEmailProviderAdapter;
 use Capell\EmailStudio\Support\Providers\PostmarkEmailProviderAdapter;
 use Capell\EmailStudio\Support\Providers\SmtpEmailProviderAdapter;
+use Override;
 use Spatie\LaravelPackageTools\Package;
 
 class EmailStudioServiceProvider extends AbstractPackageServiceProvider
@@ -48,6 +49,7 @@ class EmailStudioServiceProvider extends AbstractPackageServiceProvider
                 '2026_05_10_190847_08_create_email_suppressions_table',
                 '2026_05_10_190847_09_create_email_template_registrations_table',
                 '2026_05_10_190847_10_create_email_tracking_tokens_table',
+                '2026_05_21_000001_add_site_foreign_keys_to_email_studio_tables',
             ]);
     }
 
@@ -76,7 +78,8 @@ class EmailStudioServiceProvider extends AbstractPackageServiceProvider
         });
     }
 
-    private function isPackageInstalled(): bool
+    #[Override]
+    protected function isPackageInstalled(): bool
     {
         return CapellCore::isPackageInstalled(self::$packageName);
     }

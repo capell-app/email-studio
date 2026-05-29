@@ -118,13 +118,13 @@ class SendEmailAction
     private function recipientRows(SendEmailData $data): Collection
     {
         return collect([
-            'to' => $data->to,
-            'cc' => $data->cc,
-            'bcc' => $data->bcc,
+            'to' => $data->to->items(),
+            'cc' => $data->cc->items(),
+            'bcc' => $data->bcc->items(),
         ])->flatMap(fn (mixed $addresses, string $type): array => collect($addresses)
-            ->map(fn (mixed $address): array => [
+            ->map(fn (EmailAddressData $address): array => [
                 'type' => $type,
-                'address' => $address instanceof EmailAddressData ? $address : EmailAddressData::from($address),
+                'address' => $address,
             ])
             ->all())
             ->values();
@@ -135,12 +135,8 @@ class SendEmailAction
      */
     private function headersToArray(SendEmailData $data): array
     {
-        return collect($data->headers)
-            ->mapWithKeys(function (mixed $header): array {
-                $headerData = $header instanceof EmailHeaderData ? $header : EmailHeaderData::from($header);
-
-                return [$headerData->name => $headerData->value];
-            })
+        return collect($data->headers->items())
+            ->mapWithKeys(fn (EmailHeaderData $header): array => [$header->name => $header->value])
             ->all();
     }
 }
