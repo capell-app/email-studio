@@ -6,7 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^4.0",
     "version": "4.x-dev",
-    "description": "Email Studio gives Capell a transactional email centre for reusable templates, delivery profiles, send audit trails, suppressions, replies, and provider events.",
+    "description": "Email Studio gives every Capell site a reliable transactional-email core. Define reusable, locale- and site-scoped templates that render through a deliberately safe placeholder engine (HTML-escaped, missing-variable-strict in production), then send through delivery profiles backed by pluggable provider adapters. Every send is rendered to an immutable snapshot, screened against site and global suppression lists, and delivered via a queue job that records per-recipient outcomes for support and audit. Provider event webhooks can now write delivery events back into the audit trail; roadmap slices add open/click tracking, one-click unsubscribe, inbound replies, and an in-panel template studio.",
     "product": {
         "group": "Capell Communications",
         "tier": "premium",
@@ -36,22 +36,57 @@
         "admin": ["Capell\\EmailStudio\\Providers\\AdminServiceProvider"],
         "frontend": ["Capell\\EmailStudio\\Providers\\FrontendServiceProvider"]
     },
-    "contributes": [],
+    "contributes": [
+        {
+            "type": "admin-resource",
+            "class": "Capell\\EmailStudio\\Manifest\\SentEmailResourceContribution",
+            "resourceClass": "Capell\\EmailStudio\\Filament\\Resources\\SentEmails\\SentEmailResource"
+        },
+        {
+            "type": "model",
+            "class": "Capell\\EmailStudio\\Manifest\\SentEmailModelContribution",
+            "modelClass": "Capell\\EmailStudio\\Models\\SentEmail"
+        },
+        {
+            "type": "setting",
+            "class": "Capell\\EmailStudio\\Manifest\\EmailStudioSettingsContribution",
+            "settingsClass": "Capell\\EmailStudio\\Settings\\EmailStudioSettings",
+            "settingsGroup": "email_studio"
+        },
+        {
+            "type": "scheduled-job",
+            "class": "Capell\\EmailStudio\\Manifest\\TrackedEmailPurgeScheduleContribution",
+            "command": "capell-email-studio:purge-tracked-emails",
+            "frequency": "daily"
+        }
+    ],
     "database": {
         "migrations": true,
-        "settings": false,
-        "requiredTables": []
+        "settings": true,
+        "requiredTables": ["sent_emails", "sent_emails_url_clicked"]
     },
     "commands": {
         "install": null,
         "setup": null,
         "demo": null,
-        "doctor": null
+        "doctor": null,
+        "retention": "capell-email-studio:prune-bodies",
+        "mailTrackerPurge": "Capell\\EmailStudio\\Console\\Commands\\PurgeTrackedEmailsCommand"
     },
-    "settings": [],
+    "actions": {
+        "applyMailTrackerSettings": "Capell\\EmailStudio\\Actions\\ApplyMailTrackerSettingsAction",
+        "purgeTrackedEmails": "Capell\\EmailStudio\\Actions\\PurgeTrackedEmailsAction",
+        "recordProviderEvent": "Capell\\EmailStudio\\Actions\\RecordProviderEventAction",
+        "validateProviderWebhookSignature": "Capell\\EmailStudio\\Actions\\ValidateProviderWebhookSignatureAction"
+    },
+    "settings": ["Capell\\EmailStudio\\Settings\\EmailStudioSettings"],
     "permissions": [],
     "capabilities": [
         "delivery-audit",
+        "mail-tracker-admin",
+        "mail-tracker-retention",
+        "provider-event-ingestion",
+        "provider-normalization-foundation",
         "provider-adapters",
         "suppressions",
         "template-rendering",
@@ -93,7 +128,7 @@
         },
         {
             "key": "email-studio.provider-events",
-            "label": "Provider webhook events and inbound replies normalize into local records",
+            "label": "Provider webhook and inbound reply normalization foundations are present",
             "class": "Capell\\EmailStudio\\Health\\EmailStudioHealthCheck",
             "severity": "warning",
             "surface": "frontend"
@@ -106,17 +141,37 @@
         "privateDocsRequested": true
     },
     "marketplace": {
-        "summary": "Email Studio gives Capell a transactional email centre for reusable templates, delivery profiles, send audit trails, suppressions, replies, and provider events.",
+        "summary": "Email Studio is Capell's transactional-email engine: site-scoped reusable templates with safe {{ variable }} rendering, pluggable delivery profiles and provider adapters, suppression enforcement, and a queued, auditable per-recipient send pipeline.",
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",
-                "alt": "Email Studio extension preview image",
-                "caption": "Email Studio extension preview"
+                "alt": "Email Studio sent email index captured from the Capell screenshot runner",
+                "caption": "Runner-captured sent email activity in Capell admin"
+            },
+            {
+                "path": "docs/screenshots/sent-emails-index.png",
+                "alt": "Email Studio sent emails table with MailTracker opens and clicks",
+                "caption": "Sent email activity table"
+            },
+            {
+                "path": "docs/screenshots/sent-emails-index-dark.png",
+                "alt": "Email Studio sent emails table with MailTracker opens and clicks in dark mode",
+                "caption": "Sent email activity table in dark mode"
+            },
+            {
+                "path": "docs/screenshots/sent-email-view.png",
+                "alt": "Email Studio sent email detail page with headers and sandboxed HTML preview",
+                "caption": "Sent email detail view"
+            },
+            {
+                "path": "docs/screenshots/sent-email-view-dark.png",
+                "alt": "Email Studio sent email detail page with headers and sandboxed HTML preview in dark mode",
+                "caption": "Sent email detail view in dark mode"
             }
         ],
         "categories": ["admin", "communications", "console", "frontend"]
     },
     "contributionTraceability": {
-        "deferredContributions": ["model"]
+        "deferredContributions": []
     }
 }

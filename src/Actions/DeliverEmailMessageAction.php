@@ -6,15 +6,19 @@ namespace Capell\EmailStudio\Actions;
 
 use Capell\EmailStudio\Enums\EmailMessageStatus;
 use Capell\EmailStudio\Enums\EmailRecipientStatus;
+use Capell\EmailStudio\Exceptions\RetryableEmailDeliveryException;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
+use Capell\EmailStudio\Models\EmailRecipient;
 use Capell\EmailStudio\Support\EmailProviderRegistry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
-use RuntimeException;
 use Throwable;
 
+/**
+ * @method static EmailMessage run(EmailMessage|int $message)
+ */
 class DeliverEmailMessageAction
 {
     use AsAction;
@@ -33,56 +37,40 @@ class DeliverEmailMessageAction
         $this->markNewSuppressions($emailMessage);
 
         if (! $emailMessage->recipients()->where('status', EmailRecipientStatus::Queued->value)->exists()) {
-            $emailMessage->update([
-                'status' => EmailMessageStatus::Failed,
-                'failed_at' => now()->toImmutable(),
-                'failure_reason' => 'All recipients are suppressed.',
-            ]);
+            return MarkEmailMessageDeliveryFailedAction::run($emailMessage, 'All recipients are suppressed.') ?? $emailMessage;
+        }
 
-            return $emailMessage->fresh(['profile', 'recipients']) ?? $emailMessage;
+        $profile = $emailMessage->profile;
+
+        if (! $profile instanceof EmailProfile) {
+            return MarkEmailMessageDeliveryFailedAction::run($emailMessage, 'Email message profile must be loaded before delivery.') ?? $emailMessage;
         }
 
         try {
-            $profile = $emailMessage->profile;
-
-            throw_unless($profile instanceof EmailProfile, RuntimeException::class, 'Email message profile must be loaded before delivery.');
-
             $providerResult = resolve(EmailProviderRegistry::class)
                 ->adapter($profile->provider)
                 ->send($emailMessage->fresh(['profile', 'recipients']) ?? $emailMessage);
         } catch (Throwable $throwable) {
-            $this->markProviderFailure($emailMessage, $throwable->getMessage());
+            if ($emailMessage->queued_at === null) {
+                return MarkEmailMessageDeliveryFailedAction::run($emailMessage, $throwable->getMessage()) ?? $emailMessage;
+            }
 
-            return $emailMessage->fresh(['profile', 'recipients']) ?? $emailMessage;
+            $this->releaseForRetry($emailMessage, $throwable->getMessage());
+
+            throw RetryableEmailDeliveryException::provider($throwable);
         }
 
         if (! $providerResult->successful) {
-            $this->markProviderFailure($emailMessage, $providerResult->failureReason);
-
-            return $emailMessage->fresh(['profile', 'recipients']) ?? $emailMessage;
+            return MarkEmailMessageDeliveryFailedAction::run($emailMessage, $providerResult->failureReason) ?? $emailMessage;
         }
 
-        foreach ($emailMessage->recipients()->where('status', EmailRecipientStatus::Queued->value)->get() as $recipient) {
-            $recipientKey = (int) $recipient->getKey();
-            $failureReason = $providerResult->failedRecipientReasons[$recipientKey] ?? null;
+        $recipientWriteSummary = $this->applyProviderRecipientResults($emailMessage, $providerResult->recipientProviderMessageIds, $providerResult->failedRecipientReasons);
 
-            if ($failureReason !== null) {
-                $recipient->update([
-                    'status' => EmailRecipientStatus::Failed,
-                    'failure_reason' => $failureReason,
-                ]);
-
-                continue;
-            }
-
-            $recipient->update([
-                'status' => EmailRecipientStatus::Sent,
-                'provider_message_id' => $providerResult->recipientProviderMessageIds[$recipientKey] ?? null,
-                'sent_at' => now()->toImmutable(),
-            ]);
-        }
-
-        $emailMessage->update($this->messageStatusAttributes($emailMessage, $providerResult->failureReason));
+        $emailMessage->update($this->messageStatusAttributes(
+            $recipientWriteSummary['sent'],
+            $recipientWriteSummary['failed'],
+            $providerResult->failureReason,
+        ));
 
         return $emailMessage->fresh(['profile', 'recipients']) ?? $emailMessage;
     }
@@ -108,50 +96,118 @@ class DeliverEmailMessageAction
             ->update(['status' => EmailMessageStatus::Sending]) === 1);
     }
 
-    private function markProviderFailure(EmailMessage $message, ?string $failureReason): void
+    private function releaseForRetry(EmailMessage $message, ?string $failureReason): void
     {
-        $resolvedFailureReason = $failureReason ?? 'Provider failed to send the message.';
-
-        foreach ($message->recipients()->where('status', EmailRecipientStatus::Queued->value)->get() as $recipient) {
-            $recipient->update([
-                'status' => EmailRecipientStatus::Failed,
-                'failure_reason' => $resolvedFailureReason,
-            ]);
-        }
-
         $message->update([
-            'status' => EmailMessageStatus::Failed,
-            'failed_at' => now()->toImmutable(),
-            'failure_reason' => $resolvedFailureReason,
+            'status' => EmailMessageStatus::Queued,
+            'failed_at' => null,
+            'failure_reason' => $failureReason ?? 'Provider failed to send the message.',
         ]);
     }
 
     private function markNewSuppressions(EmailMessage $message): void
     {
+        $suppressedRecipientIds = [];
+
         foreach ($message->recipients()->where('status', EmailRecipientStatus::Queued->value)->get() as $recipient) {
-            if ((new CheckEmailSuppressionAction)->handle($recipient->email, $message->site_scope_key) === false) {
+            if (resolve(CheckEmailSuppressionAction::class)->handle($recipient->email, $message->site_scope_key) === false) {
                 continue;
             }
 
-            $recipient->update([
-                'status' => EmailRecipientStatus::Suppressed,
+            $suppressedRecipientIds[] = (int) $recipient->getKey();
+        }
+
+        if ($suppressedRecipientIds === []) {
+            return;
+        }
+
+        EmailRecipient::query()
+            ->whereKey($suppressedRecipientIds)
+            ->update([
+                'status' => EmailRecipientStatus::Suppressed->value,
                 'suppressed_at' => now()->toImmutable(),
             ]);
+    }
+
+    /**
+     * @param  array<int, string>  $providerMessageIds
+     * @param  array<int, string>  $failedRecipientReasons
+     * @return array{sent: int, failed: int}
+     */
+    private function applyProviderRecipientResults(EmailMessage $message, array $providerMessageIds, array $failedRecipientReasons): array
+    {
+        $totalRecipientCount = $message->recipients()->count();
+        $queuedRecipients = $message->recipients()
+            ->where('status', EmailRecipientStatus::Queued->value)
+            ->get([
+                'id',
+                'site_id',
+                'site_scope_key',
+                'email_message_id',
+                'type',
+                'email',
+                'normalized_email',
+                'email_hash',
+            ]);
+        $sentAt = now()->toImmutable();
+        $updatedAt = now()->toImmutable();
+        $sentRows = [];
+        $failedRecipientIdsByReason = [];
+
+        foreach ($queuedRecipients as $recipient) {
+            $recipientKey = $recipient->id;
+            $failureReason = $failedRecipientReasons[$recipientKey] ?? null;
+
+            if ($failureReason !== null) {
+                $failedRecipientIdsByReason[$failureReason][] = $recipientKey;
+
+                continue;
+            }
+
+            $sentRows[] = [
+                'id' => $recipientKey,
+                'site_id' => $recipient->site_id,
+                'site_scope_key' => $recipient->site_scope_key,
+                'email_message_id' => $recipient->email_message_id,
+                'type' => $recipient->type,
+                'email' => $recipient->email,
+                'normalized_email' => $recipient->normalized_email,
+                'email_hash' => $recipient->email_hash,
+                'status' => EmailRecipientStatus::Sent->value,
+                'provider_message_id' => $providerMessageIds[$recipientKey] ?? null,
+                'sent_at' => $sentAt,
+                'updated_at' => $updatedAt,
+            ];
         }
+
+        foreach ($failedRecipientIdsByReason as $failureReason => $recipientIds) {
+            EmailRecipient::query()
+                ->whereKey($recipientIds)
+                ->update([
+                    'status' => EmailRecipientStatus::Failed->value,
+                    'failure_reason' => $failureReason,
+                ]);
+        }
+
+        if ($sentRows !== []) {
+            EmailRecipient::query()->upsert(
+                $sentRows,
+                ['id'],
+                ['status', 'provider_message_id', 'sent_at', 'updated_at'],
+            );
+        }
+
+        return [
+            'sent' => count($sentRows),
+            'failed' => $totalRecipientCount - count($sentRows),
+        ];
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function messageStatusAttributes(EmailMessage $message, ?string $failureReason): array
+    private function messageStatusAttributes(int $sentCount, int $failedCount, ?string $failureReason): array
     {
-        $recipientStatuses = $message->recipients()->pluck('status');
-        $sentCount = $recipientStatuses->filter(
-            fn (EmailRecipientStatus|string $status): bool => ($status instanceof EmailRecipientStatus ? $status : EmailRecipientStatus::from($status)) === EmailRecipientStatus::Sent,
-        )->count();
-
-        $failedCount = $recipientStatuses->count() - $sentCount;
-
         if ($sentCount === 0) {
             return [
                 'status' => EmailMessageStatus::Failed,
