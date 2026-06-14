@@ -29,11 +29,14 @@ class EmailTemplateVariant extends Model
         'site_scope_key',
         'email_template_id',
         'email_profile_id',
+        'email_template_theme_id',
         'locale',
         'status',
         'version',
         'subject',
         'preview_text',
+        'cc',
+        'bcc',
         'html_body',
         'text_body',
         'approved_at',
@@ -67,6 +70,14 @@ class EmailTemplateVariant extends Model
     }
 
     /**
+     * @return BelongsTo<EmailTemplateTheme, $this>
+     */
+    public function theme(): BelongsTo
+    {
+        return $this->belongsTo(EmailTemplateTheme::class, 'email_template_theme_id');
+    }
+
+    /**
      * @return HasMany<EmailMessage, $this>
      */
     public function messages(): HasMany
@@ -82,6 +93,8 @@ class EmailTemplateVariant extends Model
     {
         return [
             'status' => EmailVariantStatus::class,
+            'cc' => 'array',
+            'bcc' => 'array',
             'approved_at' => 'immutable_datetime',
         ];
     }

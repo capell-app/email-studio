@@ -7,8 +7,9 @@ namespace Capell\EmailStudio\Providers;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Settings\SettingsGroupMetadata;
-use Capell\Core\Support\Settings\SettingsSchemaRegistry;
 use Capell\EmailStudio\Actions\ApplyMailTrackerSettingsAction;
+use Capell\EmailStudio\Actions\CreateDefaultEmailTemplateThemeAction;
+use Capell\EmailStudio\Actions\RegisterAuthEmailTemplatesAction;
 use Capell\EmailStudio\Console\Commands\PruneEmailBodiesCommand;
 use Capell\EmailStudio\Console\Commands\PurgeTrackedEmailsCommand;
 use Capell\EmailStudio\Enums\EmailProviderType;
@@ -21,6 +22,7 @@ use Capell\EmailStudio\Models\EmailReply;
 use Capell\EmailStudio\Models\EmailSuppression;
 use Capell\EmailStudio\Models\EmailTemplate;
 use Capell\EmailStudio\Models\EmailTemplateRegistration;
+use Capell\EmailStudio\Models\EmailTemplateTheme;
 use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Models\EmailTrackingToken;
 use Capell\EmailStudio\Models\SentEmail;
@@ -33,7 +35,11 @@ use Capell\EmailStudio\Support\Providers\FakeEmailProviderAdapter;
 use Capell\EmailStudio\Support\Providers\PostmarkEmailProviderAdapter;
 use Capell\EmailStudio\Support\Providers\SmtpEmailProviderAdapter;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Override;
 use Spatie\LaravelPackageTools\Package;
 
@@ -50,6 +56,7 @@ class EmailStudioServiceProvider extends AbstractPackageServiceProvider
     {
         return [
             '2026_06_05_000001_create_email_studio_settings',
+            '2026_06_13_000001_add_email_template_authoring_settings',
         ];
     }
 
@@ -73,6 +80,7 @@ class EmailStudioServiceProvider extends AbstractPackageServiceProvider
                 '2026_05_10_190847_09_create_email_template_registrations_table',
                 '2026_05_10_190847_10_create_email_tracking_tokens_table',
                 '2026_05_21_000001_add_site_foreign_keys_to_email_studio_tables',
+                '2026_06_13_000001_add_email_template_authoring_tables',
             ])
             ->hasCommand(PruneEmailBodiesCommand::class)
             ->hasCommand(PurgeTrackedEmailsCommand::class);
@@ -96,6 +104,8 @@ class EmailStudioServiceProvider extends AbstractPackageServiceProvider
             ->register(EmailProviderType::Postmark, new PostmarkEmailProviderAdapter));
 
         $this->app->booted(function (): void {
+            $this->registerRateLimiters();
+
             if (! $this->isPackageInstalled()) {
                 return;
             }
@@ -103,6 +113,8 @@ class EmailStudioServiceProvider extends AbstractPackageServiceProvider
             $this
                 ->registerModels()
                 ->registerSettings()
+                ->registerDefaultTemplateDefinitions()
+                ->registerDefaultTheme()
                 ->registerProtectedTables();
         });
     }
@@ -131,6 +143,7 @@ class EmailStudioServiceProvider extends AbstractPackageServiceProvider
 
             $this->publishes([
                 $provider->path() . '/2026_06_05_000001_create_email_studio_settings.php' => database_path('settings/2026_06_05_000001_create_email_studio_settings.php'),
+                $provider->path() . '/2026_06_13_000001_add_email_template_authoring_settings.php' => database_path('settings/2026_06_13_000001_add_email_template_authoring_settings.php'),
             ], 'capell-email-studio-settings');
         }
     }
@@ -143,9 +156,10 @@ class EmailStudioServiceProvider extends AbstractPackageServiceProvider
 
     private function registerModels(): self
     {
-        CapellCore::registerModels([
+        $this->surface()->models([
             EmailProfile::class,
             EmailTemplate::class,
+            EmailTemplateTheme::class,
             EmailTemplateVariant::class,
             EmailMessage::class,
             EmailRecipient::class,
@@ -163,11 +177,8 @@ class EmailStudioServiceProvider extends AbstractPackageServiceProvider
 
     private function registerSettings(): self
     {
-        /** @var SettingsSchemaRegistry $registry */
-        $registry = $this->app->make(SettingsSchemaRegistry::class);
-
-        $registry->registerSettingsClass(EmailStudioSettings::group(), EmailStudioSettings::class);
-        $registry->registerMetadata(new SettingsGroupMetadata(
+        $this->surface()->settingsClass(EmailStudioSettings::group(), EmailStudioSettings::class);
+        $this->surface()->settingsMetadata(new SettingsGroupMetadata(
             group: EmailStudioSettings::group(),
             label: 'capell-email-studio::settings.title',
             icon: Heroicon::OutlinedEnvelope,
@@ -175,7 +186,7 @@ class EmailStudioServiceProvider extends AbstractPackageServiceProvider
             navigationSort: 94,
             packageName: self::$packageName,
         ));
-        $registry->register(EmailStudioSettings::group(), EmailStudioSettingsSchema::class);
+        $this->surface()->settingsSchema(EmailStudioSettings::group(), EmailStudioSettingsSchema::class);
 
         return $this;
     }
@@ -209,6 +220,44 @@ class EmailStudioServiceProvider extends AbstractPackageServiceProvider
 
         CapellCore::registerProtectedTable(static fn (): string => 'sent_emails');
         CapellCore::registerProtectedTable(static fn (): string => 'sent_emails_url_clicked');
+        CapellCore::registerProtectedTable(static fn (): string => 'email_template_themes');
+
+        return $this;
+    }
+
+    private function registerDefaultTemplateDefinitions(): self
+    {
+        RegisterAuthEmailTemplatesAction::run();
+
+        if (
+            Schema::hasTable((new EmailTemplateRegistration)->getTable())
+            && ! EmailTemplateRegistration::query()->where('template_key', 'auth.verify-email')->exists()
+        ) {
+            resolve(EmailTemplateRegistry::class)->persist();
+        }
+
+        return $this;
+    }
+
+    private function registerDefaultTheme(): self
+    {
+        if (
+            Schema::hasTable((new EmailTemplateTheme)->getTable())
+            && ! EmailTemplateTheme::query()
+                ->where('site_scope_key', 'global')
+                ->where('key', 'default')
+                ->exists()
+        ) {
+            CreateDefaultEmailTemplateThemeAction::run();
+        }
+
+        return $this;
+    }
+
+    private function registerRateLimiters(): self
+    {
+        RateLimiter::for('capell-email-studio-provider-events', static fn (Request $request): Limit => Limit::perMinute(120)
+            ->by(hash('sha256', (string) $request->route('token') . '|' . (string) $request->ip())));
 
         return $this;
     }
