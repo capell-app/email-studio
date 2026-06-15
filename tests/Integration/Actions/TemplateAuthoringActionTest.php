@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 use Capell\EmailStudio\Actions\ActivateEmailTemplateVariantAction;
 use Capell\EmailStudio\Actions\BuildAuthEmailMailMessageAction;
+use Capell\EmailStudio\Actions\CaptureEmailTemplateThemeScreenshotAction;
 use Capell\EmailStudio\Actions\CreateDefaultEmailTemplateThemeAction;
 use Capell\EmailStudio\Actions\CreateEmailTemplateOverrideAction;
 use Capell\EmailStudio\Actions\RenderResolvedEmailTemplateAction;
+use Capell\EmailStudio\Contracts\CapturesEmailTemplateThemeScreenshots;
 use Capell\EmailStudio\Data\EmailContextData;
 use Capell\EmailStudio\Data\EmailTemplateDefinitionData;
 use Capell\EmailStudio\Data\EmailTemplateVariableData;
 use Capell\EmailStudio\Enums\EmailVariantStatus;
+use Capell\EmailStudio\Models\EmailTemplateTheme;
 use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
+use Capell\EmailStudio\Tests\Fixtures\ThemeScreenshotAdapterFixture;
 
 it('creates draft overrides from static definitions and activates versions with themed rendering', function (): void {
     CreateDefaultEmailTemplateThemeAction::run(null, 'global', 'default', 'Capell Mail');
@@ -64,6 +68,40 @@ it('creates draft overrides from static definitions and activates versions with 
     expect($rendered->subject)->toBe('Receipt for Ben')
         ->and($rendered->html)->toContain('Capell Mail')
         ->and($rendered->html)->toContain('View receipt');
+});
+
+it('retires neutral-locale active variants and captures theme screenshots through the configured adapter', function (): void {
+    $theme = CreateDefaultEmailTemplateThemeAction::run(null, 'global', 'default', 'Capell Mail');
+    app()->bind(CapturesEmailTemplateThemeScreenshots::class, ThemeScreenshotAdapterFixture::class);
+
+    $capturedTheme = CaptureEmailTemplateThemeScreenshotAction::run($theme);
+
+    expect($capturedTheme->screenshot_path)->toBe('email-themes/default.png');
+
+    resolve(EmailTemplateRegistry::class)->registerDefinition(new EmailTemplateDefinitionData(
+        key: 'system.notice',
+        packageName: 'capell-app/system',
+        name: 'System notice',
+        variables: [new EmailTemplateVariableData('name')],
+        subject: 'Notice {{ name }}',
+        html: '<p>{{ name }}</p>',
+    ));
+
+    $variant = CreateEmailTemplateOverrideAction::run('system.notice', null, 'global', null);
+    $variant->forceFill(['locale' => null])->save();
+
+    $activeVariant = EmailTemplateVariant::factory()
+        ->for($variant->template, 'template')
+        ->create([
+            'locale' => null,
+            'status' => EmailVariantStatus::Active,
+            'version' => 1,
+        ]);
+
+    ActivateEmailTemplateVariantAction::run($variant);
+
+    expect($activeVariant->refresh()->status)->toBe(EmailVariantStatus::Retired)
+        ->and(EmailTemplateTheme::query()->where('site_scope_key', 'global')->where('is_default', true)->count())->toBe(1);
 });
 
 it('builds auth replacement mail from registered static templates', function (): void {

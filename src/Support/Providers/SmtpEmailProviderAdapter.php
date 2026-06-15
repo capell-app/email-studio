@@ -70,8 +70,14 @@ class SmtpEmailProviderAdapter implements EmailProviderAdapter
             }
 
             foreach ($this->attachments($message) as $attachment) {
+                $contents = Storage::disk($attachment['disk'])->get($attachment['path']);
+
+                if (! is_string($contents)) {
+                    continue;
+                }
+
                 $mail->attachData(
-                    Storage::disk($attachment['disk'])->get($attachment['path']),
+                    $contents,
                     $attachment['name'],
                     ['mime' => $attachment['mime']],
                 );

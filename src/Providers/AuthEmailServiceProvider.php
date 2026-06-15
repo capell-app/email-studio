@@ -46,10 +46,16 @@ class AuthEmailServiceProvider extends ServiceProvider
 
         RegisterAuthEmailTemplatesAction::run();
 
-        VerifyEmail::toMailUsing(fn (object $notifiable, string $url): MailMessage => $this->verificationMail($notifiable, $url));
-        ResetPassword::toMailUsing(fn (object $notifiable, string $token): MailMessage => $this->passwordResetMail($notifiable, $token));
+        VerifyEmail::toMailUsing(fn (mixed $notifiable, string $url): MailMessage => is_object($notifiable)
+            ? $this->verificationMail($notifiable, $url)
+            : $this->defaultVerificationMail($url));
+        ResetPassword::toMailUsing(fn (mixed $notifiable, string $token): MailMessage => is_object($notifiable)
+            ? $this->passwordResetMail($notifiable, $token)
+            : $this->defaultPasswordResetMail(new class {}, $token));
 
-        Event::listen(Registered::class, fn (Registered $event): null => $this->sendLifecycleEmail('auth_send_welcome', 'auth.welcome', $event->user));
+        Event::listen(Registered::class, fn (Registered $event): null => $this->sendLifecycleEmail('auth_send_welcome', 'auth.welcome', $event->user, [
+            'action_url' => $this->loginUrl(),
+        ]));
         Event::listen(Verified::class, fn (Verified $event): null => $this->sendLifecycleEmail('auth_send_verified', 'auth.verified', $event->user));
         Event::listen(Login::class, fn (Login $event): null => $this->sendLifecycleEmail('auth_send_login', 'auth.login', $event->user, [
             'login_time' => now()->toDateTimeString(),
@@ -101,7 +107,7 @@ class AuthEmailServiceProvider extends ServiceProvider
                 'name' => $this->notifiableName($notifiable),
                 'email' => $this->notifiableEmail($notifiable),
                 'action_url' => $this->passwordResetUrl($notifiable, $token),
-                'expires_minutes' => config('auth.passwords.' . config('auth.defaults.passwords') . '.expire', 60),
+                'expires_minutes' => $this->passwordResetExpiryMinutes(),
             ]);
         } catch (Throwable $throwable) {
             report($throwable);
@@ -126,7 +132,7 @@ class AuthEmailServiceProvider extends ServiceProvider
             ->line(Lang::get('You are receiving this email because we received a password reset request for your account.'))
             ->action(Lang::get('Reset Password'), $this->passwordResetUrl($notifiable, $token))
             ->line(Lang::get('This password reset link will expire in :count minutes.', [
-                'count' => config('auth.passwords.' . config('auth.defaults.passwords') . '.expire', 60),
+                'count' => $this->passwordResetExpiryMinutes(),
             ]))
             ->line(Lang::get('If you did not request a password reset, no further action is required.'));
     }
@@ -141,6 +147,24 @@ class AuthEmailServiceProvider extends ServiceProvider
             'token' => $token,
             'email' => $this->notifiableEmail($notifiable),
         ], false));
+    }
+
+    private function passwordResetExpiryMinutes(): int
+    {
+        $broker = config('auth.defaults.passwords');
+        $broker = is_string($broker) && $broker !== '' ? $broker : 'users';
+        $minutes = config('auth.passwords.' . $broker . '.expire', 60);
+
+        return is_numeric($minutes) ? (int) $minutes : 60;
+    }
+
+    private function loginUrl(): string
+    {
+        if (app('router')->has('login')) {
+            return url(route('login', absolute: false));
+        }
+
+        return url('/login');
     }
 
     /**

@@ -104,15 +104,18 @@ class SendEmailAction
      */
     private function recipientRows(SendEmailData $data, ?ResolvedEmailTemplateData $resolvedTemplate = null): Collection
     {
+        $templateCc = $resolvedTemplate instanceof ResolvedEmailTemplateData ? $resolvedTemplate->cc : [];
+        $templateBcc = $resolvedTemplate instanceof ResolvedEmailTemplateData ? $resolvedTemplate->bcc : [];
+
         return collect([
             'to' => $data->to->items(),
             'cc' => [
                 ...$data->cc->items(),
-                ...$this->addressDataFromRows($resolvedTemplate?->cc ?? []),
+                ...$this->addressDataFromRows($templateCc),
             ],
             'bcc' => [
                 ...$data->bcc->items(),
-                ...$this->addressDataFromRows($resolvedTemplate?->bcc ?? []),
+                ...$this->addressDataFromRows($templateBcc),
             ],
         ])->flatMap(fn (mixed $addresses, string $type): array => collect($addresses)
             ->map(fn (EmailAddressData $address): array => [
@@ -129,12 +132,16 @@ class SendEmailAction
      */
     private function addressDataFromRows(array $addresses): array
     {
-        return collect($addresses)
-            ->map(static fn (array $address): EmailAddressData => new EmailAddressData(
+        $addressData = [];
+
+        foreach ($addresses as $address) {
+            $addressData[] = new EmailAddressData(
                 email: $address['email'],
                 name: is_string($address['name'] ?? null) ? $address['name'] : null,
-            ))
-            ->all();
+            );
+        }
+
+        return $addressData;
     }
 
     /**

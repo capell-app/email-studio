@@ -46,6 +46,26 @@ class EmailTemplateDefinitionData extends Data
     }
 
     /**
+     * @return array<string, bool>
+     */
+    public function variableRequirements(): array
+    {
+        return collect($this->variables)
+            ->mapWithKeys(static fn (EmailTemplateVariableData $variable): array => [
+                $variable->name => $variable->required,
+            ])
+            ->all();
+    }
+
+    public function isRenderable(): bool
+    {
+        return $this->html !== null
+            || $this->htmlView !== null
+            || $this->text !== null
+            || $this->textView !== null;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function sampleVariables(): array

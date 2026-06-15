@@ -11,7 +11,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Override;
 
 /**
+ * @property int|null $site_id
+ * @property string $site_scope_key
+ * @property string $key
+ * @property string $name
+ * @property bool $is_default
+ * @property string|null $logo_path
+ * @property string|null $logo_url
  * @property array<string, string>|null $colors
+ * @property string|null $screenshot_path
  */
 class EmailTemplateTheme extends Model
 {
@@ -27,6 +35,7 @@ class EmailTemplateTheme extends Model
         'is_default',
         'logo_path',
         'logo_url',
+        'screenshot_path',
         'colors',
     ];
 

@@ -20,6 +20,8 @@ return [
         'button_color' => 'Button text',
         'cc' => 'CC defaults',
         'content_bg_color' => 'Content background',
+        'coverage' => 'Coverage',
+        'default_locale' => 'Default locale',
         'default_theme' => 'Default',
         'email' => 'Email',
         'header_bg_color' => 'Header background',
@@ -34,6 +36,7 @@ return [
         'preview_text' => 'Preview text',
         'profile' => 'Delivery profile',
         'site_scope' => 'Site scope',
+        'screenshot_path' => 'Screenshot path',
         'status' => 'Status',
         'subject' => 'Subject',
         'template' => 'Template',
@@ -49,6 +52,7 @@ return [
         'override_created' => 'Template draft created from the static default.',
         'test_sent' => 'Test email sent.',
         'theme_defaulted' => 'Default email theme updated.',
+        'theme_screenshot_captured' => 'Theme screenshot captured.',
         'variant_activated' => 'Template variant activated.',
     ],
     'navigation' => [
@@ -67,6 +71,7 @@ return [
     'status' => [
         'active_override' => 'Active override',
         'draft_override' => 'Draft override',
+        'registration_only' => 'Registration only',
         'static' => 'Static default',
     ],
 ];

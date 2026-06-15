@@ -37,11 +37,37 @@ it('renders static email template definitions with dot variables and allow-liste
         ]),
     );
 
-    expect($rendered->subject)->toBe('Verify &lt;Ben&gt; for Capell Test')
+    expect($rendered->subject)->toBe('Verify <Ben> for Capell Test')
         ->and($rendered->previewText)->toBe('Use this link: https://example.test/verify?token=&lt;secret&gt;')
         ->and($rendered->html)->toContain('<p>Hello &lt;Ben&gt;</p>')
         ->and($rendered->html)->toContain('href="https://example.test/verify?token=&lt;secret&gt;"')
         ->and($rendered->text)->toBe('Hello <Ben>: https://example.test/verify?token=<secret>');
+});
+
+it('renders optional variables as empty strings and keeps subjects as plain text', function (): void {
+    $definition = new EmailTemplateDefinitionData(
+        key: 'demo.optional',
+        packageName: 'capell-app/demo',
+        name: 'Optional demo',
+        variables: [
+            new EmailTemplateVariableData('company.name'),
+            new EmailTemplateVariableData('optional_note', required: false),
+        ],
+        subject: "Hello {{ company.name }}\n{{ optional_note }}",
+        html: '<p>{{ company.name }}</p><p>{{ optional_note }}</p>',
+        text: '{{ company.name }} {{ optional_note }}',
+    );
+
+    $rendered = RenderEmailTemplateDefinitionAction::run(
+        definition: $definition,
+        context: new EmailContextData(variables: [
+            'company' => ['name' => 'Ben & Sons'],
+        ]),
+    );
+
+    expect($rendered->subject)->toBe('Hello Ben & Sons')
+        ->and($rendered->html)->toContain('Ben &amp; Sons')
+        ->and($rendered->html)->not->toContain('{{ optional_note }}');
 });
 
 it('rejects non allow-listed config variables in production rendering', function (): void {

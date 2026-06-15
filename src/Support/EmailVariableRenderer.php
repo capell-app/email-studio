@@ -7,6 +7,7 @@ namespace Capell\EmailStudio\Support;
 use Capell\EmailStudio\Exceptions\EmailTemplateRenderingException;
 use Capell\EmailStudio\Settings\EmailStudioSettings;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Stringable;
 use Throwable;
 
@@ -16,7 +17,7 @@ class EmailVariableRenderer
 
     /**
      * @param  array<string, mixed>  $variables
-     * @param  array<int, string>  $declaredVariables
+     * @param  array<int|string, bool|string>  $declaredVariables
      */
     public function renderHtml(string $template, array $variables, array $declaredVariables, bool $preview): string
     {
@@ -25,7 +26,22 @@ class EmailVariableRenderer
 
     /**
      * @param  array<string, mixed>  $variables
-     * @param  array<int, string>  $declaredVariables
+     * @param  array<int|string, bool|string>  $declaredVariables
+     */
+    public function renderSubject(string $template, array $variables, array $declaredVariables, bool $preview): string
+    {
+        $rendered = $this->render($template, $variables, $declaredVariables, $preview, escape: false);
+
+        return Str::of($rendered)
+            ->replaceMatches('/[\r\n\t]+/', ' ')
+            ->replaceMatches('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]+/', '')
+            ->squish()
+            ->toString();
+    }
+
+    /**
+     * @param  array<string, mixed>  $variables
+     * @param  array<int|string, bool|string>  $declaredVariables
      */
     public function renderText(?string $template, array $variables, array $declaredVariables, bool $preview): ?string
     {
@@ -38,7 +54,7 @@ class EmailVariableRenderer
 
     /**
      * @param  array<string, mixed>  $variables
-     * @param  array<int, string>  $declaredVariables
+     * @param  array<int|string, bool|string>  $declaredVariables
      */
     public function renderEscapedText(?string $template, array $variables, array $declaredVariables, bool $preview): ?string
     {
@@ -51,7 +67,7 @@ class EmailVariableRenderer
 
     /**
      * @param  array<string, mixed>  $variables
-     * @param  array<int, string>  $declaredVariables
+     * @param  array<int|string, bool|string>  $declaredVariables
      */
     private function render(
         string $template,
@@ -60,7 +76,8 @@ class EmailVariableRenderer
         bool $preview,
         bool $escape,
     ): string {
-        $missingVariables = $this->missingVariables($template, $variables, $declaredVariables);
+        $variableRequirements = $this->variableRequirements($declaredVariables);
+        $missingVariables = $this->missingVariables($template, $variables, $variableRequirements);
 
         if ($missingVariables !== [] && ! $preview) {
             throw EmailTemplateRenderingException::missingVariables($missingVariables);
@@ -68,10 +85,10 @@ class EmailVariableRenderer
 
         return (string) preg_replace_callback(
             self::VARIABLE_PATTERN,
-            function (array $matches) use ($variables, $declaredVariables, $escape): string {
+            function (array $matches) use ($variables, $variableRequirements, $escape): string {
                 $variableName = $matches[1];
 
-                $value = $this->resolveVariable($variableName, $variables, $declaredVariables);
+                $value = $this->resolveVariable($variableName, $variables, $variableRequirements);
 
                 if ($value === null) {
                     return $matches[0];
@@ -85,18 +102,17 @@ class EmailVariableRenderer
 
     /**
      * @param  array<string, mixed>  $variables
-     * @param  array<int, string>  $declaredVariables
+     * @param  array<string, bool>  $variableRequirements
      * @return array<int, string>
      */
-    private function missingVariables(string $template, array $variables, array $declaredVariables): array
+    private function missingVariables(string $template, array $variables, array $variableRequirements): array
     {
         preg_match_all(self::VARIABLE_PATTERN, $template, $matches);
 
         $missingVariables = [];
 
         foreach ($matches[1] as $variableName) {
-
-            if ($this->resolveVariable($variableName, $variables, $declaredVariables) === null) {
+            if ($this->isMissingRequiredVariable($variableName, $variables, $variableRequirements)) {
                 $missingVariables[] = $variableName;
             }
         }
@@ -106,30 +122,53 @@ class EmailVariableRenderer
 
     /**
      * @param  array<string, mixed>  $variables
-     * @param  array<int, string>  $declaredVariables
+     * @param  array<string, bool>  $variableRequirements
      */
-    private function resolveVariable(string $variableName, array $variables, array $declaredVariables): ?string
+    private function resolveVariable(string $variableName, array $variables, array $variableRequirements): ?string
     {
-        if (! in_array($variableName, $declaredVariables, true)) {
+        if (! array_key_exists($variableName, $variableRequirements)) {
             return null;
         }
 
         if (str_starts_with($variableName, 'config.')) {
-            return $this->configVariableValue(substr($variableName, 7));
+            $value = $this->configVariableValue(substr($variableName, 7));
+
+            return $value ?? ($variableRequirements[$variableName] ? null : '');
         }
 
         if (! Arr::has($variables, $variableName)) {
-            return null;
+            return $variableRequirements[$variableName] ? null : '';
         }
 
         return $this->stringValue(Arr::get($variables, $variableName));
+    }
+
+    /**
+     * @param  array<string, mixed>  $variables
+     * @param  array<string, bool>  $variableRequirements
+     */
+    private function isMissingRequiredVariable(string $variableName, array $variables, array $variableRequirements): bool
+    {
+        if (! array_key_exists($variableName, $variableRequirements)) {
+            return true;
+        }
+
+        if (! $variableRequirements[$variableName]) {
+            return false;
+        }
+
+        if (str_starts_with($variableName, 'config.')) {
+            return $this->configVariableValue(substr($variableName, 7)) === null;
+        }
+
+        return ! Arr::has($variables, $variableName);
     }
 
     private function configVariableValue(string $configKey): ?string
     {
         $allowedConfigKeys = $this->allowedConfigKeys();
 
-        if (! is_array($allowedConfigKeys) || ! in_array($configKey, $allowedConfigKeys, true)) {
+        if (! in_array($configKey, $allowedConfigKeys, true)) {
             return null;
         }
 
@@ -165,6 +204,29 @@ class EmailVariableRenderer
             $allowedConfigKeys,
             static fn (mixed $key): bool => is_string($key) && $key !== '',
         ));
+    }
+
+    /**
+     * @param  array<int|string, bool|string>  $declaredVariables
+     * @return array<string, bool>
+     */
+    private function variableRequirements(array $declaredVariables): array
+    {
+        $requirements = [];
+
+        foreach ($declaredVariables as $key => $value) {
+            if (is_string($key)) {
+                $requirements[$key] = is_bool($value) ? $value : true;
+
+                continue;
+            }
+
+            if (is_string($value) && $value !== '') {
+                $requirements[$value] = true;
+            }
+        }
+
+        return $requirements;
     }
 
     private function stringValue(mixed $value): string

@@ -61,17 +61,22 @@ it('describes provider event and reply health as normalization foundations only'
         flags: JSON_THROW_ON_ERROR,
     );
 
-    $providerEventsCheck = collect(data_get($manifest, 'healthChecks', []))
+    $healthChecks = data_get($manifest, 'healthChecks', []);
+    $healthChecks = is_array($healthChecks) ? $healthChecks : [];
+
+    $providerEventsCheck = collect($healthChecks)
         ->firstWhere('key', 'email-studio.provider-events');
-    $templateAuthoringCheck = collect(data_get($manifest, 'healthChecks', []))
+    $templateAuthoringCheck = collect($healthChecks)
         ->firstWhere('key', 'email-studio.template-authoring');
+    $providerEventsLabel = is_array($providerEventsCheck) ? $providerEventsCheck['label'] ?? null : null;
+    $templateAuthoringLabel = is_array($templateAuthoringCheck) ? $templateAuthoringCheck['label'] ?? null : null;
 
     expect($providerEventsCheck)->toBeArray()
-        ->and($providerEventsCheck['label'] ?? null)
+        ->and($providerEventsLabel)
         ->toBe('Provider webhook and inbound reply normalization foundations are present')
-        ->and((string) ($providerEventsCheck['label'] ?? ''))
+        ->and(is_string($providerEventsLabel) ? $providerEventsLabel : '')
         ->not->toContain('local records')
         ->and($templateAuthoringCheck)->toBeArray()
-        ->and($templateAuthoringCheck['label'] ?? null)
+        ->and($templateAuthoringLabel)
         ->toBe('Template authoring resources, themes, and test-send actions are available');
 });

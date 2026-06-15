@@ -13,8 +13,12 @@ use Capell\EmailStudio\Models\EmailTemplateTheme;
 use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\View;
 use Lorisleiva\Actions\Concerns\AsAction;
 
+/**
+ * @method static EmailTemplateVariant run(string $templateKey, ?int $siteId = null, string $siteScopeKey = 'global', ?string $locale = null, ?int $emailProfileId = null)
+ */
 class CreateEmailTemplateOverrideAction
 {
     use AsAction;
@@ -48,9 +52,10 @@ class CreateEmailTemplateOverrideAction
                 ],
             );
 
-            $version = ((int) $template->variants()
+            $latestVersion = $template->variants()
                 ->where('site_scope_key', $siteScopeKey)
-                ->max('version')) + 1;
+                ->max('version');
+            $version = is_numeric($latestVersion) ? ((int) $latestVersion) + 1 : 1;
 
             /** @var EmailTemplateVariant $variant */
             $variant = $template->variants()->create([
@@ -87,7 +92,13 @@ class CreateEmailTemplateOverrideAction
             ->orderByRaw('case when site_scope_key = ? then 0 else 1 end', [$siteScopeKey])
             ->first();
 
-        return $theme instanceof EmailTemplateTheme ? (int) $theme->getKey() : null;
+        if (! $theme instanceof EmailTemplateTheme) {
+            return null;
+        }
+
+        $themeKey = $theme->getKey();
+
+        return is_numeric($themeKey) ? (int) $themeKey : null;
     }
 
     private function html(EmailTemplateDefinitionData $definition): string
@@ -97,7 +108,7 @@ class CreateEmailTemplateOverrideAction
         }
 
         if ($definition->htmlView !== null) {
-            return view($definition->htmlView, [
+            return View::make($definition->htmlView, [
                 'definition' => $definition,
                 'variables' => [],
             ])->render();
@@ -113,7 +124,7 @@ class CreateEmailTemplateOverrideAction
         }
 
         if ($definition->textView !== null) {
-            return view($definition->textView, [
+            return View::make($definition->textView, [
                 'definition' => $definition,
                 'variables' => [],
             ])->render();

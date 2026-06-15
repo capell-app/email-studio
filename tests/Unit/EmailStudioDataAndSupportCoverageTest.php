@@ -36,6 +36,7 @@ use Capell\EmailStudio\Support\Providers\FakeEmailProviderAdapter;
 use Capell\EmailStudio\Support\Providers\PostmarkEmailProviderAdapter;
 use Capell\EmailStudio\Support\Providers\SmtpEmailProviderAdapter;
 use Capell\EmailStudio\Tests\Fixtures\CapturingEmailStudioMailer;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -243,7 +244,20 @@ it('persists registered email templates through the registry', function (): void
         ->and($registrations[0])->toBeInstanceOf(EmailTemplateRegistration::class)
         ->and($registrations[0]->getAttribute('template_key'))->toBe('welcome')
         ->and($registrations[0]->getAttribute('variables'))->toBe(['name', 'email'])
-        ->and($registrations[0]->getAttribute('site_scope_key'))->toBe('primary');
+        ->and($registrations[0]->getAttribute('site_scope_key'))->toBe('primary')
+        ->and($registrations[0]->getAttribute('is_static_renderable'))->toBeFalse();
+});
+
+it('does not expose metadata-only registrations as static renderable definitions', function (): void {
+    $registry = (new EmailTemplateRegistry)
+        ->register(
+            key: 'metadata-only',
+            name: 'Metadata only',
+            variables: ['name'],
+        );
+
+    expect($registry->findDefinition('metadata-only'))->toBeNull()
+        ->and($registry->definitions())->toBe([]);
 });
 
 it('skips email template persistence before migrations create the registration table', function (): void {
@@ -261,6 +275,31 @@ it('skips email template persistence before migrations create the registration t
         ->persist();
 
     expect($registrations)->toBe([]);
+});
+
+it('skips email template persistence until the registration table has authoring columns', function (): void {
+    $registrationTable = (new EmailTemplateRegistration)->getTable();
+
+    Schema::table($registrationTable, function (Blueprint $table) use ($registrationTable): void {
+        if (Schema::hasColumn($registrationTable, 'is_static_renderable')) {
+            $table->dropColumn('is_static_renderable');
+        }
+
+        if (Schema::hasColumn($registrationTable, 'default_locale')) {
+            $table->dropColumn('default_locale');
+        }
+    });
+
+    $registrations = (new EmailTemplateRegistry)
+        ->register(
+            key: 'welcome',
+            name: 'Welcome',
+            variables: ['name'],
+        )
+        ->persist();
+
+    expect($registrations)->toBe([])
+        ->and(EmailTemplateRegistration::query()->where('template_key', 'welcome')->exists())->toBeFalse();
 });
 
 it('casts email studio model state and links event tracking records', function (): void {

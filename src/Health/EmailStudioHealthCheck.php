@@ -7,6 +7,7 @@ namespace Capell\EmailStudio\Health;
 use Capell\Core\Contracts\Extensions\ChecksExtensionHealth;
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
 use Capell\EmailStudio\Actions\ActivateEmailTemplateVariantAction;
+use Capell\EmailStudio\Actions\CaptureEmailTemplateThemeScreenshotAction;
 use Capell\EmailStudio\Actions\CheckEmailSuppressionAction;
 use Capell\EmailStudio\Actions\CreateEmailTemplateOverrideAction;
 use Capell\EmailStudio\Actions\DeliverEmailMessageAction;
@@ -106,6 +107,7 @@ final class EmailStudioHealthCheck implements ChecksExtensionHealth
             CreateEmailTemplateOverrideAction::class => 'create_override_action',
             ActivateEmailTemplateVariantAction::class => 'activate_variant_action',
             SendEmailTemplateTestAction::class => 'send_test_action',
+            CaptureEmailTemplateThemeScreenshotAction::class => 'capture_theme_screenshot_action',
         ] as $class => $translationKey) {
             if (! class_exists($class)) {
                 $missing[] = $this->translation('capell-email-studio::package.health.components.' . $translationKey);

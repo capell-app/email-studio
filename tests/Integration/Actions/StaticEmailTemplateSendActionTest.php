@@ -71,7 +71,7 @@ it('falls back to registered static definitions when no database variant exists'
         ->and($message->status)->toBe(EmailMessageStatus::Queued)
         ->and($message->email_template_id)->toBeNull()
         ->and($message->email_template_variant_id)->toBeNull()
-        ->and($message->subject)->toBe('Verify your comment, &lt;Reader&gt;')
+        ->and($message->subject)->toBe('Verify your comment, <Reader>')
         ->and($message->rendered_html)->toContain('<p>Hello &lt;Reader&gt;</p>')
         ->and($message->attachments)->toBe([
             [

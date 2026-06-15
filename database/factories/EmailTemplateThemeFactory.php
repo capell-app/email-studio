@@ -24,6 +24,7 @@ class EmailTemplateThemeFactory extends Factory
             'is_default' => false,
             'logo_path' => null,
             'logo_url' => null,
+            'screenshot_path' => null,
             'colors' => [
                 'header_bg_color' => '#111827',
                 'body_bg_color' => '#f8fafc',

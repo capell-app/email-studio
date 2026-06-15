@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Schema;
 class EmailTemplateRegistry
 {
     /**
-     * @var array<int, array{key: string, name: string, variables: array<int, string>, description: string|null, packageName: string, siteId: int|null, siteScopeKey: string}>
+     * @var array<string, array{key: string, name: string, variables: array<int, string>, description: string|null, packageName: string, siteId: int|null, siteScopeKey: string, defaultLocale: string, isStaticRenderable: bool}>
      */
     private array $registrations = [];
 
@@ -45,8 +45,6 @@ class EmailTemplateRegistry
             ),
         );
 
-        $this->storeDefinition($definition);
-
         $this->queueRegistration(
             definition: $definition,
             variables: array_values($variables),
@@ -69,15 +67,16 @@ class EmailTemplateRegistry
     {
         $definitions = $this->definitions[$key] ?? [];
 
-        if ($locale !== null && isset($definitions[$locale])) {
+        if ($locale !== null && isset($definitions[$locale]) && $definitions[$locale]->isRenderable()) {
             return $definitions[$locale];
         }
 
-        if (isset($definitions['en'])) {
+        if (isset($definitions['en']) && $definitions['en']->isRenderable()) {
             return $definitions['en'];
         }
 
-        return array_values($definitions)[0] ?? null;
+        return collect($definitions)
+            ->first(static fn (EmailTemplateDefinitionData $definition): bool => $definition->isRenderable());
     }
 
     /**
@@ -105,14 +104,31 @@ class EmailTemplateRegistry
      */
     public function persist(): array
     {
-        if (! Schema::hasTable((new EmailTemplateRegistration)->getTable())) {
+        if (! $this->hasPersistenceSchema()) {
             return [];
         }
 
-        return array_map(
+        return array_values(array_map(
             static fn (array $registration): EmailTemplateRegistration => RegisterEmailTemplateAction::run(...$registration),
             $this->registrations,
-        );
+        ));
+    }
+
+    private function hasPersistenceSchema(): bool
+    {
+        $registrationTable = (new EmailTemplateRegistration)->getTable();
+
+        if (! Schema::hasTable($registrationTable)) {
+            return false;
+        }
+
+        foreach (['site_scope_key', 'package_name', 'template_key', 'default_locale', 'is_static_renderable'] as $column) {
+            if (! Schema::hasColumn($registrationTable, $column)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function storeDefinition(EmailTemplateDefinitionData $definition): void
@@ -129,7 +145,13 @@ class EmailTemplateRegistry
         ?int $siteId = null,
         string $siteScopeKey = 'global',
     ): void {
-        $this->registrations[] = [
+        $registrationKey = implode('|', [
+            $siteScopeKey,
+            $definition->packageName,
+            $definition->key,
+        ]);
+
+        $this->registrations[$registrationKey] = [
             'key' => $definition->key,
             'name' => $definition->name,
             'variables' => $variables,
@@ -137,6 +159,8 @@ class EmailTemplateRegistry
             'packageName' => $definition->packageName,
             'siteId' => $siteId,
             'siteScopeKey' => $siteScopeKey,
+            'defaultLocale' => $definition->defaultLocale,
+            'isStaticRenderable' => $definition->isRenderable(),
         ];
     }
 }

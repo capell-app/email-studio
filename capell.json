@@ -100,6 +100,7 @@
         "validateProviderWebhookSignature": "Capell\\EmailStudio\\Actions\\ValidateProviderWebhookSignatureAction",
         "createTemplateOverride": "Capell\\EmailStudio\\Actions\\CreateEmailTemplateOverrideAction",
         "activateTemplateVariant": "Capell\\EmailStudio\\Actions\\ActivateEmailTemplateVariantAction",
+        "captureTemplateThemeScreenshot": "Capell\\EmailStudio\\Actions\\CaptureEmailTemplateThemeScreenshotAction",
         "renderStaticTemplateDefinition": "Capell\\EmailStudio\\Actions\\RenderEmailTemplateDefinitionAction",
         "sendTemplateTest": "Capell\\EmailStudio\\Actions\\SendEmailTemplateTestAction"
     },
@@ -134,6 +135,7 @@
         "suppressions",
         "template-authoring-admin",
         "template-preview-test-send",
+        "template-theme-screenshot-capture",
         "template-theme-editor",
         "template-rendering",
         "transactional-email"
@@ -271,6 +273,11 @@
                 "path": "docs/screenshots/sent-email-view-dark.png",
                 "alt": "Email Studio sent email detail page with headers and sandboxed HTML preview in dark mode",
                 "caption": "Sent email detail view in dark mode"
+            },
+            {
+                "path": "docs/assets/marketplace/hero-desktop.jpg",
+                "alt": "Email Studio template authoring and theme editing marketplace hero",
+                "caption": "Template authoring and branded email themes"
             }
         ],
         "categories": ["admin", "communications", "console", "frontend"]

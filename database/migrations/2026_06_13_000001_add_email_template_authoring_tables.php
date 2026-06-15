@@ -10,9 +10,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $themeTable = (string) config('capell-email-studio.tables.template_themes', 'email_template_themes');
-        $variantTable = (string) config('capell-email-studio.tables.template_variants', 'email_template_variants');
-        $messageTable = (string) config('capell-email-studio.tables.messages', 'email_messages');
+        $themeTable = $this->tableName('capell-email-studio.tables.template_themes', 'email_template_themes');
+        $variantTable = $this->tableName('capell-email-studio.tables.template_variants', 'email_template_variants');
+        $messageTable = $this->tableName('capell-email-studio.tables.messages', 'email_messages');
+        $registrationTable = $this->tableName('capell-email-studio.tables.template_registrations', 'email_template_registrations');
 
         if (! Schema::hasTable($themeTable)) {
             Schema::create($themeTable, function (Blueprint $table): void {
@@ -24,6 +25,7 @@ return new class extends Migration
                 $table->boolean('is_default')->default(false)->index();
                 $table->string('logo_path')->nullable();
                 $table->string('logo_url')->nullable();
+                $table->string('screenshot_path')->nullable();
                 $table->json('colors')->nullable();
                 $table->timestamps();
                 $table->unique(['site_scope_key', 'key']);
@@ -55,13 +57,26 @@ return new class extends Migration
                 $table->json('attachments')->nullable()->after('headers');
             });
         }
+
+        if (Schema::hasTable($registrationTable)) {
+            Schema::table($registrationTable, function (Blueprint $table) use ($registrationTable): void {
+                if (! Schema::hasColumn($registrationTable, 'default_locale')) {
+                    $table->string('default_locale', 12)->default('en')->after('variables');
+                }
+
+                if (! Schema::hasColumn($registrationTable, 'is_static_renderable')) {
+                    $table->boolean('is_static_renderable')->default(false)->after('default_locale');
+                }
+            });
+        }
     }
 
     public function down(): void
     {
-        $themeTable = (string) config('capell-email-studio.tables.template_themes', 'email_template_themes');
-        $variantTable = (string) config('capell-email-studio.tables.template_variants', 'email_template_variants');
-        $messageTable = (string) config('capell-email-studio.tables.messages', 'email_messages');
+        $themeTable = $this->tableName('capell-email-studio.tables.template_themes', 'email_template_themes');
+        $variantTable = $this->tableName('capell-email-studio.tables.template_variants', 'email_template_variants');
+        $messageTable = $this->tableName('capell-email-studio.tables.messages', 'email_messages');
+        $registrationTable = $this->tableName('capell-email-studio.tables.template_registrations', 'email_template_registrations');
 
         if (Schema::hasTable($messageTable) && Schema::hasColumn($messageTable, 'attachments')) {
             Schema::table($messageTable, function (Blueprint $table): void {
@@ -85,6 +100,25 @@ return new class extends Migration
             });
         }
 
+        if (Schema::hasTable($registrationTable)) {
+            Schema::table($registrationTable, function (Blueprint $table) use ($registrationTable): void {
+                if (Schema::hasColumn($registrationTable, 'is_static_renderable')) {
+                    $table->dropColumn('is_static_renderable');
+                }
+
+                if (Schema::hasColumn($registrationTable, 'default_locale')) {
+                    $table->dropColumn('default_locale');
+                }
+            });
+        }
+
         Schema::dropIfExists($themeTable);
+    }
+
+    private function tableName(string $configKey, string $fallback): string
+    {
+        $tableName = config($configKey, $fallback);
+
+        return is_string($tableName) && $tableName !== '' ? $tableName : $fallback;
     }
 };

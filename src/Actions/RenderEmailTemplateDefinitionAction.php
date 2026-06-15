@@ -11,6 +11,7 @@ use Capell\EmailStudio\Models\EmailTemplateTheme;
 use Capell\EmailStudio\Support\EmailVariableRenderer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
@@ -23,10 +24,10 @@ class RenderEmailTemplateDefinitionAction
     public function handle(EmailTemplateDefinitionData $definition, EmailContextData $context): RenderedEmailData
     {
         $renderer = resolve(EmailVariableRenderer::class);
-        $declaredVariables = $definition->variableNames();
+        $declaredVariables = $definition->variableRequirements();
 
         $rendered = new RenderedEmailData(
-            subject: $renderer->renderHtml($this->subject($definition), $context->variables, $declaredVariables, $context->preview),
+            subject: $renderer->renderSubject($this->subject($definition), $context->variables, $declaredVariables, $context->preview),
             previewText: $renderer->renderEscapedText($definition->previewText, $context->variables, $declaredVariables, $context->preview),
             html: $renderer->renderHtml($this->html($definition, $context), $context->variables, $declaredVariables, $context->preview),
             text: $renderer->renderText($this->text($definition, $context), $context->variables, $declaredVariables, $context->preview),
@@ -59,7 +60,7 @@ class RenderEmailTemplateDefinitionAction
         }
 
         if ($definition->htmlView !== null) {
-            return view($definition->htmlView, [
+            return View::make($definition->htmlView, [
                 'definition' => $definition,
                 'variables' => $context->variables,
             ])->render();
@@ -75,7 +76,7 @@ class RenderEmailTemplateDefinitionAction
         }
 
         if ($definition->textView !== null) {
-            return view($definition->textView, [
+            return View::make($definition->textView, [
                 'definition' => $definition,
                 'variables' => $context->variables,
             ])->render();

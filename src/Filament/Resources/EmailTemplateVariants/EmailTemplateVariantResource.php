@@ -54,6 +54,8 @@ final class EmailTemplateVariantResource extends Resource
             Select::make('status')
                 ->label(__('capell-email-studio::templates.fields.status'))
                 ->options(EmailVariantStatus::class)
+                ->disabled()
+                ->dehydrated(false)
                 ->required(),
             TextInput::make('locale')
                 ->label(__('capell-email-studio::templates.fields.locale'))

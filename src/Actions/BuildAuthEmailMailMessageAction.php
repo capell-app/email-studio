@@ -8,6 +8,9 @@ use Capell\EmailStudio\Data\EmailContextData;
 use Illuminate\Notifications\Messages\MailMessage;
 use Lorisleiva\Actions\Concerns\AsAction;
 
+/**
+ * @method static MailMessage run(string $templateKey, array<string, mixed> $variables)
+ */
 class BuildAuthEmailMailMessageAction
 {
     use AsAction;

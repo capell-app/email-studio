@@ -19,6 +19,7 @@ return [
         'components' => [
             'address_normalizer' => 'EmailAddressNormalizer',
             'activate_variant_action' => 'ActivateEmailTemplateVariantAction',
+            'capture_theme_screenshot_action' => 'CaptureEmailTemplateThemeScreenshotAction',
             'check_suppression_action' => 'CheckEmailSuppressionAction',
             'create_override_action' => 'CreateEmailTemplateOverrideAction',
             'deliver_action' => 'DeliverEmailMessageAction',
@@ -62,7 +63,7 @@ return [
         ],
         'template_authoring' => [
             'label' => 'Template authoring resources, themes, and test-send actions are available',
-            'passed' => 'Template override, activation, test-send actions, and theme table are available.',
+            'passed' => 'Template override, activation, test-send, screenshot capture actions, and theme table are available.',
             'remediation' => 'Run Email Studio authoring migrations and confirm authoring actions are present.',
         ],
     ],

@@ -10,6 +10,9 @@ use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Support\EmailVariableRenderer;
 use Lorisleiva\Actions\Concerns\AsAction;
 
+/**
+ * @method static RenderedEmailData run(EmailTemplateVariant $variant, EmailContextData $context)
+ */
 class RenderEmailTemplateAction
 {
     use AsAction;
@@ -24,7 +27,7 @@ class RenderEmailTemplateAction
         $renderer = resolve(EmailVariableRenderer::class);
 
         $rendered = new RenderedEmailData(
-            subject: $renderer->renderHtml($variant->subject, $context->variables, $declaredVariables, $context->preview),
+            subject: $renderer->renderSubject($variant->subject, $context->variables, $declaredVariables, $context->preview),
             previewText: $renderer->renderEscapedText($variant->preview_text, $context->variables, $declaredVariables, $context->preview),
             html: $renderer->renderHtml($variant->html_body, $context->variables, $declaredVariables, $context->preview),
             text: $renderer->renderText($variant->text_body, $context->variables, $declaredVariables, $context->preview),

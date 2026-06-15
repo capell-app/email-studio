@@ -7,6 +7,9 @@ namespace Capell\EmailStudio\Actions;
 use Capell\EmailStudio\Models\EmailTemplateTheme;
 use Lorisleiva\Actions\Concerns\AsAction;
 
+/**
+ * @method static string run(string $html, EmailTemplateTheme $theme, ?string $previewText = null)
+ */
 class ApplyEmailTemplateThemeAction
 {
     use AsAction;

@@ -6,7 +6,9 @@ namespace Capell\EmailStudio\Filament\Resources\EmailTemplateThemes;
 
 use BackedEnum;
 use Capell\Core\Facades\CapellCore;
+use Capell\EmailStudio\Actions\CaptureEmailTemplateThemeScreenshotAction;
 use Capell\EmailStudio\Actions\CreateDefaultEmailTemplateThemeAction;
+use Capell\EmailStudio\Contracts\CapturesEmailTemplateThemeScreenshots;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateThemes\Pages\CreateEmailTemplateTheme;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateThemes\Pages\EditEmailTemplateTheme;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateThemes\Pages\ListEmailTemplateThemes;
@@ -56,7 +58,9 @@ final class EmailTemplateThemeResource extends Resource
                 ->required()
                 ->maxLength(255),
             Toggle::make('is_default')
-                ->label(__('capell-email-studio::templates.fields.default_theme')),
+                ->label(__('capell-email-studio::templates.fields.default_theme'))
+                ->disabled()
+                ->dehydrated(false),
             TextInput::make('logo_url')
                 ->label(__('capell-email-studio::templates.fields.logo_url'))
                 ->url()
@@ -64,6 +68,12 @@ final class EmailTemplateThemeResource extends Resource
                 ->columnSpanFull(),
             TextInput::make('logo_path')
                 ->label(__('capell-email-studio::templates.fields.logo_path'))
+                ->maxLength(2048)
+                ->columnSpanFull(),
+            TextInput::make('screenshot_path')
+                ->label(__('capell-email-studio::templates.fields.screenshot_path'))
+                ->disabled()
+                ->dehydrated(false)
                 ->maxLength(2048)
                 ->columnSpanFull(),
             ColorPicker::make('colors.body_bg_color')
@@ -105,6 +115,10 @@ final class EmailTemplateThemeResource extends Resource
                 IconColumn::make('is_default')
                     ->label(__('capell-email-studio::templates.fields.default_theme'))
                     ->boolean(),
+                TextColumn::make('screenshot_path')
+                    ->label(__('capell-email-studio::templates.fields.screenshot_path'))
+                    ->limit(40)
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
                     ->label(__('capell-email-studio::templates.fields.updated_at'))
                     ->dateTime()
@@ -134,7 +148,16 @@ final class EmailTemplateThemeResource extends Resource
                 Action::make('capture_screenshot')
                     ->label(__('capell-email-studio::templates.actions.capture_screenshot'))
                     ->icon('heroicon-o-camera')
-                    ->visible(fn (): bool => is_string(config('capell-email-studio.screenshot_adapter'))),
+                    ->visible(fn (): bool => self::hasScreenshotAdapter())
+                    ->action(function (EmailTemplateTheme $record): void {
+                        CaptureEmailTemplateThemeScreenshotAction::run($record);
+
+                        Notification::make('email-template-theme-screenshot-captured')
+                            ->title(__('capell-email-studio::templates.messages.theme_screenshot_captured'))
+                            ->icon('heroicon-o-check-circle')
+                            ->iconColor('success')
+                            ->send();
+                    }),
             ]);
     }
 
@@ -179,5 +202,16 @@ final class EmailTemplateThemeResource extends Resource
             'create' => CreateEmailTemplateTheme::route('/create'),
             'edit' => EditEmailTemplateTheme::route('/{record}/edit'),
         ];
+    }
+
+    private static function hasScreenshotAdapter(): bool
+    {
+        $configuredAdapter = config('capell-email-studio.screenshot_adapter');
+
+        if (is_string($configuredAdapter) && $configuredAdapter !== '') {
+            return true;
+        }
+
+        return app()->bound(CapturesEmailTemplateThemeScreenshots::class);
     }
 }

@@ -63,6 +63,14 @@ final class EmailTemplateResource extends Resource
                     ->badge()
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('default_locale')
+                    ->label(__('capell-email-studio::templates.fields.default_locale'))
+                    ->badge()
+                    ->sortable(),
+                TextColumn::make('coverage')
+                    ->label(__('capell-email-studio::templates.fields.coverage'))
+                    ->state(fn (EmailTemplateRegistration $record): string => self::coverage($record))
+                    ->toggleable(),
                 TextColumn::make('variables')
                     ->label(__('capell-email-studio::templates.fields.variables'))
                     ->state(fn (EmailTemplateRegistration $record): string => implode(', ', $record->variables ?? []))
@@ -206,5 +214,33 @@ final class EmailTemplateResource extends Resource
         }
 
         return (string) __('capell-email-studio::templates.status.draft_override');
+    }
+
+    private static function coverage(EmailTemplateRegistration $registration): string
+    {
+        $template = EmailTemplate::query()
+            ->where('key', $registration->template_key)
+            ->where('site_scope_key', $registration->site_scope_key)
+            ->with('variants')
+            ->first();
+
+        $locales = $template instanceof EmailTemplate
+            ? $template->variants
+                ->pluck('locale')
+                ->map(static fn (mixed $locale): string => is_string($locale) && $locale !== '' ? $locale : 'default')
+                ->unique()
+                ->values()
+                ->all()
+            : [];
+
+        if ($locales === []) {
+            $locales = [$registration->default_locale ?? 'en'];
+        }
+
+        $source = $registration->is_static_renderable
+            ? (string) __('capell-email-studio::templates.status.static')
+            : (string) __('capell-email-studio::templates.status.registration_only');
+
+        return sprintf('%s: %s', $source, implode(', ', $locales));
     }
 }
