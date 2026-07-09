@@ -18,6 +18,7 @@ use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Support\EmailAddressNormalizer;
 use Capell\EmailStudio\Support\EmailProfileResolver;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
@@ -44,27 +45,31 @@ class SendEmailAction
             locale: $data->locale,
         );
 
-        /** @var EmailMessage $message */
-        $message = EmailMessage::query()->create([
-            'site_id' => $data->siteId,
-            'site_scope_key' => $data->siteScopeKey,
-            'email_profile_id' => $profile->getKey(),
-            'email_template_id' => $resolvedTemplate->template?->getKey(),
-            'email_template_variant_id' => $resolvedTemplate->variant?->getKey(),
-            'status' => $data->queue ? EmailMessageStatus::Queued : EmailMessageStatus::Requested,
-            'subject' => $resolvedTemplate->rendered->subject,
-            'preview_text' => $resolvedTemplate->rendered->previewText,
-            'rendered_html' => $resolvedTemplate->rendered->html,
-            'rendered_text' => $resolvedTemplate->rendered->text,
-            'context_snapshot' => $data->variables,
-            'headers' => $this->headersToArray($data),
-            'attachments' => $this->attachmentsToArray($data),
-            'triggered_by_type' => $data->triggeredByType,
-            'triggered_by_id' => $data->triggeredById,
-            'queued_at' => $data->queue ? now()->toImmutable() : null,
-        ]);
+        $message = DB::transaction(function () use ($data, $profile, $resolvedTemplate): EmailMessage {
+            /** @var EmailMessage $message */
+            $message = EmailMessage::query()->create([
+                'site_id' => $data->siteId,
+                'site_scope_key' => $data->siteScopeKey,
+                'email_profile_id' => $profile->getKey(),
+                'email_template_id' => $resolvedTemplate->template?->getKey(),
+                'email_template_variant_id' => $resolvedTemplate->variant?->getKey(),
+                'status' => $data->queue ? EmailMessageStatus::Queued : EmailMessageStatus::Requested,
+                'subject' => $resolvedTemplate->rendered->subject,
+                'preview_text' => $resolvedTemplate->rendered->previewText,
+                'rendered_html' => $resolvedTemplate->rendered->html,
+                'rendered_text' => $resolvedTemplate->rendered->text,
+                'context_snapshot' => $data->variables,
+                'headers' => $this->headersToArray($data),
+                'attachments' => $this->attachmentsToArray($data),
+                'triggered_by_type' => $data->triggeredByType,
+                'triggered_by_id' => $data->triggeredById,
+                'queued_at' => $data->queue ? now()->toImmutable() : null,
+            ]);
 
-        $this->createRecipients($message, $data, $resolvedTemplate);
+            $this->createRecipients($message, $data, $resolvedTemplate);
+
+            return $message;
+        });
 
         if ($data->queue && $message->recipients()->where('status', EmailRecipientStatus::Queued->value)->exists()) {
             dispatch(new SendEmailJob((int) $message->getKey()))->onQueue((string) config('capell-email-studio.queue'));
