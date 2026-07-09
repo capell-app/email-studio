@@ -6,6 +6,7 @@ namespace Capell\EmailStudio\Filament\Settings;
 
 use Capell\Admin\Filament\Contracts\HasSchema;
 use Capell\Admin\Filament\Support\HelperText;
+use Capell\EmailStudio\Enums\MailTrackerContentStrategy;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
@@ -41,10 +42,7 @@ final class EmailStudioSettingsSchema implements HasSchema
                             ),
                             Select::make('mail_tracker_log_content_strategy')
                                 ->label(__('capell-email-studio::settings.mail_tracker_log_content_strategy'))
-                                ->options([
-                                    'database' => __('capell-email-studio::settings.content_strategy_database'),
-                                    'filesystem' => __('capell-email-studio::settings.content_strategy_filesystem'),
-                                ])
+                                ->options(MailTrackerContentStrategy::class)
                                 ->required(),
                             TextInput::make('mail_tracker_filesystem')
                                 ->label(__('capell-email-studio::settings.mail_tracker_filesystem'))

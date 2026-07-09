@@ -19,7 +19,7 @@ final class ValidateProviderWebhookSignatureAction
         $secret = $profile->provider_settings['webhook_secret'] ?? null;
 
         if (! is_string($secret) || $secret === '') {
-            return true;
+            return false;
         }
 
         if (! is_string($signature) || $signature === '') {

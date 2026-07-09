@@ -17,6 +17,7 @@ use Capell\EmailStudio\Enums\EmailProviderType;
 use Capell\EmailStudio\Enums\EmailRecipientStatus;
 use Capell\EmailStudio\Enums\EmailTemplateStatus;
 use Capell\EmailStudio\Enums\EmailVariantStatus;
+use Capell\EmailStudio\Enums\MailTrackerContentStrategy;
 use Capell\EmailStudio\Enums\SuppressionReason;
 use Capell\EmailStudio\Exceptions\EmailTemplateRenderingException;
 use Capell\EmailStudio\Health\EmailStudioHealthCheck;
@@ -103,6 +104,7 @@ it('exposes labels for email studio state enums', function (): void {
         ->and(EmailRecipientStatus::Suppressed->getLabel())->toBeString()
         ->and(EmailTemplateStatus::Approved->getLabel())->toBeString()
         ->and(EmailVariantStatus::Retired->getLabel())->toBeString()
+        ->and(MailTrackerContentStrategy::Filesystem->getLabel())->toBe(__('capell-email-studio::settings.content_strategy_filesystem'))
         ->and(SuppressionReason::Complaint->getLabel())->toBeString();
 });
 
