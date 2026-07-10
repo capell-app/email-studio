@@ -80,7 +80,17 @@
         "migrations": true,
         "settings": true,
         "requiredTables": [
+            "email_events",
+            "email_messages",
+            "email_profiles",
+            "email_recipients",
+            "email_replies",
+            "email_suppressions",
+            "email_template_registrations",
             "email_template_themes",
+            "email_template_variants",
+            "email_templates",
+            "email_tracking_tokens",
             "sent_emails",
             "sent_emails_url_clicked"
         ]
