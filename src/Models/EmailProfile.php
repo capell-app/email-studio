@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Capell\EmailStudio\Models;
+
+use Capell\EmailStudio\Database\Factories\EmailProfileFactory;
+use Capell\EmailStudio\Enums\EmailProviderType;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Override;
+
+/**
+ * @property int $id
+ * @property int|null $site_id
+ * @property string|null $site_scope_key
+ * @property EmailProviderType $provider
+ * @property string $from_email
+ * @property string|null $from_name
+ * @property string|null $reply_to_email
+ * @property string|null $reply_to_name
+ * @property array<string, mixed>|null $provider_settings
+ */
+class EmailProfile extends Model
+{
+    /** @use HasFactory<EmailProfileFactory> */
+    use HasFactory;
+
+    /** @var list<string> */
+    protected $fillable = [
+        'site_id',
+        'site_scope_key',
+        'name',
+        'provider',
+        'webhook_endpoint_token_hash',
+        'from_email',
+        'from_name',
+        'reply_to_email',
+        'reply_to_name',
+        'is_default',
+        'track_opens',
+        'track_clicks',
+        'provider_settings',
+    ];
+
+    protected static string $factory = EmailProfileFactory::class;
+
+    #[Override]
+    public function getTable(): string
+    {
+        $tableName = config('capell-email-studio.tables.profiles');
+
+        return is_string($tableName) ? $tableName : 'email_profiles';
+    }
+
+    /**
+     * @return HasMany<EmailTemplateVariant, $this>
+     */
+    public function variants(): HasMany
+    {
+        return $this->hasMany(EmailTemplateVariant::class);
+    }
+
+    /**
+     * @return HasMany<EmailMessage, $this>
+     */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(EmailMessage::class);
+    }
+
+    /**
+     * @return HasMany<EmailEvent, $this>
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(EmailEvent::class);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    #[Override]
+    protected function casts(): array
+    {
+        return [
+            'provider' => EmailProviderType::class,
+            'is_default' => 'boolean',
+            'track_opens' => 'boolean',
+            'track_clicks' => 'boolean',
+            'provider_settings' => 'array',
+        ];
+    }
+}

@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Capell\EmailStudio\Support\Providers;
+
+use Capell\EmailStudio\Contracts\EmailProviderAdapter;
+use Capell\EmailStudio\Data\InboundEmailReplyData;
+use Capell\EmailStudio\Data\ProviderSendResultData;
+use Capell\EmailStudio\Data\ProviderWebhookEventData;
+use Capell\EmailStudio\Enums\EmailRecipientStatus;
+use Capell\EmailStudio\Models\EmailMessage;
+use Capell\EmailStudio\Models\EmailProfile;
+use Capell\EmailStudio\Models\EmailRecipient;
+use Illuminate\Contracts\Mail\Mailer as MailerContract;
+use Illuminate\Mail\Message;
+use Illuminate\Mail\SentMessage;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+
+class SmtpEmailProviderAdapter implements EmailProviderAdapter
+{
+    public function send(EmailMessage $message): ProviderSendResultData
+    {
+        $message->loadMissing(['profile', 'recipients']);
+        $profile = $message->profile;
+
+        throw_unless($profile instanceof EmailProfile, RuntimeException::class, 'Email message profile must be loaded before SMTP delivery.');
+
+        $deliverableRecipients = $message->recipients
+            ->filter(function (EmailRecipient $recipient): bool {
+                $status = $recipient->status instanceof EmailRecipientStatus
+                    ? $recipient->status
+                    : EmailRecipientStatus::from((string) $recipient->status);
+
+                return $status === EmailRecipientStatus::Queued;
+            });
+
+        $sentMessage = $this->mailer($message)->send([], [], function (Message $mail) use ($message, $profile, $deliverableRecipients): void {
+            $mail->subject($message->subject);
+            $mail->from($profile->from_email, $profile->from_name);
+
+            if ($profile->reply_to_email !== null) {
+                $mail->replyTo($profile->reply_to_email, $profile->reply_to_name);
+            }
+
+            foreach ($deliverableRecipients as $recipient) {
+                if ($recipient->type === 'cc') {
+                    $mail->cc($recipient->email, $recipient->name);
+
+                    continue;
+                }
+
+                if ($recipient->type === 'bcc') {
+                    $mail->bcc($recipient->email, $recipient->name);
+
+                    continue;
+                }
+
+                $mail->to($recipient->email, $recipient->name);
+            }
+
+            if ($message->rendered_html !== null) {
+                $mail->html($message->rendered_html);
+            }
+
+            if ($message->rendered_text !== null) {
+                $mail->text($message->rendered_text);
+            }
+
+            foreach ($this->attachments($message) as $attachment) {
+                $contents = Storage::disk($attachment['disk'])->get($attachment['path']);
+
+                if (! is_string($contents)) {
+                    continue;
+                }
+
+                $mail->attachData(
+                    $contents,
+                    $attachment['name'],
+                    ['mime' => $attachment['mime']],
+                );
+            }
+        });
+        $providerMessageId = $this->providerMessageId($sentMessage);
+
+        return new ProviderSendResultData(
+            successful: true,
+            recipientProviderMessageIds: $deliverableRecipients
+                ->mapWithKeys(fn (EmailRecipient $recipient): array => $providerMessageId === null ? [] : [(int) $recipient->getKey() => $providerMessageId])
+                ->all(),
+        );
+    }
+
+    public function normalizeWebhookPayload(array $payload, array $headers = []): ProviderWebhookEventData
+    {
+        return new ProviderWebhookEventData(
+            provider: $this->providerKey(),
+            eventType: (string) ($payload['event'] ?? 'sent'),
+            providerMessageId: isset($payload['message_id']) ? (string) $payload['message_id'] : null,
+            recipientEmail: isset($payload['recipient']) ? (string) $payload['recipient'] : null,
+            idempotencyKey: isset($payload['id']) ? (string) $payload['id'] : null,
+            payload: $payload,
+        );
+    }
+
+    public function normalizeInboundReply(array $payload, array $headers = []): InboundEmailReplyData
+    {
+        return new InboundEmailReplyData(
+            provider: $this->providerKey(),
+            providerMessageId: isset($payload['message_id']) ? (string) $payload['message_id'] : null,
+            fromEmail: (string) ($payload['from_email'] ?? ''),
+            fromName: isset($payload['from_name']) ? (string) $payload['from_name'] : null,
+            subject: isset($payload['subject']) ? (string) $payload['subject'] : null,
+            textBody: isset($payload['text']) ? (string) $payload['text'] : null,
+            htmlBody: isset($payload['html']) ? (string) $payload['html'] : null,
+            payload: $payload,
+        );
+    }
+
+    protected function mailer(EmailMessage $message): MailerContract
+    {
+        $mailerName = $this->mailerName($message);
+
+        return Mail::mailer($mailerName);
+    }
+
+    protected function mailerName(EmailMessage $message): ?string
+    {
+        $mailerName = $message->profile->provider_settings['mailer'] ?? null;
+
+        return is_string($mailerName) ? $mailerName : null;
+    }
+
+    protected function providerKey(): string
+    {
+        return 'smtp';
+    }
+
+    /**
+     * @return array<int, array{disk: string, path: string, name: string, mime: string}>
+     */
+    private function attachments(EmailMessage $message): array
+    {
+        $attachments = $message->attachments;
+
+        if (! is_array($attachments)) {
+            return [];
+        }
+
+        return collect($attachments)
+            ->filter(static fn (mixed $attachment): bool => is_array($attachment)
+                && is_string($attachment['disk'] ?? null)
+                && is_string($attachment['path'] ?? null)
+                && is_string($attachment['name'] ?? null)
+                && is_string($attachment['mime'] ?? null))
+            ->map(static fn (array $attachment): array => [
+                'disk' => $attachment['disk'],
+                'path' => $attachment['path'],
+                'name' => $attachment['name'],
+                'mime' => $attachment['mime'],
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function providerMessageId(?SentMessage $sentMessage): ?string
+    {
+        if (! $sentMessage instanceof SentMessage) {
+            return null;
+        }
+
+        $messageId = $sentMessage->getMessageId();
+
+        return trim($messageId) !== '' ? trim($messageId) : null;
+    }
+}
