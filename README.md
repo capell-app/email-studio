@@ -2,7 +2,7 @@
 
 <!-- prettier-ignore-start -->
 
-## What This Extension Adds
+## What This Plugin Adds
 
 Email Studio is an **Available**, **Schema-owning** Capell package in the **Capell Communications** product group. It ships as `capell-app/email-studio` and extends these surfaces: admin, frontend, console.
 
@@ -29,10 +29,18 @@ Status details:
 
 Screenshot contract: `docs/screenshots.json`.
 
+![Sent emails admin index](docs/screenshots/sent-emails-index.png)
+
+![Sent email detail view](docs/screenshots/sent-email-view.png)
+
 - Sent emails admin index (admin, required).
 - Sent email detail view (admin, required).
 - Registered email templates index (admin, optional).
 - Email template themes (admin, optional).
+- Email template variant editor (admin, optional).
+- Email template preview and send test action (admin, optional).
+- Email suppression and provider events (admin, optional).
+- Email Studio settings (admin, optional).
 
 ## Technical Shape
 
@@ -44,6 +52,7 @@ Screenshot contract: `docs/screenshots.json`.
 - Models: `EmailEvent`, `EmailMessage`, `EmailProfile`, `EmailRecipient`, `EmailReply`, `EmailSuppression`, `EmailTemplate`, `EmailTemplateRegistration`, `EmailTemplateTheme`, `EmailTemplateVariant`, `EmailTrackingToken`, `SentEmail`, `SentEmailUrlClicked`.
 - Filament classes: `EmailTemplateThemeResource`, `CreateEmailTemplateTheme`, `EditEmailTemplateTheme`, `ListEmailTemplateThemes`, `EmailTemplateVariantResource`, `EditEmailTemplateVariant`, `ListEmailTemplateVariants`, `EmailTemplateResource`, `ListEmailTemplates`, `ListSentEmails`, `ViewSentEmail`, `SentEmailInfolist`, `and 2 more`.
 - Route files: `packages/email-studio/routes/web.php`.
+- Policies: `AbstractEmailStudioResourcePolicy`, `EmailTemplateRegistrationPolicy`, `EmailTemplateThemePolicy`, `EmailTemplateVariantPolicy`, `SentEmailPolicy`.
 - Actions: `ActivateEmailTemplateVariantAction`, `ApplyEmailTemplateThemeAction`, `ApplyMailTrackerSettingsAction`, `BuildAuthEmailMailMessageAction`, `BuildEmailTemplatePreviewAction`, `CaptureEmailTemplateThemeScreenshotAction`, `CheckEmailSuppressionAction`, `CreateDefaultEmailTemplateThemeAction`, `CreateEmailTemplateOverrideAction`, `DeliverEmailMessageAction`, `MarkEmailMessageDeliveryFailedAction`, `PruneEmailBodiesAction`, `and 13 more`.
 - Data objects: `EmailAddressData`, `EmailAttachmentData`, `EmailBodyPruneResultData`, `EmailContextData`, `EmailHeaderData`, `EmailTemplateDefinitionData`, `EmailTemplatePreviewData`, `EmailTemplateVariableData`, `InboundEmailReplyData`, `ProviderSendResultData`, `ProviderWebhookEventData`, `RenderedEmailData`, `and 3 more`.
 - Jobs: `SendEmailJob`.
@@ -56,7 +65,7 @@ Screenshot contract: `docs/screenshots.json`.
 
 ## Data Model
 
-- Required tables: `email_template_themes`, `sent_emails`, `sent_emails_url_clicked`.
+- Required tables: `email_events`, `email_messages`, `email_profiles`, `email_recipients`, `email_replies`, `email_suppressions`, `email_template_registrations`, `email_template_themes`, `email_template_variants`, `email_templates`, `email_tracking_tokens`, `sent_emails`, `sent_emails_url_clicked`.
 - Models: `EmailEvent`, `EmailMessage`, `EmailProfile`, `EmailRecipient`, `EmailReply`, `EmailSuppression`, `EmailTemplate`, `EmailTemplateRegistration`, `EmailTemplateTheme`, `EmailTemplateVariant`, `EmailTrackingToken`, `SentEmail`, `SentEmailUrlClicked`.
 - Migration files: `2026_05_10_190847_01_create_email_profiles_table.php`, `2026_05_10_190847_02_create_email_templates_table.php`, `2026_05_10_190847_03_create_email_template_variants_table.php`, `2026_05_10_190847_04_create_email_messages_table.php`, `2026_05_10_190847_05_create_email_recipients_table.php`, `2026_05_10_190847_06_create_email_events_table.php`, `2026_05_10_190847_07_create_email_replies_table.php`, `2026_05_10_190847_08_create_email_suppressions_table.php`, `2026_05_10_190847_09_create_email_template_registrations_table.php`, `2026_05_10_190847_10_create_email_tracking_tokens_table.php`, `2026_06_13_000001_add_email_template_authoring_tables.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
