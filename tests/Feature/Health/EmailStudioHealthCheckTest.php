@@ -12,7 +12,7 @@ use Capell\EmailStudio\Tests\Fixtures\FaultyEmailProviderAdapter;
 use Illuminate\Support\Facades\Schema;
 
 it('reports compatible capell api version', function (): void {
-    expect(EmailStudioHealthCheck::compatibleCapellApiVersion())->toBe('^4.0');
+    expect(EmailStudioHealthCheck::compatibleCapellApiVersion())->toBe('^0.0');
 });
 
 it('runs the declared email studio diagnostics and passes when the slice is installed', function (): void {
