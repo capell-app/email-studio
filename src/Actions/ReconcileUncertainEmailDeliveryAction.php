@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Capell\EmailStudio\Actions;
+
+use Capell\EmailStudio\Enums\EmailMessageStatus;
+use Capell\EmailStudio\Enums\EmailRecipientStatus;
+use Capell\EmailStudio\Models\EmailMessage;
+use Illuminate\Support\Facades\DB;
+use Lorisleiva\Actions\Concerns\AsAction;
+
+final class ReconcileUncertainEmailDeliveryAction
+{
+    use AsAction;
+
+    public function handle(EmailMessage $message): EmailMessage
+    {
+        return DB::transaction(function () use ($message): EmailMessage {
+            $locked = EmailMessage::query()->whereKey($message->getKey())->lockForUpdate()->firstOrFail();
+            if ($locked->status !== EmailMessageStatus::Uncertain) {
+                return $locked;
+            }
+
+            $statuses = $locked->recipients()->pluck('status')->map(
+                static fn (mixed $status): EmailRecipientStatus => $status instanceof EmailRecipientStatus
+                    ? $status
+                    : EmailRecipientStatus::from((string) $status),
+            );
+            $terminalCount = $statuses->filter(static fn (EmailRecipientStatus $status): bool => ! in_array($status, [EmailRecipientStatus::Queued], true))->count();
+
+            if ($terminalCount === 0) {
+                return $locked;
+            }
+
+            $failed = $statuses->contains(static fn (EmailRecipientStatus $status): bool => in_array($status, [EmailRecipientStatus::Failed, EmailRecipientStatus::Bounced, EmailRecipientStatus::Complained], true));
+            $locked->forceFill([
+                'status' => $failed ? EmailMessageStatus::PartiallyFailed : EmailMessageStatus::Sent,
+                'sent_at' => now(),
+                'failure_reason' => $failed ? 'Provider reconciliation reported one or more failed recipients.' : null,
+            ])->save();
+
+            return $locked->refresh();
+        });
+    }
+}

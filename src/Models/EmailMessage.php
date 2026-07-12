@@ -130,8 +130,13 @@ class EmailMessage extends Model
     {
         return [
             'status' => EmailMessageStatus::class,
-            'context_snapshot' => 'array',
-            'headers' => 'array',
+            'subject' => 'encrypted',
+            'preview_text' => 'encrypted',
+            'rendered_html' => 'encrypted',
+            'rendered_text' => 'encrypted',
+            'context_snapshot' => 'encrypted:array',
+            'headers' => 'encrypted:array',
+            'failure_reason' => 'encrypted',
             'attachments' => 'array',
             'queued_at' => 'immutable_datetime',
             'sent_at' => 'immutable_datetime',

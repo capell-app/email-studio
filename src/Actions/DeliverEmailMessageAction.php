@@ -11,7 +11,6 @@ use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Models\EmailRecipient;
 use Capell\EmailStudio\Support\EmailProviderRegistry;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
@@ -55,7 +54,7 @@ class DeliverEmailMessageAction
                 return MarkEmailMessageDeliveryFailedAction::run($emailMessage, $throwable->getMessage()) ?? $emailMessage;
             }
 
-            $this->releaseForRetry($emailMessage, $throwable->getMessage());
+            $this->markDeliveryUncertain($emailMessage, $throwable->getMessage());
 
             throw RetryableEmailDeliveryException::provider($throwable);
         }
@@ -79,29 +78,28 @@ class DeliverEmailMessageAction
     {
         $staleSendingCutoff = now()->subSeconds((int) config('capell-email-studio.sending_lock_ttl_seconds', 900));
 
+        EmailMessage::query()
+            ->whereKey($emailMessageId)
+            ->where('status', EmailMessageStatus::Sending->value)
+            ->where('updated_at', '<=', $staleSendingCutoff)
+            ->update([
+                'status' => EmailMessageStatus::Uncertain->value,
+                'failure_reason' => encrypt('Provider outcome is uncertain after delivery worker interruption.'),
+                'updated_at' => now(),
+            ]);
+
         return DB::transaction(fn (): bool => EmailMessage::query()
             ->whereKey($emailMessageId)
-            ->where(function (Builder $query) use ($staleSendingCutoff): void {
-                $query
-                    ->whereIn('status', [
-                        EmailMessageStatus::Queued->value,
-                        EmailMessageStatus::Requested->value,
-                    ])
-                    ->orWhere(function (Builder $query) use ($staleSendingCutoff): void {
-                        $query
-                            ->where('status', EmailMessageStatus::Sending->value)
-                            ->where('updated_at', '<=', $staleSendingCutoff);
-                    });
-            })
+            ->whereIn('status', [EmailMessageStatus::Queued->value, EmailMessageStatus::Requested->value])
             ->update(['status' => EmailMessageStatus::Sending]) === 1);
     }
 
-    private function releaseForRetry(EmailMessage $message, ?string $failureReason): void
+    private function markDeliveryUncertain(EmailMessage $message, ?string $failureReason): void
     {
         $message->update([
-            'status' => EmailMessageStatus::Queued,
+            'status' => EmailMessageStatus::Uncertain,
             'failed_at' => null,
-            'failure_reason' => $failureReason ?? 'Provider failed to send the message.',
+            'failure_reason' => $failureReason ?? 'Provider outcome is uncertain; reconcile before retrying.',
         ]);
     }
 
@@ -151,7 +149,7 @@ class DeliverEmailMessageAction
             ]);
         $sentAt = now()->toImmutable();
         $updatedAt = now()->toImmutable();
-        $sentRows = [];
+        $sentRecipientIds = [];
         $failedRecipientIdsByReason = [];
 
         foreach ($queuedRecipients as $recipient) {
@@ -164,42 +162,27 @@ class DeliverEmailMessageAction
                 continue;
             }
 
-            $sentRows[] = [
-                'id' => $recipientKey,
-                'site_id' => $recipient->site_id,
-                'site_scope_key' => $recipient->site_scope_key,
-                'email_message_id' => $recipient->email_message_id,
-                'type' => $recipient->type,
-                'email' => $recipient->email,
-                'normalized_email' => $recipient->normalized_email,
-                'email_hash' => $recipient->email_hash,
+            $recipient->forceFill([
                 'status' => EmailRecipientStatus::Sent->value,
                 'provider_message_id' => $providerMessageIds[$recipientKey] ?? null,
                 'sent_at' => $sentAt,
                 'updated_at' => $updatedAt,
-            ];
+            ])->save();
+            $sentRecipientIds[] = $recipientKey;
         }
 
         foreach ($failedRecipientIdsByReason as $failureReason => $recipientIds) {
-            EmailRecipient::query()
-                ->whereKey($recipientIds)
-                ->update([
+            EmailRecipient::query()->whereKey($recipientIds)->get()->each(
+                static fn (EmailRecipient $recipient): bool => $recipient->forceFill([
                     'status' => EmailRecipientStatus::Failed->value,
                     'failure_reason' => $failureReason,
-                ]);
-        }
-
-        if ($sentRows !== []) {
-            EmailRecipient::query()->upsert(
-                $sentRows,
-                ['id'],
-                ['status', 'provider_message_id', 'sent_at', 'updated_at'],
+                ])->save(),
             );
         }
 
         return [
-            'sent' => count($sentRows),
-            'failed' => $totalRecipientCount - count($sentRows),
+            'sent' => count($sentRecipientIds),
+            'failed' => $totalRecipientCount - count($sentRecipientIds),
         ];
     }
 

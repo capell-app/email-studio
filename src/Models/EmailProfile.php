@@ -89,7 +89,11 @@ class EmailProfile extends Model
             'is_default' => 'boolean',
             'track_opens' => 'boolean',
             'track_clicks' => 'boolean',
-            'provider_settings' => 'array',
+            'provider_settings' => 'encrypted:array',
+            'from_email' => 'encrypted',
+            'from_name' => 'encrypted',
+            'reply_to_email' => 'encrypted',
+            'reply_to_name' => 'encrypted',
         ];
     }
 }

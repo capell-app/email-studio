@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Capell\Core\Models\Site;
 use Capell\EmailStudio\Actions\DeliverEmailMessageAction;
+use Capell\EmailStudio\Actions\ReconcileUncertainEmailDeliveryAction;
 use Capell\EmailStudio\Actions\SendEmailAction;
 use Capell\EmailStudio\Actions\SuppressEmailAddressAction;
 use Capell\EmailStudio\Contracts\EmailProviderAdapter;
@@ -99,8 +100,8 @@ it('delivers queued recipients and rechecks suppressions before provider handoff
 
     $suppressedDeliveryMessage = DeliverEmailMessageAction::run($suppressionMessage);
 
-    $allowedRecipient = EmailRecipient::query()->where('email', 'allowed@example.com')->sole();
-    $blockedRecipient = EmailRecipient::query()->where('email', 'blocked@example.com')->sole();
+    $allowedRecipient = EmailRecipient::query()->where('email_hash', hash('sha256', 'allowed@example.com'))->sole();
+    $blockedRecipient = EmailRecipient::query()->where('email_hash', hash('sha256', 'blocked@example.com'))->sole();
 
     expect($suppressedDeliveryMessage->status)->toBe(EmailMessageStatus::PartiallyFailed)
         ->and($allowedRecipient->status)->toBe(EmailRecipientStatus::Sent)
@@ -146,7 +147,7 @@ it('delivers queued recipients and rechecks suppressions before provider handoff
     ));
 
     $failedDeliveryMessage = DeliverEmailMessageAction::run($providerFailureMessage);
-    $failedRecipient = EmailRecipient::query()->where('email', 'failure@example.com')->sole();
+    $failedRecipient = EmailRecipient::query()->where('email_hash', hash('sha256', 'failure@example.com'))->sole();
 
     expect($failedDeliveryMessage->status)->toBe(EmailMessageStatus::Failed)
         ->and($failedDeliveryMessage->failed_at)->not->toBeNull()
@@ -193,11 +194,11 @@ it('delivers queued recipients and rechecks suppressions before provider handoff
         ->toThrow(RetryableEmailDeliveryException::class, 'Transport exploded.');
 
     $retryableMessage = $exceptionFailureMessage->fresh(['recipients']);
-    $exceptionRecipient = EmailRecipient::query()->where('email', 'exception@example.com')->sole();
+    $exceptionRecipient = EmailRecipient::query()->where('email_hash', hash('sha256', 'exception@example.com'))->sole();
 
     throw_if(! $retryableMessage instanceof EmailMessage, RuntimeException::class, 'Expected retryable email message to exist.');
 
-    expect($retryableMessage->status)->toBe(EmailMessageStatus::Queued)
+    expect($retryableMessage->status)->toBe(EmailMessageStatus::Uncertain)
         ->and($retryableMessage->failure_reason)->toBe('Transport exploded.')
         ->and($exceptionRecipient->status)->toBe(EmailRecipientStatus::Queued)
         ->and($exceptionRecipient->failure_reason)->toBeNull();
@@ -205,7 +206,7 @@ it('delivers queued recipients and rechecks suppressions before provider handoff
     (new SendEmailJob($exceptionFailureMessage->id))->failed(new RuntimeException('Transport exploded.'));
 
     $terminalFailureMessage = $exceptionFailureMessage->fresh(['recipients']);
-    $terminalFailureRecipient = EmailRecipient::query()->where('email', 'exception@example.com')->sole();
+    $terminalFailureRecipient = EmailRecipient::query()->where('email_hash', hash('sha256', 'exception@example.com'))->sole();
 
     throw_if(! $terminalFailureMessage instanceof EmailMessage, RuntimeException::class, 'Expected terminal failure email message to exist.');
 
@@ -229,7 +230,7 @@ it('delivers queued recipients and rechecks suppressions before provider handoff
         triggeredById: null,
         queue: false,
     ));
-    $immediateFailureRecipient = EmailRecipient::query()->where('email', 'immediate-exception@example.com')->sole();
+    $immediateFailureRecipient = EmailRecipient::query()->where('email_hash', hash('sha256', 'immediate-exception@example.com'))->sole();
 
     expect($immediateFailureMessage->status)->toBe(EmailMessageStatus::Failed)
         ->and($immediateFailureMessage->failure_reason)->toBe('Transport exploded.')
@@ -283,7 +284,7 @@ it('does not send a message that another worker recently claimed', function (): 
         ->toBe(EmailRecipientStatus::Queued);
 });
 
-it('reclaims stale sending messages after a worker crash', function (): void {
+it('marks stale sending messages uncertain instead of blindly resending', function (): void {
     Queue::fake();
     createEmailStudioSendFixtures();
     config(['capell-email-studio.sending_lock_ttl_seconds' => 300]);
@@ -310,9 +311,22 @@ it('reclaims stale sending messages after a worker crash', function (): void {
 
     $deliveredMessage = DeliverEmailMessageAction::run($message);
 
-    expect($deliveredMessage->status)->toBe(EmailMessageStatus::Sent)
+    expect($deliveredMessage->status)->toBe(EmailMessageStatus::Uncertain)
         ->and(EmailRecipient::query()->where('email_message_id', $message->getKey())->sole()->status)
-        ->toBe(EmailRecipientStatus::Sent);
+        ->toBe(EmailRecipientStatus::Queued);
+});
+
+it('reconciles uncertain delivery only after provider recipient evidence arrives', function (): void {
+    createEmailStudioSendFixtures();
+    $profile = EmailProfile::query()->firstOrFail();
+    $message = EmailMessage::factory()->for($profile, 'profile')->create(['status' => EmailMessageStatus::Uncertain]);
+    $recipient = EmailRecipient::factory()->for($message, 'message')->create(['status' => EmailRecipientStatus::Queued]);
+
+    expect(ReconcileUncertainEmailDeliveryAction::run($message)->status)->toBe(EmailMessageStatus::Uncertain);
+
+    $recipient->forceFill(['status' => EmailRecipientStatus::Delivered, 'delivered_at' => now()])->save();
+
+    expect(ReconcileUncertainEmailDeliveryAction::run($message)->status)->toBe(EmailMessageStatus::Sent);
 });
 
 function createEmailStudioSendFixtures(): void

@@ -57,6 +57,9 @@ class EmailSuppression extends Model
     {
         return [
             'reason' => SuppressionReason::class,
+            'email' => 'encrypted',
+            'normalized_email' => 'encrypted',
+            'notes' => 'encrypted',
             'suppressed_at' => 'immutable_datetime',
             'released_at' => 'immutable_datetime',
         ];

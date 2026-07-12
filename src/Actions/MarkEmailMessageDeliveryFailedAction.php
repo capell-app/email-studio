@@ -7,6 +7,7 @@ namespace Capell\EmailStudio\Actions;
 use Capell\EmailStudio\Enums\EmailMessageStatus;
 use Capell\EmailStudio\Enums\EmailRecipientStatus;
 use Capell\EmailStudio\Models\EmailMessage;
+use Capell\EmailStudio\Models\EmailRecipient;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
@@ -30,10 +31,11 @@ class MarkEmailMessageDeliveryFailedAction
 
         $emailMessage->recipients()
             ->where('status', EmailRecipientStatus::Queued->value)
-            ->update([
+            ->get()
+            ->each(static fn (EmailRecipient $recipient): bool => $recipient->forceFill([
                 'status' => EmailRecipientStatus::Failed,
                 'failure_reason' => $resolvedFailureReason,
-            ]);
+            ])->save());
 
         $emailMessage->update([
             'status' => EmailMessageStatus::Failed,

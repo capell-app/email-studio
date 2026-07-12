@@ -154,6 +154,49 @@ it('requires webhook signatures when the profile has a webhook secret', function
     postSignedEmailStudioWebhook($this, $token, $body, 'provider-secret')->assertOk();
 });
 
+it('verifies and normalizes provider-native Postmark webhooks', function (): void {
+    $token = 'postmark-token';
+    $profile = EmailProfile::factory()->create([
+        'provider' => EmailProviderType::Postmark,
+        'webhook_endpoint_token_hash' => hash('sha256', $token),
+        'provider_settings' => ['webhook_username' => 'postmark-user', 'webhook_password' => 'postmark-pass'],
+    ]);
+    $message = EmailMessage::factory()->for($profile, 'profile')->create();
+    $recipient = EmailRecipient::factory()->for($message, 'message')->create([
+        'provider_message_id' => 'postmark-message-1',
+        'status' => EmailRecipientStatus::Sent,
+    ]);
+    $payload = ['RecordType' => 'Delivery', 'MessageID' => 'postmark-message-1', 'Recipient' => $recipient->email, 'DeliveredAt' => '2026-07-12T09:00:00Z'];
+
+    $this->withHeader('Authorization', 'Basic ' . base64_encode('postmark-user:postmark-pass'))
+        ->postJson(route('capell-email-studio.provider-events', ['token' => $token]), $payload)
+        ->assertOk();
+
+    expect($recipient->refresh()->status)->toBe(EmailRecipientStatus::Delivered)
+        ->and(EmailEvent::query()->firstOrFail()->type)->toBe(EmailEventType::Delivered)
+        ->and((string) $profile->getRawOriginal('provider_settings'))->not->toContain('postmark-pass')
+        ->and($recipient->getRawOriginal('email'))->not->toBe($recipient->email);
+});
+
+it('does not let delayed sent events regress bounced recipients', function (): void {
+    $token = 'precedence-token';
+    $profile = EmailProfile::factory()->create([
+        'provider' => EmailProviderType::Fake,
+        'webhook_endpoint_token_hash' => hash('sha256', $token),
+        'provider_settings' => ['webhook_secret' => 'provider-secret'],
+    ]);
+    $message = EmailMessage::factory()->for($profile, 'profile')->create();
+    $recipient = EmailRecipient::factory()->for($message, 'message')->create(['provider_message_id' => 'precedence-message']);
+
+    foreach ([['id' => 'bounce-first', 'event' => 'bounce'], ['id' => 'sent-late', 'event' => 'sent']] as $payload) {
+        $payload['message_id'] = 'precedence-message';
+        $body = json_encode($payload, JSON_THROW_ON_ERROR);
+        postSignedEmailStudioWebhook($this, $token, $body, 'provider-secret')->assertOk();
+    }
+
+    expect($recipient->refresh()->status)->toBe(EmailRecipientStatus::Bounced);
+});
+
 function postSignedEmailStudioWebhook(object $testCase, string $token, string $body, string $secret): TestResponse
 {
     return $testCase->call(

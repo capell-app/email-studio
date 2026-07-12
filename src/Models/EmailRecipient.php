@@ -107,6 +107,10 @@ class EmailRecipient extends Model
     {
         return [
             'status' => EmailRecipientStatus::class,
+            'email' => 'encrypted',
+            'normalized_email' => 'encrypted',
+            'name' => 'encrypted',
+            'failure_reason' => 'encrypted',
             'sent_at' => 'immutable_datetime',
             'delivered_at' => 'immutable_datetime',
             'opened_at' => 'immutable_datetime',

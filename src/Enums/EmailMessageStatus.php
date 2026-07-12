@@ -11,6 +11,7 @@ enum EmailMessageStatus: string implements HasLabel
     case Requested = 'requested';
     case Queued = 'queued';
     case Sending = 'sending';
+    case Uncertain = 'uncertain';
     case Sent = 'sent';
     case Failed = 'failed';
     case PartiallyFailed = 'partially_failed';

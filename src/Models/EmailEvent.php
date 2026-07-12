@@ -84,7 +84,7 @@ class EmailEvent extends Model
     {
         return [
             'type' => EmailEventType::class,
-            'provider_payload' => 'array',
+            'provider_payload' => 'encrypted:array',
             'occurred_at' => 'immutable_datetime',
         ];
     }

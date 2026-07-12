@@ -23,7 +23,9 @@ final class ProviderWebhookController
         abort_unless(ValidateProviderWebhookSignatureAction::run(
             $profile,
             $request->getContent(),
-            $request->header('X-Capell-Email-Studio-Signature'),
+            $profile->provider === EmailProviderType::Postmark
+                ? $request->header('Authorization')
+                : $request->header('X-Capell-Email-Studio-Signature'),
         ), 401);
 
         $provider = $profile->provider instanceof EmailProviderType

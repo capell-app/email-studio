@@ -114,6 +114,13 @@ final class RecordProviderEventAction
             EmailEventType::Sent => EmailRecipientStatus::Sent,
         };
 
+        $currentStatus = $recipient->status instanceof EmailRecipientStatus
+            ? $recipient->status
+            : EmailRecipientStatus::from((string) $recipient->status);
+        if ($this->statusPrecedence($status) < $this->statusPrecedence($currentStatus)) {
+            return;
+        }
+
         $timestampColumn = match ($status) {
             EmailRecipientStatus::Delivered => 'delivered_at',
             EmailRecipientStatus::Bounced => 'bounced_at',
@@ -132,6 +139,21 @@ final class RecordProviderEventAction
         }
 
         $recipient->forceFill($updates)->save();
+    }
+
+    private function statusPrecedence(EmailRecipientStatus $status): int
+    {
+        return match ($status) {
+            EmailRecipientStatus::Queued => 0,
+            EmailRecipientStatus::Sent => 10,
+            EmailRecipientStatus::Delivered => 20,
+            EmailRecipientStatus::Opened => 30,
+            EmailRecipientStatus::Clicked => 40,
+            EmailRecipientStatus::Replied => 50,
+            EmailRecipientStatus::Failed => 60,
+            EmailRecipientStatus::Bounced => 70,
+            EmailRecipientStatus::Complained, EmailRecipientStatus::Suppressed => 80,
+        };
     }
 
     private function idempotencyKey(EmailProfile $profile, ProviderWebhookEventData $eventData): string

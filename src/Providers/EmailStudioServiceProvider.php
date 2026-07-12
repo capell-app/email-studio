@@ -81,6 +81,7 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
                 '2026_05_10_190847_10_create_email_tracking_tokens_table',
                 '2026_05_21_000001_add_site_foreign_keys_to_email_studio_tables',
                 '2026_06_13_000001_add_email_template_authoring_tables',
+                '2026_07_12_000001_encrypt_email_studio_sensitive_data',
             ])
             ->hasCommand(PruneEmailBodiesCommand::class)
             ->hasCommand(PurgeTrackedEmailsCommand::class);

@@ -65,7 +65,12 @@ class EmailReply extends Model
     protected function casts(): array
     {
         return [
-            'provider_payload' => 'array',
+            'from_email' => 'encrypted',
+            'normalized_from_email' => 'encrypted',
+            'from_name' => 'encrypted',
+            'subject' => 'encrypted',
+            'body' => 'encrypted',
+            'provider_payload' => 'encrypted:array',
             'received_at' => 'immutable_datetime',
         ];
     }
