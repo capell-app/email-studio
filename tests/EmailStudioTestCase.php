@@ -11,6 +11,7 @@ use Capell\EmailStudio\Settings\EmailStudioSettingsMigrationProvider;
 use Capell\Frontend\Providers\FrontendServiceProvider;
 use Capell\Tests\AbstractTestCase;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Artisan;
 use jdavidbakr\MailTracker\MailTrackerServiceProvider;
 use Livewire\LivewireServiceProvider;
 use Override;
@@ -20,6 +21,11 @@ abstract class EmailStudioTestCase extends AbstractTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        Artisan::call('migrate', [
+            '--path' => dirname(__DIR__, 3) . '/vendor/jdavidbakr/mail-tracker/database/migrations',
+            '--realpath' => true,
+        ]);
 
         /** @var EmailStudioSettingsMigrationProvider $emailStudioSettingsMigrationProvider */
         $emailStudioSettingsMigrationProvider = resolve(EmailStudioSettingsMigrationProvider::class);

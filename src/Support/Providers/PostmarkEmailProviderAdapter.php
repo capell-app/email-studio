@@ -12,7 +12,8 @@ class PostmarkEmailProviderAdapter extends SmtpEmailProviderAdapter
 {
     public function normalizeWebhookPayload(array $payload, array $headers = []): ProviderWebhookEventData
     {
-        $recordType = mb_strtolower((string) ($payload['RecordType'] ?? 'sent'));
+        $payloadRecordType = $payload['RecordType'] ?? 'sent';
+        $recordType = mb_strtolower(is_string($payloadRecordType) ? $payloadRecordType : 'sent');
         $eventType = match ($recordType) {
             'delivery' => 'delivered',
             'bounce' => 'bounced',

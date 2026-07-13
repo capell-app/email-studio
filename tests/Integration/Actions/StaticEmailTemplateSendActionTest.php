@@ -82,7 +82,14 @@ it('falls back to registered static definitions when no database variant exists'
             ],
         ]);
 
-    expect(EmailRecipient::query()->where('email_message_id', $message->getKey())->orderBy('id')->pluck('type', 'email')->all())
+    $recipientTypes = EmailRecipient::query()
+        ->where('email_message_id', $message->getKey())
+        ->orderBy('id')
+        ->get()
+        ->mapWithKeys(static fn (EmailRecipient $recipient): array => [$recipient->email => $recipient->type])
+        ->all();
+
+    expect($recipientTypes)
         ->toBe([
             'reader@example.com' => 'to',
             'audit@example.com' => 'cc',

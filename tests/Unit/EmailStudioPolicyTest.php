@@ -92,6 +92,7 @@ it('registers policies for email studio Filament resource models', function (): 
 /**
  * @param  list<string>  $permissions
  * @param  list<string>  $roles
+ * @param  SupportCollection<int, int>|null  $assignedSiteIds
  */
 function emailStudioPolicyActor(array $permissions = [], array $roles = [], ?SupportCollection $assignedSiteIds = null): User
 {

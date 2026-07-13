@@ -10,6 +10,7 @@ use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Models\EmailRecipient;
 use Capell\EmailStudio\Models\EmailSuppression;
+use Capell\Tests\AbstractTestCase;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 
@@ -197,7 +198,7 @@ it('does not let delayed sent events regress bounced recipients', function (): v
     expect($recipient->refresh()->status)->toBe(EmailRecipientStatus::Bounced);
 });
 
-function postSignedEmailStudioWebhook(object $testCase, string $token, string $body, string $secret): TestResponse
+function postSignedEmailStudioWebhook(AbstractTestCase $testCase, string $token, string $body, string $secret): TestResponse
 {
     return $testCase->call(
         method: 'POST',

@@ -9,6 +9,7 @@ use Capell\EmailStudio\Enums\EmailRecipientStatus;
 use Capell\EmailStudio\Models\EmailMessage;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
+use UnexpectedValueException;
 
 final class ReconcileUncertainEmailDeliveryAction
 {
@@ -22,11 +23,17 @@ final class ReconcileUncertainEmailDeliveryAction
                 return $locked;
             }
 
-            $statuses = $locked->recipients()->pluck('status')->map(
-                static fn (mixed $status): EmailRecipientStatus => $status instanceof EmailRecipientStatus
-                    ? $status
-                    : EmailRecipientStatus::from((string) $status),
-            );
+            $statuses = $locked->recipients()->pluck('status')->map(static function (mixed $status): EmailRecipientStatus {
+                if ($status instanceof EmailRecipientStatus) {
+                    return $status;
+                }
+
+                if (! is_string($status)) {
+                    throw new UnexpectedValueException('Email recipient status must be a string or EmailRecipientStatus.');
+                }
+
+                return EmailRecipientStatus::from($status);
+            });
             $terminalCount = $statuses->filter(static fn (EmailRecipientStatus $status): bool => ! in_array($status, [EmailRecipientStatus::Queued], true))->count();
 
             if ($terminalCount === 0) {
