@@ -4,7 +4,7 @@
 
 ## What This Plugin Adds
 
-Email Studio is an **Available**, **Schema-owning** Capell package in the **Capell Communications** product group. It ships as `capell-app/email-studio` and extends these surfaces: admin, frontend, console.
+Email Studio is an **Available**, **Schema-owning** Capell package in the **Capell Marketing & Growth** product group. It ships as `capell-app/email-studio` and extends these surfaces: admin, frontend, console.
 
 Email Studio gives every Capell site a reliable transactional-email core. Packages register static Blade-backed template definitions with declared variables and sample data, while admins can customize site and locale variants, activate versions, preview with sample data, send test emails, and apply branded email themes. Auth email overrides replace Laravel verification and password reset messages by default, with welcome, verified, login, lockout, and reset-success lifecycle emails available as opt-in templates. Every send is rendered to an immutable snapshot, screened against site and global suppression lists, and delivered via provider adapters and queue jobs that record per-recipient outcomes for support and audit.
 
@@ -14,7 +14,7 @@ Status details:
 
 - Status: Available
 - Tier: premium
-- Bundle: communications
+- Bundle: marketing-growth
 - Composer package: `capell-app/email-studio`
 - Namespace: `Capell\EmailStudio`
 - Theme key: not applicable
@@ -28,6 +28,10 @@ Status details:
 ## Screens And Workflow
 
 Screenshot contract: `docs/screenshots.json`.
+
+![Sent emails admin index](docs/screenshots/sent-emails-index.png)
+
+![Sent email detail view](docs/screenshots/sent-email-view.png)
 
 - Sent emails admin index (admin, required).
 - Sent email detail view (admin, required).
