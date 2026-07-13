@@ -222,7 +222,7 @@ it('registers email provider adapters and exposes package health metadata', func
     expect($returned)->toBe($registry)
         ->and($registry->adapter(EmailProviderType::Postmark))->toBe($adapter)
         ->and($registry->supportedProviders())->toBe(['postmark'])
-        ->and(EmailStudioHealthCheck::compatibleCapellApiVersion())->toBe('^4.0');
+        ->and(EmailStudioHealthCheck::compatibleCapellApiVersion())->toBe('^1.0');
 });
 
 it('persists registered email templates through the registry', function (): void {
