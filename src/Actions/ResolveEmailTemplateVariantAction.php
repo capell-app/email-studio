@@ -8,11 +8,13 @@ use Capell\EmailStudio\Enums\EmailVariantStatus;
 use Capell\EmailStudio\Models\EmailTemplate;
 use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Illuminate\Database\Eloquent\Builder;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 class ResolveEmailTemplateVariantAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(EmailTemplate $template, string $siteScopeKey = 'global', ?string $locale = null): ?EmailTemplateVariant
     {

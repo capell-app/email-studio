@@ -6,14 +6,16 @@ namespace Capell\EmailStudio\Actions;
 
 use Capell\EmailStudio\Enums\EmailProviderType;
 use Capell\EmailStudio\Models\EmailProfile;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static bool run(EmailProfile $profile, string $payload, string|null $signature)
  */
 final class ValidateProviderWebhookSignatureAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(EmailProfile $profile, string $payload, ?string $signature): bool
     {

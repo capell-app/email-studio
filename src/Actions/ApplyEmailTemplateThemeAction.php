@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace Capell\EmailStudio\Actions;
 
 use Capell\EmailStudio\Models\EmailTemplateTheme;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static string run(string $html, EmailTemplateTheme $theme, ?string $previewText = null)
  */
 class ApplyEmailTemplateThemeAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(string $html, EmailTemplateTheme $theme, ?string $previewText = null): string
     {

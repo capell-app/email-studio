@@ -10,12 +10,14 @@ use Capell\EmailStudio\Settings\EmailStudioSettings;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Config;
 use jdavidbakr\MailTracker\MailTracker;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
 
 final class ApplyMailTrackerSettingsAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(): void
     {

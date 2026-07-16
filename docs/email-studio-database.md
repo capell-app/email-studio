@@ -38,7 +38,7 @@ Only approved templates and active variants should be used for production sends.
 
 This is intentional duplication. If an editor changes a template tomorrow, yesterday's sent message still needs to show what was rendered yesterday.
 
-Retention tooling will later redact rendered bodies and context snapshots after the configured window while preserving delivery metadata.
+The `capell-email-studio:prune-bodies` command clears rendered HTML and plain-text bodies after the configured retention window while preserving delivery metadata and the context snapshot. Use its `--dry-run` option to review the affected messages before pruning.
 
 ## Recipient State
 
@@ -49,7 +49,7 @@ Retention tooling will later redact rendered bodies and context snapshots after 
 - `sent` when the provider accepts the send;
 - `failed` when provider delivery fails.
 
-Future webhook slices will move recipients into delivered, bounced, complained, opened, clicked, and replied states.
+The provider-event webhook can subsequently move a matching recipient into `delivered`, `bounced`, `complained`, `opened`, `clicked`, or `replied`. Events are matched by provider message ID first, then the recipient's normalized email within the delivery profile.
 
 ## Suppressions
 
@@ -67,15 +67,9 @@ Released suppressions keep their history by setting `released_at`. Suppression c
 
 ## Provider Events And Replies
 
-The event and reply tables are present before the webhook slice so the package can grow without changing its core message model.
+The provider-event webhook is a shipped ingestion path. It normalizes a payload into `ProviderWebhookEventData`, stores it idempotently per email profile and event key, updates a matched recipient, and creates a suppression for bounce and complaint events.
 
-Expected follow-up behaviour:
-
-- provider webhooks normalize into `ProviderWebhookEventData`;
-- events are idempotent by provider/idempotency key;
-- bounce and complaint events can create suppressions;
-- inbound replies link to recipients by provider message ID or normalized sender data;
-- reply state updates the recipient and message timeline.
+`email_replies` is ready for provider integrations to persist normalized inbound replies, but Email Studio does not currently expose an inbound-reply ingestion route or action. Do not assume a `replied` event payload creates an `email_replies` row; it records the recipient event state only.
 
 ## Tracking Tokens
 

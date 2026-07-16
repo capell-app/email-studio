@@ -13,14 +13,16 @@ use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Schema;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static ResolvedEmailTemplateData run(string $templateKey, EmailContextData $context, ?int $siteId = null, string $siteScopeKey = 'global', ?string $locale = null)
  */
 class RenderResolvedEmailTemplateAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(
         string $templateKey,

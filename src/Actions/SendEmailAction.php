@@ -19,14 +19,16 @@ use Capell\EmailStudio\Support\EmailAddressNormalizer;
 use Capell\EmailStudio\Support\EmailProfileResolver;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static EmailMessage run(SendEmailData $data)
  */
 class SendEmailAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(SendEmailData $data): EmailMessage
     {
@@ -88,7 +90,7 @@ class SendEmailAction
 
         foreach ($this->recipientRows($data, $resolvedTemplate) as $recipientRow) {
             $normalizedEmail = $normalizer->normalize($recipientRow['address']->email);
-            $suppressed = (new CheckEmailSuppressionAction)->handle($recipientRow['address']->email, $data->siteScopeKey);
+            $suppressed = CheckEmailSuppressionAction::run($recipientRow['address']->email, $data->siteScopeKey);
 
             $message->recipients()->create([
                 'site_id' => $data->siteId,

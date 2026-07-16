@@ -8,14 +8,16 @@ use Capell\EmailStudio\Data\EmailContextData;
 use Capell\EmailStudio\Data\RenderedEmailData;
 use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Support\EmailVariableRenderer;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static RenderedEmailData run(EmailTemplateVariant $variant, EmailContextData $context)
  */
 class RenderEmailTemplateAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(EmailTemplateVariant $variant, EmailContextData $context): RenderedEmailData
     {

@@ -8,14 +8,16 @@ use Capell\EmailStudio\Enums\EmailMessageStatus;
 use Capell\EmailStudio\Enums\EmailRecipientStatus;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailRecipient;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static EmailMessage|null run(EmailMessage|int $message, ?string $failureReason = null)
  */
 class MarkEmailMessageDeliveryFailedAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(EmailMessage|int $message, ?string $failureReason = null): ?EmailMessage
     {

@@ -14,14 +14,16 @@ use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static EmailTemplateVariant run(string $templateKey, ?int $siteId = null, string $siteScopeKey = 'global', ?string $locale = null, ?int $emailProfileId = null)
  */
 class CreateEmailTemplateOverrideAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(
         string $templateKey,

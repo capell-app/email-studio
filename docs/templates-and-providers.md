@@ -78,7 +78,7 @@ If the constructor shape changes, update this example with the data class.
 
 ## Register a Provider Adapter
 
-Provider adapters implement `EmailProviderAdapter`. They normalize outbound delivery immediately, and expose webhook payload plus inbound reply normalizers for later ingestion slices. The current package does not ship webhook or reply ingestion routes/actions.
+Provider adapters implement `EmailProviderAdapter`. They handle outbound delivery and normalize provider webhook payloads. Email Studio exposes a throttled provider-event endpoint for each configured delivery profile; it resolves the profile token, validates the provider credential, records the normalized event idempotently, updates the matching recipient status, and suppresses bounced or complained addresses. Inbound-reply normalizers and storage are available for provider integrations, but this package does not expose an inbound-reply ingestion route.
 
 ```php
 use Capell\EmailStudio\Contracts\EmailProviderAdapter;
@@ -138,10 +138,10 @@ Use a new `EmailProviderType` case before registering a real provider. The `Fake
 | `capell-email-studio.track_opens`               | Legacy top-level flag retained for compatibility; MailTracker open tracking is configured through `mail_tracker.inject_pixel`. |
 | `capell-email-studio.track_clicks`              | Legacy top-level flag retained for compatibility; MailTracker click tracking is configured through `mail_tracker.track_links`. |
 | `capell-email-studio.body_retention_days`       | How long rendered message bodies should be retained.                                                                           |
-| `capell-email-studio.webhook_tolerance_seconds` | Reserved tolerance window for planned provider webhook validation.                                                             |
-| `capell-email-studio.public_route_prefix`       | Public prefix for provider webhook routes. Can be set with `CAPELL_EMAIL_STUDIO_PUBLIC_PREFIX`.                                |
+| `capell-email-studio.webhook_tolerance_seconds` | Reserved tolerance setting for provider-specific webhook validation; the built-in route currently validates the configured shared credential. |
+| `capell-email-studio.public_route_prefix`       | Public prefix for the provider-event webhook route. Can be set with `CAPELL_EMAIL_STUDIO_PUBLIC_PREFIX`.                                |
 | `capell-email-studio.tracking_token_ttl_days`   | Lifetime of tracking tokens.                                                                                                   |
-| `capell-email-studio.webhook_rate_limit`        | Reserved rate limiter name for planned webhooks.                                                                               |
+| `capell-email-studio.webhook_rate_limit`        | Configuration key reserved for provider webhook rate-limit customisation; the built-in route uses Email Studio's provider-event limiter. |
 | `capell-email-studio.tracking_rate_limit`       | Reserved rate limiter name for planned tracking routes.                                                                        |
 
 Table-name keys are part of install and migration behavior. Document them in migration notes rather than setup prose unless a host app needs custom table names.

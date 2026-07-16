@@ -8,12 +8,14 @@ use Capell\EmailStudio\Enums\EmailMessageStatus;
 use Capell\EmailStudio\Enums\EmailRecipientStatus;
 use Capell\EmailStudio\Models\EmailMessage;
 use Illuminate\Support\Facades\DB;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use UnexpectedValueException;
 
 final class ReconcileUncertainEmailDeliveryAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(EmailMessage $message): EmailMessage
     {

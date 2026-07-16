@@ -9,14 +9,16 @@ use Capell\EmailStudio\Enums\EmailVariantStatus;
 use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static EmailTemplateVariant run(EmailTemplateVariant $variant, ?int $approvedBy = null)
  */
 class ActivateEmailTemplateVariantAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(EmailTemplateVariant $variant, ?int $approvedBy = null): EmailTemplateVariant
     {

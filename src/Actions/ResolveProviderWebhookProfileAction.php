@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace Capell\EmailStudio\Actions;
 
 use Capell\EmailStudio\Models\EmailProfile;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static EmailProfile|null run(string $token)
  */
 final class ResolveProviderWebhookProfileAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(string $token): ?EmailProfile
     {

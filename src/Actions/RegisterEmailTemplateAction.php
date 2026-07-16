@@ -6,14 +6,16 @@ namespace Capell\EmailStudio\Actions;
 
 use Capell\EmailStudio\Models\EmailTemplateRegistration;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static EmailTemplateRegistration run(string $key, string $name, array<int, string> $variables, ?string $description = null, string $packageName = 'capell-app/email-studio', ?int $siteId = null, string $siteScopeKey = 'global', string $defaultLocale = 'en', bool $isStaticRenderable = false)
  */
 class RegisterEmailTemplateAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     /**
      * @param  array<int, string>  $variables

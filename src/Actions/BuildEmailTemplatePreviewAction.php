@@ -10,12 +10,14 @@ use Capell\EmailStudio\Data\EmailTemplatePreviewData;
 use Capell\EmailStudio\Data\RenderedEmailData;
 use Capell\EmailStudio\Models\EmailTemplateRegistration;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
 
 class BuildEmailTemplatePreviewAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(EmailTemplateRegistration $registration): EmailTemplatePreviewData
     {

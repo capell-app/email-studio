@@ -6,14 +6,16 @@ namespace Capell\EmailStudio\Actions;
 
 use Capell\EmailStudio\Data\EmailContextData;
 use Illuminate\Notifications\Messages\MailMessage;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static MailMessage run(string $templateKey, array<string, mixed> $variables)
  */
 class BuildAuthEmailMailMessageAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     /**
      * @param  array<string, mixed>  $variables

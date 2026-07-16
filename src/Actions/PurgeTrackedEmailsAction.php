@@ -10,14 +10,16 @@ use Capell\EmailStudio\Models\SentEmailUrlClicked;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static TrackedEmailPurgeResultData run(?int $retentionDays = null, bool $dryRun = false)
  */
 final class PurgeTrackedEmailsAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(?int $retentionDays = null, bool $dryRun = false): TrackedEmailPurgeResultData
     {

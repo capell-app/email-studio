@@ -15,14 +15,16 @@ use Capell\EmailStudio\Models\EmailRecipient;
 use Capell\EmailStudio\Support\EmailAddressNormalizer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static EmailEvent run(EmailProfile $profile, ProviderWebhookEventData $eventData)
  */
 final class RecordProviderEventAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(EmailProfile $profile, ProviderWebhookEventData $eventData): EmailEvent
     {

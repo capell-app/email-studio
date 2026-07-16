@@ -6,14 +6,16 @@ namespace Capell\EmailStudio\Actions;
 
 use Capell\EmailStudio\Models\EmailTemplateTheme;
 use Illuminate\Support\Facades\DB;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static EmailTemplateTheme run(?int $siteId = null, string $siteScopeKey = 'global', string $key = 'default', string $name = 'Default Email Theme', array<string, string> $colors = [])
  */
 class CreateDefaultEmailTemplateThemeAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     /**
      * @param  array<string, string>  $colors

@@ -7,11 +7,13 @@ namespace Capell\EmailStudio\Actions;
 use Capell\EmailStudio\Data\EmailTemplateDefinitionData;
 use Capell\EmailStudio\Data\EmailTemplateVariableData;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 class RegisterAuthEmailTemplatesAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(): void
     {

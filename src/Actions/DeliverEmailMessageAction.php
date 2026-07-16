@@ -12,7 +12,8 @@ use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Models\EmailRecipient;
 use Capell\EmailStudio\Support\EmailProviderRegistry;
 use Illuminate\Support\Facades\DB;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
 
 /**
@@ -20,7 +21,8 @@ use Throwable;
  */
 class DeliverEmailMessageAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(EmailMessage|int $message): EmailMessage
     {
@@ -108,7 +110,7 @@ class DeliverEmailMessageAction
         $suppressedRecipientIds = [];
 
         foreach ($message->recipients()->where('status', EmailRecipientStatus::Queued->value)->get() as $recipient) {
-            if (resolve(CheckEmailSuppressionAction::class)->handle($recipient->email, $message->site_scope_key) === false) {
+            if (CheckEmailSuppressionAction::run($recipient->email, $message->site_scope_key) === false) {
                 continue;
             }
 

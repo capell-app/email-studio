@@ -8,8 +8,9 @@ This guide is for editors who brand the emails customers receive and owners deci
 
 1. Go to **Email Studio > Email Templates** and find the email you want (for example the welcome email).
 2. Use **Customize** to start your own editable version from the package default.
-3. Edit its content and apply your branding (logo, colours, wording).
-4. Save the template.
+3. Go to **Email Studio > Template Variants** and open the new draft for that template.
+4. Edit its subject, preview text, recipients, content, and selected email theme. Save the draft.
+5. Use **Activate** when the draft is ready to become the version customers receive.
 
 The list shows each template's **Package**, **Coverage**, and **Status**, so you can see at a glance which emails are still on the **Static default** and which you have customised.
 

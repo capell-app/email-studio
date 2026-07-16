@@ -7,11 +7,13 @@ namespace Capell\EmailStudio\Actions;
 use Capell\EmailStudio\Enums\SuppressionReason;
 use Capell\EmailStudio\Models\EmailSuppression;
 use Capell\EmailStudio\Support\EmailAddressNormalizer;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 class SuppressEmailAddressAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(
         string $email,

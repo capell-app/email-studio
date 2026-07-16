@@ -12,14 +12,16 @@ use Capell\EmailStudio\Support\EmailVariableRenderer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * @method static RenderedEmailData run(EmailTemplateDefinitionData $definition, EmailContextData $context)
  */
 class RenderEmailTemplateDefinitionAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(EmailTemplateDefinitionData $definition, EmailContextData $context): RenderedEmailData
     {

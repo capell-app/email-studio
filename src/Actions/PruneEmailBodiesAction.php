@@ -9,11 +9,13 @@ use Capell\EmailStudio\Enums\EmailMessageStatus;
 use Capell\EmailStudio\Models\EmailMessage;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 final class PruneEmailBodiesAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     public function handle(?int $retentionDays = null, bool $dryRun = false): EmailBodyPruneResultData
     {

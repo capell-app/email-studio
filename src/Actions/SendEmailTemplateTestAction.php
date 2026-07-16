@@ -10,12 +10,14 @@ use Capell\EmailStudio\Data\EmailTemplateDefinitionData;
 use Capell\EmailStudio\Data\SendEmailData;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
-use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Concerns\AsFake;
+use Lorisleiva\Actions\Concerns\AsObject;
 use Spatie\LaravelData\DataCollection;
 
 class SendEmailTemplateTestAction
 {
-    use AsAction;
+    use AsFake;
+    use AsObject;
 
     /**
      * @param  array<string, mixed>|null  $variables
