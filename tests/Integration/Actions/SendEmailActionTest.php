@@ -77,7 +77,6 @@ it('creates queued sends and rejects records scoped only to another site', funct
     ));
 
     expect($message)->toBeInstanceOf(EmailMessage::class);
-    throw_unless($message instanceof EmailMessage, RuntimeException::class, 'Expected queued email message.');
 
     expect($message->status)->toBe(EmailMessageStatus::Queued)
         ->and($message->site_id)->toBe(12)

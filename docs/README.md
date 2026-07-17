@@ -8,7 +8,7 @@ Start at the [package README](../README.md) when deciding whether to install thi
 
 | Doc                                                   | Use it for                                                                         |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| [Admin Guide](admin-guide.md)                         | Manage transactional templates, delivery profiles, and email history.             |
+| [Admin Guide](admin-guide.md)                         | Manage transactional templates, delivery profiles, and email history.              |
 | [Email Studio Api](email-studio-api.md)               | HTTP/API contracts, payloads, and integration behavior.                            |
 | [Email Studio Database](email-studio-database.md)     | Tables, migrations, model ownership, and persistence behavior.                     |
 | [Overview](overview.md)                               | Package boundary, runtime surfaces, install notes, and first troubleshooting path. |
