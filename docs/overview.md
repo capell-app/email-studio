@@ -4,36 +4,61 @@
 
 ## What it does
 
-Email Studio manages Capell's transactional email. Packages register the templates they can send; administrators can create site- and locale-specific overrides, brand them with reusable themes, test them, and review tracked delivery activity.
+Email Studio manages Capell's transactional email. Packages register the templates they can send; administrators can create site- and locale-specific overrides, brand them with reusable themes, send tests, and review MailTracker delivery activity.
 
-## Your screens
+## Setup requirements
 
-- **Email templates**: the registered template catalogue, with its variables, locale coverage, and current override status.
-- **Template variants**: draft and active site/locale overrides, including the subject, preview text, HTML/text bodies, profile, theme, and optional CC/BCC recipients.
-- **Template themes**: reusable branded color themes; a default theme can be set per site scope.
-- **Sent emails**: a read-only tracking log with recipients, opens, clicks, tracked URLs, and whether a rendered body is still retained.
+Run the package and settings migrations. Configure the host application's Laravel mailers, keep a queue worker running for the queue named by `CAPELL_EMAIL_STUDIO_QUEUE` (the default queue unless changed), and keep Laravel's scheduler running. Email Studio schedules body pruning and MailTracker-row purging daily with overlap and single-server protection.
 
-## What you can do
+Provision at least one default `EmailProfile` before sending. Email Studio has no admin resource for creating profiles: an installer, seeder, or integration must store the site scope, sender/reply-to identity, provider, tracking choices, and encrypted provider settings. The built-in SMTP adapter sends through a configured Laravel mailer. The Postmark adapter also sends through Laravel's mailer abstraction, defaulting to the `postmark` mailer; it is not a separate native Postmark API client. Never use the Fake profile in production.
 
-- Preview a registered template, create a draft override, edit its variant, then explicitly activate it.
-- Assign a delivery profile and a branded template theme to a variant.
-- Send a test to a chosen address using the template's sample variables.
-- Filter the sent-email log by date, opened, clicked, or stored content while investigating delivery.
+For a site-scoped send, profile resolution prefers that scope and then `global`. It then chooses a default profile, preferring the configured `default_provider` (`smtp` by default). The database does not enforce one default per scope, so maintain exactly one intended default rather than relying on row order.
 
-## Where to find it
+## Author templates safely
 
-Go to **Email Studio** in the admin. Start at **Email templates**, then use **Template variants**, **Template themes**, and **Sent emails** for the related authoring and audit work. The extension's settings surface controls tracking, retained content, and opt-in authentication lifecycle mail.
+Go to **Email Studio** in the admin:
 
-## Good to know
+- **Email templates** is the package-registered catalogue. Definitions cannot be created or edited there. Use **Customize** to create a Draft database override for that registration's site scope.
+- **Template variants** contains the editable subject, preview text, HTML/text body, optional CC/BCC recipients, delivery profile, locale, and theme.
+- **Template themes** contains reusable branding. A default theme is selected per site-scope key.
+- **Sent emails** is the read-only MailTracker log, not a queue retry screen or a complete view of Email Studio message records.
 
-- Registered templates are supplied by Capell packages; they cannot be created or edited directly from the catalogue. Use **Customize** to create the database override for the current site scope. Without an active override, a renderable registered definition remains the fallback.
-- Variants are versioned. Activating a variant retires the previous active variant for the same template, site scope, and locale, and approves the template. Save a draft before activation so a partially edited body is not sent.
-- **Send a test** delivers immediately rather than through the normal queue and uses declared sample variables. It still requires a valid email profile and can be suppressed by a site-scoped or global suppression.
-- Normal delivery records the rendered subject, HTML/text body, context, recipients, and selected variant before it queues the provider job. The worker re-checks suppression before handoff; failed, partially failed, and uncertain outcomes remain available for support instead of being retried blindly.
-- Open and click counts are tracking signals, not proof that the recipient read the message. They are available only when mail tracking is enabled and the recipient's client loads the tracking content or follows a tracked link.
-- Email Studio retains sent-email tracking rows for 60 days by default and schedules their purge daily. Rendered Email Studio bodies are pruned separately after 90 days by default, preserving the delivery audit metadata while removing the body content. Keep the application scheduler and mail queue workers running.
-- Authentication verification and password-reset replacements are enabled by default. Welcome, verified, login, lockout, and password-reset-success lifecycle messages remain opt-in settings.
-- Diagnostics checks template rendering, provider delivery adapters, suppression storage, tracking configuration, retention scheduling, and provider event/reply normalization.
+Preview and save a Draft before activation. **Activate** retires the previous Active variant for the same template, site-scope key, and locale, records approval, and makes the template Approved. If no Active override resolves, a renderable registered definition remains the fallback.
+
+**Send test** delivers immediately using the registered sample variables. It does not use the normal queued job, but still requires a resolvable profile and honours global and site-scoped suppressions. Check every locale and any fixed CC/BCC recipients before activation; those addresses receive normal sends that use the variant.
+
+## Delivery, suppression, and recovery
+
+Normal sending records the rendered subject, HTML/text body, context, recipients, attachments, profile, and selected variant before dispatching `SendEmailJob`. The worker re-checks suppressions before provider handoff. A provider can return per-recipient failures, producing Failed or Partially failed records.
+
+The queued job has four attempts with 60, 300, and 900 second back-offs and a two-hour retry window. However, a thrown provider result is recorded as **Uncertain**, and stale interrupted Sending records also become Uncertain rather than being sent again blindly. Use provider evidence to reconcile uncertain recipients before arranging any deliberate resend. Email Studio has no admin retry action for these message rows; use application queue/log tooling and an integration around the reconciliation action.
+
+Bounce and complaint provider events create active suppressions automatically. Global suppressions block every site; site-scoped suppressions block only that site scope. There is currently no suppression management or self-service unsubscribe screen, so manual suppression and release require an integration using the package actions. Do not describe the package as providing marketing-email unsubscribe compliance on its own.
+
+## Provider webhooks and tracking
+
+Provider events post to `/mail/provider-events/{token}` by default and are rate-limited. An integration must provision a raw endpoint token while storing only its SHA-256 hash on the profile. Non-Postmark profiles require an HMAC-SHA256 signature in `X-Capell-Email-Studio-Signature`; Postmark profiles require configured Basic-auth username/password credentials. Provider settings are encrypted at rest.
+
+Events are stored idempotently per profile and can update recipient state or create a suppression. Correlation uses the provider message ID first. If it is absent or unknown, the action falls back to the latest recipient under that profile with the same email hash. Configure providers to return the message ID and include it in events; without it, repeated sends to one address can be matched to the wrong record. Inbound-reply normalisation and storage types exist, but this package does not expose an inbound-reply ingestion route.
+
+Open and click counts are signals, not proof that a recipient read a message. They depend on tracking being enabled and on the mail client loading the pixel or following a rewritten link. Review the privacy basis for tracking before enabling it.
+
+## Permissions and data visibility
+
+The resources use their generated `ViewAny`, `View`, `Create`, and `Update` permissions listed in the package manifest; global administrators bypass them. Record policies reject site-owned template records outside a non-global administrator's assigned sites, but the resource base queries are not site-scoped. Global records are available to every permitted role. The MailTracker `sent_emails` rows do not carry a Capell site ID, so **Sent emails** is installation-wide and can expose recipient, sender, subject, content, and tracked links across sites. Grant these permissions only to roles allowed to inspect all listed data; do not treat the resources as a hard tenant boundary.
+
+Delivery profiles, Email Studio message/recipient/event/reply/suppression data, rendered bodies, context, failures, and provider payloads use encrypted casts for their sensitive fields. Template variant subject/body and CC/BCC values, theme metadata, attachment references, provider message IDs, lookup hashes, tracking tokens' destination URLs, and MailTracker's sent-email rows are not encrypted by this package. Protect database, storage, queue payloads, logs, backups, and admin access accordingly, and keep the application encryption key available for old records during key rotation.
+
+## Retention and authentication email settings
+
+Two daily jobs have different effects:
+
+- MailTracker rows and their click rows are deleted after the setting's retention period (60 days by default). Setting that period below one disables this purge.
+- Email Studio's rendered HTML/text bodies are cleared after `capell-email-studio.body_retention_days` (90 days by default). This deployment config is separate from the settings screen and is clamped to at least one day. The message row, subject, context snapshot, headers, attachment references, recipients, provider events, and delivery metadata remain.
+
+No scheduled job deletes Email Studio message, recipient, event, reply, profile, suppression, template, variant, theme, or tracking-token rows, and the package does not contribute a Privacy Center exporter or eraser. Include these records, MailTracker data, provider data, queue payloads, stored attachments, logs, and backups in the installation's subject-access and erasure process.
+
+The settings surface enables Email Studio replacements for verification and password-reset mail by default. Welcome, verified, login, lockout, and password-reset-success lifecycle messages are opt-in. Enable them only after testing the active templates and delivery profile, because they add mail to authentication events rather than merely changing presentation.
 
 ---
 
