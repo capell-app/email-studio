@@ -6,11 +6,13 @@ namespace Capell\EmailStudio\Actions;
 
 use Capell\EmailStudio\Enums\EmailMessageStatus;
 use Capell\EmailStudio\Enums\EmailRecipientStatus;
+use Capell\EmailStudio\Enums\SuppressionReason;
 use Capell\EmailStudio\Exceptions\RetryableEmailDeliveryException;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Models\EmailRecipient;
 use Capell\EmailStudio\Support\EmailProviderRegistry;
+use Capell\EmailStudio\Support\InactivePostmarkRecipientFailure;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -52,6 +54,10 @@ class DeliverEmailMessageAction
                 ->adapter($profile->provider)
                 ->send($emailMessage->fresh(['profile', 'recipients']) ?? $emailMessage);
         } catch (Throwable $throwable) {
+            if (InactivePostmarkRecipientFailure::matches($throwable)) {
+                return $this->suppressInactiveRecipients($emailMessage);
+            }
+
             if ($emailMessage->queued_at === null) {
                 return MarkEmailMessageDeliveryFailedAction::run($emailMessage, $throwable->getMessage()) ?? $emailMessage;
             }
@@ -74,6 +80,38 @@ class DeliverEmailMessageAction
         ));
 
         return $emailMessage->fresh(['profile', 'recipients']) ?? $emailMessage;
+    }
+
+    private function suppressInactiveRecipients(EmailMessage $message): EmailMessage
+    {
+        $failureReason = 'Recipient is inactive at the email provider.';
+
+        $message->recipients()
+            ->where('status', EmailRecipientStatus::Queued->value)
+            ->get()
+            ->each(function (EmailRecipient $recipient) use ($message, $failureReason): void {
+                SuppressEmailAddressAction::run(
+                    email: $recipient->email,
+                    reason: SuppressionReason::Provider,
+                    siteId: $recipient->site_id,
+                    siteScopeKey: $message->site_scope_key,
+                    source: 'postmark_inactive_recipient',
+                );
+
+                $recipient->forceFill([
+                    'status' => EmailRecipientStatus::Suppressed,
+                    'suppressed_at' => now()->toImmutable(),
+                    'failure_reason' => $failureReason,
+                ])->save();
+            });
+
+        $message->update([
+            'status' => EmailMessageStatus::Failed,
+            'failed_at' => now()->toImmutable(),
+            'failure_reason' => $failureReason,
+        ]);
+
+        return $message->fresh(['profile', 'recipients']) ?? $message;
     }
 
     private function claimForSending(int $emailMessageId): bool
