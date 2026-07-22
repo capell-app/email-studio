@@ -8,7 +8,9 @@ use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Settings\SettingsGroupMetadata;
 use Capell\EmailStudio\Actions\ApplyMailTrackerSettingsAction;
+use Capell\EmailStudio\Actions\BuildEmailStudioPrivacyExportAction;
 use Capell\EmailStudio\Actions\CreateDefaultEmailTemplateThemeAction;
+use Capell\EmailStudio\Actions\EraseEmailStudioPrivacyDataAction;
 use Capell\EmailStudio\Actions\RegisterAuthEmailTemplatesAction;
 use Capell\EmailStudio\Console\Commands\PruneEmailBodiesCommand;
 use Capell\EmailStudio\Console\Commands\PurgeTrackedEmailsCommand;
@@ -37,6 +39,7 @@ use Capell\EmailStudio\Support\Providers\SmtpEmailProviderAdapter;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
@@ -118,6 +121,7 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
                 ->registerSettings()
                 ->registerDefaultTemplateDefinitions()
                 ->registerDefaultTheme()
+                ->registerPrivacyCenterContributors()
                 ->registerProtectedTables();
         });
     }
@@ -224,6 +228,36 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
         CapellCore::registerProtectedTable(static fn (): string => 'sent_emails');
         CapellCore::registerProtectedTable(static fn (): string => 'sent_emails_url_clicked');
         CapellCore::registerProtectedTable(static fn (): string => 'email_template_themes');
+
+        return $this;
+    }
+
+    private function registerPrivacyCenterContributors(): self
+    {
+        $eraserRegistryClass = implode('\\', ['Capell', 'PrivacyCenter', 'Support', 'PrivacySubjectEraserRegistry']);
+        $exporterRegistryClass = implode('\\', ['Capell', 'PrivacyCenter', 'Support', 'PrivacySubjectExporterRegistry']);
+
+        if (class_exists($eraserRegistryClass) && $this->app->bound($eraserRegistryClass)) {
+            $eraserRegistry = $this->app->make($eraserRegistryClass);
+
+            if (is_object($eraserRegistry) && method_exists($eraserRegistry, 'register')) {
+                $eraserRegistry->register(
+                    'email-studio',
+                    static fn (Model $subject): int => EraseEmailStudioPrivacyDataAction::run($subject),
+                );
+            }
+        }
+
+        if (class_exists($exporterRegistryClass) && $this->app->bound($exporterRegistryClass)) {
+            $exporterRegistry = $this->app->make($exporterRegistryClass);
+
+            if (is_object($exporterRegistry) && method_exists($exporterRegistry, 'register')) {
+                $exporterRegistry->register(
+                    'email-studio',
+                    static fn (Model $subject): array => BuildEmailStudioPrivacyExportAction::run($subject),
+                );
+            }
+        }
 
         return $this;
     }
