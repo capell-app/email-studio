@@ -36,6 +36,7 @@ final class ResolveEmailStudioPrivacyRecordIdsAction
             ->filter(static fn (?int $identifier): bool => $identifier !== null)
             ->values()
             ->all();
+        $directMessageIds = array_values($directMessageIds);
 
         $email = $this->subjectEmail($subject);
         $emailHash = $email === null ? null : (new EmailAddressNormalizer)->hash($email);
@@ -49,6 +50,7 @@ final class ResolveEmailStudioPrivacyRecordIdsAction
                 ->filter(static fn (?int $identifier): bool => $identifier !== null)
                 ->values()
                 ->all();
+        $recipientIds = array_values($recipientIds);
 
         $replyIds = EmailReply::query()
             ->where(function (Builder $query) use ($emailHash, $recipientIds): void {
@@ -63,6 +65,7 @@ final class ResolveEmailStudioPrivacyRecordIdsAction
             ->filter(static fn (?int $identifier): bool => $identifier !== null)
             ->values()
             ->all();
+        $replyIds = array_values($replyIds);
 
         $relatedMessageIds = $this->relatedMessageIds($directMessageIds, $recipientIds, $replyIds);
 
@@ -101,11 +104,11 @@ final class ResolveEmailStudioPrivacyRecordIdsAction
                 ->all();
 
         return new EmailStudioPrivacyRecordIdsData(
-            directMessageIds: array_values($directMessageIds),
+            directMessageIds: $directMessageIds,
             relatedMessageIds: $relatedMessageIds,
-            recipientIds: array_values($recipientIds),
+            recipientIds: $recipientIds,
             eventIds: array_values($eventIds),
-            replyIds: array_values($replyIds),
+            replyIds: $replyIds,
             suppressionIds: array_values($suppressionIds),
             sentEmailIds: array_values($sentEmailIds),
         );
