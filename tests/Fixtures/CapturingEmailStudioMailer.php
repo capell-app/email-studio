@@ -30,6 +30,11 @@ final class CapturingEmailStudioMailer implements MailerContract
         throw new BadMethodCallException('The coverage mailer only supports send().');
     }
 
+    public function cc(mixed $users): PendingMail
+    {
+        throw new BadMethodCallException('The coverage mailer only supports send().');
+    }
+
     public function raw(mixed $text, mixed $callback): ?IlluminateSentMessage
     {
         throw new BadMethodCallException('The coverage mailer only supports send().');

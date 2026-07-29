@@ -151,10 +151,14 @@ class SmtpEmailProviderAdapter implements EmailProviderAdapter
 
         return collect($attachments)
             ->filter(static fn (mixed $attachment): bool => is_array($attachment)
-                && is_string($attachment['disk'] ?? null)
-                && is_string($attachment['path'] ?? null)
-                && is_string($attachment['name'] ?? null)
-                && is_string($attachment['mime'] ?? null))
+                && array_key_exists('disk', $attachment)
+                && array_key_exists('path', $attachment)
+                && array_key_exists('name', $attachment)
+                && array_key_exists('mime', $attachment)
+                && is_string($attachment['disk'])
+                && is_string($attachment['path'])
+                && is_string($attachment['name'])
+                && is_string($attachment['mime']))
             ->map(static fn (array $attachment): array => [
                 'disk' => $attachment['disk'],
                 'path' => $attachment['path'],

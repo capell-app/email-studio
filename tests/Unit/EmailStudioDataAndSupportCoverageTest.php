@@ -154,6 +154,7 @@ it('delivers queued recipients through the smtp provider and maps provider messa
             'rendered_html' => '<p>Hello team</p>',
             'rendered_text' => 'Hello team',
             'attachments' => [
+                ['disk' => 'local'],
                 [
                     'disk' => 'local',
                     'path' => 'attachments/report.txt',
