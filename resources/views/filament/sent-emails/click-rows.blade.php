@@ -4,9 +4,7 @@
 @endphp
 
 @if ($clickRows->isEmpty())
-    <p class="text-sm text-gray-500 dark:text-gray-400">
-        {{ __('capell-email-studio::mail_tracker.no_click_rows') }}
-    </p>
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('capell-email-studio::mail_tracker.no_click_rows') }}</p>
 @else
     <div
         class="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700"

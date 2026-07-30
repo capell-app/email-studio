@@ -49,13 +49,7 @@
             title="{{ __('capell-email-studio::templates.actions.preview') }}"
             sandbox
             srcdoc="{{ e($rendered?->html ?? '') }}"
-            style="
-                width: 100%;
-                min-height: 520px;
-                border: 1px solid #d1d5db;
-                border-radius: 8px;
-                background: white;
-            "
+            style="width: 100%; min-height: 520px; border: 1px solid #d1d5db; border-radius: 8px; background: white"
         ></iframe>
     @endif
 </div>
