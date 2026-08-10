@@ -45,6 +45,11 @@
         },
         {
             "type": "admin-resource",
+            "class": "Capell\\EmailStudio\\Manifest\\EmailMessageResourceContribution",
+            "resourceClass": "Capell\\EmailStudio\\Filament\\Resources\\EmailMessages\\EmailMessageResource"
+        },
+        {
+            "type": "admin-resource",
             "class": "Capell\\EmailStudio\\Manifest\\TemplateAuthoringResourceContribution",
             "resourceClass": "Capell\\EmailStudio\\Filament\\Resources\\EmailTemplates\\EmailTemplateResource"
         },
@@ -121,6 +126,8 @@
     "permissions": [
         "ViewAny:SentEmail",
         "View:SentEmail",
+        "ViewAny:EmailMessage",
+        "View:EmailMessage",
         "ViewAny:EmailTemplateRegistration",
         "View:EmailTemplateRegistration",
         "ViewAny:EmailTemplateVariant",
@@ -133,6 +140,7 @@
     ],
     "capabilities": [
         "delivery-audit",
+        "delivery-message-admin",
         "mail-tracker-admin",
         "mail-tracker-open-click-tracking",
         "mail-tracker-retention",
@@ -216,6 +224,8 @@
             "permissions": [
                 "ViewAny:SentEmail",
                 "View:SentEmail",
+                "ViewAny:EmailMessage",
+                "View:EmailMessage",
                 "ViewAny:EmailTemplateRegistration",
                 "View:EmailTemplateRegistration",
                 "ViewAny:EmailTemplateVariant",

@@ -7,14 +7,18 @@ use Capell\Core\Support\Settings\SettingsSchemaRegistry;
 use Capell\EmailStudio\Actions\ApplyMailTrackerSettingsAction;
 use Capell\EmailStudio\Actions\PurgeTrackedEmailsAction;
 use Capell\EmailStudio\Console\Commands\PurgeTrackedEmailsCommand;
+use Capell\EmailStudio\Filament\Resources\EmailMessages\EmailMessageResource;
 use Capell\EmailStudio\Filament\Resources\SentEmails\SentEmailResource;
 use Capell\EmailStudio\Filament\Settings\EmailStudioSettingsSchema;
+use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\SentEmail;
 use Capell\EmailStudio\Models\SentEmailUrlClicked;
 use Capell\EmailStudio\Providers\EmailStudioServiceProvider;
 use Capell\EmailStudio\Settings\EmailStudioSettings;
+use Capell\EmailStudio\Tests\Fixtures\AlternateConnectionSettingsProperty;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Storage;
 use jdavidbakr\MailTracker\MailTracker;
@@ -70,6 +74,43 @@ it('applies settings to mail tracker configuration and custom models', function 
         ->and(MailTracker::$sentEmailUrlClickedModel)->toBe(SentEmailUrlClicked::class)
         ->and((new SentEmail)->getTable())->toBe('sent_emails')
         ->and((new SentEmailUrlClicked)->getTable())->toBe('sent_emails_url_clicked');
+});
+
+it('checks the configured settings model connection before resolving stored settings', function (): void {
+    $settings = resolve(EmailStudioSettings::class);
+    $settings->mail_tracker_inject_pixel = false;
+    $settings->save();
+
+    Config::set('database.connections.email_studio_settings_guard', [
+        'driver' => 'sqlite',
+        'database' => ':memory:',
+        'prefix' => '',
+        'foreign_key_constraints' => true,
+    ]);
+    Config::set('settings.repositories.database.model', AlternateConnectionSettingsProperty::class);
+    Config::set('settings.repositories.database.table', null);
+
+    ApplyMailTrackerSettingsAction::run();
+
+    expect(config('mail-tracker.inject-pixel'))->toBeTrue();
+});
+
+it('checks the configured settings repository connection before resolving stored settings', function (): void {
+    $settings = resolve(EmailStudioSettings::class);
+    $settings->mail_tracker_inject_pixel = false;
+    $settings->save();
+
+    Config::set('database.connections.email_studio_settings_guard', [
+        'driver' => 'sqlite',
+        'database' => ':memory:',
+        'prefix' => '',
+        'foreign_key_constraints' => true,
+    ]);
+    Config::set('settings.repositories.database.connection', 'email_studio_settings_guard');
+
+    ApplyMailTrackerSettingsAction::run();
+
+    expect(config('mail-tracker.inject-pixel'))->toBeTrue();
 });
 
 it('purges expired tracked emails and click rows while preserving fresh records', function (): void {
@@ -193,4 +234,12 @@ it('keeps the sent email resource read only', function (): void {
     expect(SentEmailResource::canCreate())->toBeFalse()
         ->and(SentEmailResource::canEdit(new SentEmail))->toBeFalse()
         ->and(SentEmailResource::canDelete(new SentEmail))->toBeFalse();
+});
+
+it('exposes queued delivery messages as a read-only admin surface', function (): void {
+    expect(EmailMessageResource::canCreate())->toBeFalse()
+        ->and(EmailMessageResource::canEdit(new EmailMessage))->toBeFalse()
+        ->and(EmailMessageResource::canDelete(new EmailMessage))->toBeFalse()
+        ->and(EmailMessageResource::getPages())->toHaveKeys(['index', 'view'])
+        ->and(EmailMessageResource::getNavigationLabel())->toBe(__('capell-email-studio::delivery.navigation.delivery_messages'));
 });

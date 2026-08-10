@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Config;
 use jdavidbakr\MailTracker\MailTracker;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
+use Spatie\LaravelSettings\Models\SettingsProperty;
 use Throwable;
 
 final class ApplyMailTrackerSettingsAction
@@ -64,11 +65,34 @@ final class ApplyMailTrackerSettingsAction
     {
         $defaults = $this->defaultSettingsValues();
 
-        if (Model::getConnectionResolver() === null) {
-            return $defaults;
-        }
-
         try {
+            if (Model::getConnectionResolver() === null) {
+                return $defaults;
+            }
+
+            $settingsModel = config('settings.repositories.database.model');
+            $settingsModelClass = is_string($settingsModel) && is_a($settingsModel, Model::class, true)
+                ? $settingsModel
+                : SettingsProperty::class;
+
+            /** @var Model $settingsModelInstance */
+            $settingsModelInstance = new $settingsModelClass;
+            $configuredSettingsConnection = config('settings.repositories.database.connection');
+
+            if (is_string($configuredSettingsConnection) && trim($configuredSettingsConnection) !== '') {
+                $settingsModelInstance->setConnection($configuredSettingsConnection);
+            }
+
+            $configuredSettingsTable = config('settings.repositories.database.table');
+
+            if (is_string($configuredSettingsTable) && trim($configuredSettingsTable) !== '') {
+                $settingsModelInstance->setTable($configuredSettingsTable);
+            }
+
+            if (! $settingsModelInstance->getConnection()->getSchemaBuilder()->hasTable($settingsModelInstance->getTable())) {
+                return $defaults;
+            }
+
             /** @var EmailStudioSettings $settings */
             $settings = resolve(EmailStudioSettings::class);
 

@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use BezhanSalleh\FilamentShield\FilamentShieldServiceProvider;
+use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailTemplateRegistration;
 use Capell\EmailStudio\Models\EmailTemplateTheme;
 use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Models\SentEmail;
 use Capell\EmailStudio\Policies\AbstractEmailStudioResourcePolicy;
+use Capell\EmailStudio\Policies\EmailMessagePolicy;
 use Capell\EmailStudio\Policies\EmailTemplateRegistrationPolicy;
 use Capell\EmailStudio\Policies\EmailTemplateThemePolicy;
 use Capell\EmailStudio\Policies\EmailTemplateVariantPolicy;
@@ -32,6 +34,7 @@ it('denies email studio resources to ordinary panel users without permissions', 
     expect((new EmailTemplateRegistrationPolicy)->viewAny($user))->toBeFalse()
         ->and((new EmailTemplateVariantPolicy)->viewAny($user))->toBeFalse()
         ->and((new EmailTemplateThemePolicy)->viewAny($user))->toBeFalse()
+        ->and((new EmailMessagePolicy)->viewAny($user))->toBeFalse()
         ->and((new SentEmailPolicy)->viewAny($user))->toBeFalse();
 });
 
@@ -41,6 +44,7 @@ it('allows email studio resource access with matching shield permissions', funct
         emailStudioPolicyPermission('view_any', 'EmailTemplateVariant'),
         emailStudioPolicyPermission('update', 'EmailTemplateVariant'),
         emailStudioPolicyPermission('view_any', 'EmailTemplateTheme'),
+        emailStudioPolicyPermission('view_any', 'EmailMessage'),
         emailStudioPolicyPermission('create', 'EmailTemplateTheme'),
         emailStudioPolicyPermission('view_any', 'SentEmail'),
     ]);
@@ -53,6 +57,7 @@ it('allows email studio resource access with matching shield permissions', funct
         ->and($variantPolicy->update($user, $variant))->toBeTrue()
         ->and($themePolicy->viewAny($user))->toBeTrue()
         ->and($themePolicy->create($user))->toBeTrue()
+        ->and((new EmailMessagePolicy)->viewAny($user))->toBeTrue()
         ->and((new SentEmailPolicy)->viewAny($user))->toBeTrue();
 });
 
@@ -86,6 +91,7 @@ it('registers policies for email studio Filament resource models', function (): 
     expect(Gate::getPolicyFor(EmailTemplateRegistration::class))->toBeInstanceOf(EmailTemplateRegistrationPolicy::class)
         ->and(Gate::getPolicyFor(EmailTemplateVariant::class))->toBeInstanceOf(EmailTemplateVariantPolicy::class)
         ->and(Gate::getPolicyFor(EmailTemplateTheme::class))->toBeInstanceOf(EmailTemplateThemePolicy::class)
+        ->and(Gate::getPolicyFor(EmailMessage::class))->toBeInstanceOf(EmailMessagePolicy::class)
         ->and(Gate::getPolicyFor(SentEmail::class))->toBeInstanceOf(SentEmailPolicy::class);
 });
 

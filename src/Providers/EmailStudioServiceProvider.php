@@ -94,7 +94,6 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
     {
         parent::registeringPackage();
 
-        ApplyMailTrackerSettingsAction::run();
         $this->app->register(AdminServiceProvider::class);
         $this->app->register(FrontendServiceProvider::class);
     }
@@ -128,6 +127,8 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
 
     public function packageBooted(): void
     {
+        ApplyMailTrackerSettingsAction::run();
+
         if (! $this->isPackageInstalled()) {
             return;
         }

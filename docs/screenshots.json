@@ -15,7 +15,7 @@
             "targetType": "admin-resource",
             "target": "SentEmailResource",
             "scenario": "admin-index",
-            "url": "/sent-emails",
+            "url": "/email-studio/sent-emails",
             "waitFor": "table",
             "required": true,
             "notes": "Capture after seeding MailTracker sent email rows with subjects, sender/recipient addresses, opens, clicks, and stored content state.",
@@ -31,7 +31,7 @@
             "targetType": "admin-resource-page",
             "target": "SentEmailResource/ViewSentEmail",
             "scenario": "admin-index",
-            "url": "/sent-emails/1",
+            "url": "/email-studio/sent-emails/1",
             "waitFor": "body",
             "required": true,
             "notes": "Capture after seeding a MailTracker sent email record with headers, stored HTML content, and at least one tracked URL click row.",
@@ -140,6 +140,28 @@
             "useCase": "An administrator configures transactional email provider behavior and lifecycle email overrides.",
             "screenshotPath": "packages/email-studio/docs/screenshots/email-studio-settings.png",
             "darkScreenshotPath": "packages/email-studio/docs/screenshots/email-studio-settings-dark.png"
+        },
+        {
+            "id": "email-studio-admin-sidebar-menu-open",
+            "title": "Sent emails admin index with admin sidebar menu open.",
+            "package": "email-studio",
+            "surface": "admin",
+            "targetType": "admin-resource",
+            "target": "SentEmailResource",
+            "scenario": "admin-index",
+            "url": "/email-studio/sent-emails",
+            "waitFor": "table",
+            "required": false,
+            "notes": "Capture after seeding MailTracker sent email rows with subjects, sender/recipient addresses, opens, clicks, and stored content state. Capture this same admin surface with the fully collapsible sidebar opened.",
+            "useCase": "A support user reviews sent transactional emails and delivery engagement signals in the Capell admin.",
+            "screenshotPath": "packages/email-studio/docs/screenshots/email-studio-admin-sidebar-menu-open.png",
+            "darkScreenshotPath": "packages/email-studio/docs/screenshots/email-studio-admin-sidebar-menu-open-dark.png",
+            "interactions": [
+                {
+                    "type": "click",
+                    "selector": ".fi-topbar-open-collapse-sidebar-btn"
+                }
+            ]
         }
     ]
 }
