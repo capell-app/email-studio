@@ -14,6 +14,7 @@ use Capell\EmailStudio\Actions\EraseEmailStudioPrivacyDataAction;
 use Capell\EmailStudio\Actions\RegisterAuthEmailTemplatesAction;
 use Capell\EmailStudio\Console\Commands\PruneEmailBodiesCommand;
 use Capell\EmailStudio\Console\Commands\PurgeTrackedEmailsCommand;
+use Capell\EmailStudio\Console\Commands\SeedEmailStudioScreenshotFixtureCommand;
 use Capell\EmailStudio\Enums\EmailProviderType;
 use Capell\EmailStudio\Filament\Settings\EmailStudioSettingsSchema;
 use Capell\EmailStudio\Models\EmailEvent;
@@ -86,8 +87,11 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
                 '2026_06_13_000001_add_email_template_authoring_tables',
                 '2026_07_12_000001_encrypt_email_studio_sensitive_data',
             ])
-            ->hasCommand(PruneEmailBodiesCommand::class)
-            ->hasCommand(PurgeTrackedEmailsCommand::class);
+            ->hasCommands([
+                PruneEmailBodiesCommand::class,
+                PurgeTrackedEmailsCommand::class,
+                SeedEmailStudioScreenshotFixtureCommand::class,
+            ]);
     }
 
     public function registeringPackage(): void
