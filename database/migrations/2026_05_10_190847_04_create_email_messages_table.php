@@ -18,12 +18,12 @@ return new class extends Migration
             $table->foreignId('email_template_id')->nullable()->constrained('email_templates')->nullOnDelete();
             $table->foreignId('email_template_variant_id')->nullable()->constrained('email_template_variants')->nullOnDelete();
             $table->string('status')->index();
-            $table->string('subject');
-            $table->string('preview_text')->nullable();
+            $table->text('subject');
+            $table->text('preview_text')->nullable();
             $table->longText('rendered_html')->nullable();
             $table->longText('rendered_text')->nullable();
-            $table->json('context_snapshot')->nullable();
-            $table->json('headers')->nullable();
+            $table->longText('context_snapshot')->nullable();
+            $table->longText('headers')->nullable();
             $table->string('triggered_by_type')->nullable();
             $table->unsignedBigInteger('triggered_by_id')->nullable();
             $table->timestamp('queued_at')->nullable();

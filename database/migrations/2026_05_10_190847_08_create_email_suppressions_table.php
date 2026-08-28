@@ -14,8 +14,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('site_id')->nullable()->constrained('sites')->nullOnDelete();
             $table->string('site_scope_key', 128)->default('global')->index();
-            $table->string('email')->index();
-            $table->string('normalized_email')->index();
+            $table->text('email');
+            $table->text('normalized_email');
             $table->string('email_hash', 64)->index();
             $table->string('reason', 64)->index();
             $table->string('source', 64)->default('manual')->index();

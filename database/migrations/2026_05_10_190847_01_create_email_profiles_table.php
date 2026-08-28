@@ -17,14 +17,15 @@ return new class extends Migration
             $table->string('name');
             $table->string('provider')->index();
             $table->string('webhook_endpoint_token_hash')->nullable()->unique();
-            $table->string('from_email');
-            $table->string('from_name')->nullable();
-            $table->string('reply_to_email')->nullable();
-            $table->string('reply_to_name')->nullable();
+            $table->text('from_email');
+            $table->text('from_name')->nullable();
+            $table->text('reply_to_email')->nullable();
+            $table->text('reply_to_name')->nullable();
             $table->boolean('is_default')->default(false);
             $table->boolean('track_opens')->default(true);
             $table->boolean('track_clicks')->default(true);
-            $table->json('provider_settings')->nullable();
+            // Laravel's encrypted:array cast stores an encrypted string, not JSON.
+            $table->text('provider_settings')->nullable();
             $table->timestamps();
         });
     }

@@ -16,10 +16,10 @@ return new class extends Migration
             $table->string('site_scope_key')->default('global')->index();
             $table->foreignId('email_message_id')->constrained('email_messages')->cascadeOnDelete();
             $table->string('type')->default('to');
-            $table->string('email')->index();
-            $table->string('normalized_email')->index();
+            $table->text('email');
+            $table->text('normalized_email');
             $table->string('email_hash', 64)->index();
-            $table->string('name')->nullable();
+            $table->text('name')->nullable();
             $table->string('status')->index();
             $table->string('provider_message_id')->nullable()->index();
             $table->timestamp('sent_at')->nullable();

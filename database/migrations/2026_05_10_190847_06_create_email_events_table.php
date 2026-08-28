@@ -20,7 +20,7 @@ return new class extends Migration
             $table->string('type')->index();
             $table->string('provider_event_id')->nullable()->index();
             $table->string('idempotency_key');
-            $table->json('provider_payload')->nullable();
+            $table->longText('provider_payload')->nullable();
             $table->timestamp('occurred_at')->nullable();
             $table->timestamps();
             $table->unique(['email_profile_id', 'idempotency_key']);
