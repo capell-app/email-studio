@@ -43,10 +43,18 @@ class AdminServiceProvider extends ServiceProvider
         Gate::policy(EmailMessage::class, EmailMessagePolicy::class);
         Gate::policy(SentEmail::class, SentEmailPolicy::class);
 
-        foreach ([EmailTemplateResource::class, EmailTemplateVariantResource::class, EmailTemplateThemeResource::class, EmailMessageResource::class, SentEmailResource::class] as $resource) {
+        foreach ([
+            EmailTemplateResource::class => 'template',
+            EmailTemplateVariantResource::class => 'variant',
+            EmailTemplateThemeResource::class => 'theme',
+            EmailMessageResource::class => 'message',
+            SentEmailResource::class => 'sent-email',
+        ] as $resource => $name) {
             CapellAdmin::contributeToAdminSurface(AdminSurfaceContributionData::resource(
-                $resource,
+                class: $resource,
                 group: 'EmailStudio',
+                name: $name,
+                owner: EmailStudioServiceProvider::$packageName,
             ));
         }
 

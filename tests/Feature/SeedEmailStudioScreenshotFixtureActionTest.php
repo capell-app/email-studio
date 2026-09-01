@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Capell\EmailStudio\Actions\SeedEmailStudioScreenshotFixtureAction;
 use Capell\EmailStudio\Models\SentEmail;
 use Capell\EmailStudio\Models\SentEmailUrlClicked;
-use RuntimeException;
 
 function withEmailStudioScreenshotFixtureEnvironment(Closure $callback): void
 {
