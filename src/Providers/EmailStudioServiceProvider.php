@@ -64,6 +64,7 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
         ];
     }
 
+    #[Override]
     public function configurePackage(Package $package): void
     {
         $package
@@ -95,6 +96,7 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
             ]);
     }
 
+    #[Override]
     public function registeringPackage(): void
     {
         parent::registeringPackage();
@@ -103,8 +105,13 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
         $this->app->register(FrontendServiceProvider::class);
     }
 
+    #[Override]
     public function packageRegistered(): void
     {
+        // Disable the tracker admin routes before its provider boots. Leave
+        // public route configuration at its established boot-time value: sent
+        // pixels and signed links depend on those exact URLs.
+        config(['mail-tracker.admin-route.enabled' => false]);
         $this->registerSettingsMigrations();
 
         $this->app->singleton(EmailTemplateRegistry::class);
@@ -130,6 +137,7 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
         });
     }
 
+    #[Override]
     public function packageBooted(): void
     {
         ApplyMailTrackerSettingsAction::run();
@@ -300,7 +308,7 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
     private function registerRateLimiters(): self
     {
         RateLimiter::for('capell-email-studio-provider-events', static fn (Request $request): Limit => Limit::perMinute(120)
-            ->by(hash('sha256', (string) $request->route('token') . '|' . (string) $request->ip())));
+            ->by(hash('sha256', $request->route('token') . '|' . $request->ip())));
 
         return $this;
     }

@@ -5,6 +5,8 @@ declare(strict_types=1);
 return [
     'actions' => [
         'activate' => 'Activate',
+        'add_bcc' => 'Add BCC recipient',
+        'add_cc' => 'Add CC recipient',
         'capture_screenshot' => 'Capture screenshot',
         'customize' => 'Customize',
         'make_default' => 'Make default',

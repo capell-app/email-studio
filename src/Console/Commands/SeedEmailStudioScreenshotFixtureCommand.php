@@ -10,7 +10,7 @@ use Throwable;
 
 final class SeedEmailStudioScreenshotFixtureCommand extends Command
 {
-    protected $signature = 'capell:email-studio-screenshot-fixture {--force : Confirm an intentional disposable screenshot seed}';
+    protected $signature = 'capell:email-studio-screenshot-fixture {--force : Confirm an intentional disposable screenshot seed} {--templates-only : Prepare template variants without altering sent snapshots}';
 
     protected $description = 'Seed Email Studio record state for an explicit disposable screenshot run';
 
@@ -23,9 +23,13 @@ final class SeedEmailStudioScreenshotFixtureCommand extends Command
         }
 
         try {
-            SeedEmailStudioScreenshotFixtureAction::run();
-        } catch (Throwable $exception) {
-            $this->error($exception->getMessage());
+            if ($this->option('templates-only')) {
+                SeedEmailStudioScreenshotFixtureAction::seedTemplateVariant();
+            } else {
+                SeedEmailStudioScreenshotFixtureAction::run();
+            }
+        } catch (Throwable $throwable) {
+            $this->error($throwable->getMessage());
 
             return self::FAILURE;
         }

@@ -85,10 +85,12 @@ final class EmailTemplateVariantResource extends Resource
                 ->columnSpanFull(),
             Repeater::make('cc')
                 ->label(__('capell-email-studio::templates.fields.cc'))
+                ->addActionLabel(__('capell-email-studio::templates.actions.add_cc'))
                 ->schema(self::addressSchema())
                 ->columnSpanFull(),
             Repeater::make('bcc')
                 ->label(__('capell-email-studio::templates.fields.bcc'))
+                ->addActionLabel(__('capell-email-studio::templates.actions.add_bcc'))
                 ->schema(self::addressSchema())
                 ->columnSpanFull(),
             TinyEditor::make('html_body')

@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use jdavidbakr\MailTracker\MailTracker;
 
 afterEach(function (): void {
@@ -76,6 +77,24 @@ it('applies settings to mail tracker configuration and custom models', function 
         ->and((new SentEmailUrlClicked)->getTable())->toBe('sent_emails_url_clicked');
 });
 
+it('truncates multibyte MailTracker content by characters', function (): void {
+    config()->set([
+        'mail-tracker.log-content' => true,
+        'mail-tracker.log-content-strategy' => 'database',
+        'mail-tracker.content-max-size' => 5,
+    ]);
+
+    $sentEmail = new SentEmail;
+    $sentEmail->fillContent('😀😀😀😀😀😀', 'multibyte-content-hash');
+
+    expect($sentEmail->content)
+        ->toBe('😀😀...')
+        ->and(Str::length((string) $sentEmail->content))
+        ->toBe(5)
+        ->and(strlen((string) $sentEmail->content))
+        ->toBe(11);
+});
+
 it('checks the configured settings model connection before resolving stored settings', function (): void {
     $settings = resolve(EmailStudioSettings::class);
     $settings->mail_tracker_inject_pixel = false;
@@ -88,7 +107,7 @@ it('checks the configured settings model connection before resolving stored sett
         'foreign_key_constraints' => true,
     ]);
     Config::set('settings.repositories.database.model', AlternateConnectionSettingsProperty::class);
-    Config::set('settings.repositories.database.table', null);
+    Config::set('settings.repositories.database.table');
 
     ApplyMailTrackerSettingsAction::run();
 

@@ -84,11 +84,11 @@
             "surface": "admin",
             "targetType": "admin-resource-page",
             "target": "EmailTemplateVariantResource/EditEmailTemplateVariant",
-            "scenario": "admin-form",
+            "scenario": "admin-index",
             "url": "/screenshot-fixtures/email-studio/variant-editor",
-            "waitFor": ".email-variant-editor-fixture",
+            "waitFor": "input[id$=\".subject\"]",
             "required": false,
-            "notes": "Capture a site/locale-specific template variant editor with subject, preview text, HTML/text body, variable hints, and active/draft status visible.",
+            "notes": "Capture the real installed Filament surface after the manifest fixture commands prepare its data and widget settings.",
             "useCase": "An admin customizes a transactional email while seeing package-declared variables and lifecycle status.",
             "screenshotPath": "packages/email-studio/docs/screenshots/email-template-variant-editor.png",
             "darkScreenshotPath": "packages/email-studio/docs/screenshots/email-template-variant-editor-dark.png"
@@ -99,31 +99,26 @@
             "package": "email-studio",
             "surface": "admin",
             "targetType": "admin-action",
-            "target": "SendEmailTemplateTestAction",
+            "target": "EmailTemplateResource/preview",
             "scenario": "admin-form",
-            "url": "/screenshot-fixtures/email-studio/preview-send-test",
-            "waitFor": ".email-preview-send-test-fixture",
+            "url": "/admin/email-studio/templates",
+            "waitFor": "[role=\"dialog\"].fi-modal-open iframe",
             "required": false,
-            "notes": "Capture the preview/send-test state with sample data, rendered subject/body, recipient input, and provider-safe confirmation.",
+            "notes": "Open the real template Preview modal on Verify email address. The Send test action is available alongside it.",
             "useCase": "An admin validates a customized transactional email before sending it to real customers.",
             "screenshotPath": "packages/email-studio/docs/screenshots/email-template-preview-send-test.png",
-            "darkScreenshotPath": "packages/email-studio/docs/screenshots/email-template-preview-send-test-dark.png"
-        },
-        {
-            "id": "email-suppression-and-provider-events",
-            "title": "Email suppression and provider events.",
-            "package": "email-studio",
-            "surface": "admin",
-            "targetType": "admin-resource-page",
-            "target": "EmailEventResource",
-            "scenario": "admin-index",
-            "url": "/screenshot-fixtures/email-studio/provider-events",
-            "waitFor": ".email-provider-events-fixture",
-            "required": false,
-            "notes": "Capture provider webhook events, bounced/suppressed recipient state, retry status, and redacted provider payload details.",
-            "useCase": "A support user diagnoses why an email was not delivered without exposing unsafe provider data.",
-            "screenshotPath": "packages/email-studio/docs/screenshots/email-suppression-and-provider-events.png",
-            "darkScreenshotPath": "packages/email-studio/docs/screenshots/email-suppression-and-provider-events-dark.png"
+            "darkScreenshotPath": "packages/email-studio/docs/screenshots/email-template-preview-send-test-dark.png",
+            "beforeWait": [
+                {
+                    "type": "fill",
+                    "selector": ".fi-ta-search-field input",
+                    "value": "Verify email address"
+                },
+                {
+                    "type": "click",
+                    "selector": ".fi-ta-row:has-text(\"Verify email address\") button[wire\\:click*=\"preview\"]"
+                }
+            ]
         },
         {
             "id": "email-studio-settings",
@@ -133,8 +128,8 @@
             "targetType": "settings",
             "target": "EmailStudioSettings",
             "scenario": "admin-form",
-            "url": "/admin/settings",
-            "waitFor": "form",
+            "url": "/admin/extensions?manage=capell-app%2Femail-studio&surface=email_studio",
+            "waitFor": "[role=\"dialog\"].fi-modal-open input[id$=\".mail_tracker_purge_retention_days\"]",
             "required": false,
             "notes": "Capture provider selection, auth email override toggles, pruning settings, tracking configuration, and redacted credential state.",
             "useCase": "An administrator configures transactional email provider behavior and lifecycle email overrides.",
@@ -160,8 +155,13 @@
                 {
                     "type": "click",
                     "selector": ".fi-topbar-open-collapse-sidebar-btn"
+                },
+                {
+                    "type": "waitFor",
+                    "selector": ".fi-sidebar.fi-sidebar-open"
                 }
             ]
         }
-    ]
+    ],
+    "fixtureCommands": ["capell:email-studio-screenshot-fixture"]
 }

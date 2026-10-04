@@ -11,12 +11,16 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Override;
 
 final class EmailStudioSettingsSchema implements HasSchema
 {
+    /** @return list<Component> */
+    #[Override]
     public static function make(Schema $configurator): array
     {
         return [
@@ -42,27 +46,33 @@ final class EmailStudioSettingsSchema implements HasSchema
                             ),
                             Select::make('mail_tracker_log_content_strategy')
                                 ->label(__('capell-email-studio::settings.mail_tracker_log_content_strategy'))
+                                ->helperText(__('capell-email-studio::settings.mail_tracker_log_content_strategy_helper'))
                                 ->options(MailTrackerContentStrategy::class)
                                 ->required(),
                             TextInput::make('mail_tracker_filesystem')
                                 ->label(__('capell-email-studio::settings.mail_tracker_filesystem'))
+                                ->helperText(__('capell-email-studio::settings.mail_tracker_filesystem_helper'))
                                 ->maxLength(255)
                                 ->required(),
                             TextInput::make('mail_tracker_filesystem_folder')
                                 ->label(__('capell-email-studio::settings.mail_tracker_filesystem_folder'))
+                                ->helperText(__('capell-email-studio::settings.mail_tracker_filesystem_folder_helper'))
                                 ->maxLength(255)
                                 ->required(),
                             TextInput::make('mail_tracker_queue')
                                 ->label(__('capell-email-studio::settings.mail_tracker_queue'))
+                                ->helperText(__('capell-email-studio::settings.mail_tracker_queue_helper'))
                                 ->maxLength(255)
                                 ->required(),
                             TextInput::make('mail_tracker_content_max_size')
                                 ->label(__('capell-email-studio::settings.mail_tracker_content_max_size'))
+                                ->helperText(__('capell-email-studio::settings.mail_tracker_content_max_size_helper'))
                                 ->integer()
                                 ->minValue(1)
-                                ->suffix(__('capell-email-studio::settings.bytes')),
+                                ->suffix(__('capell-email-studio::settings.characters')),
                             TextInput::make('mail_tracker_search_date_start_days')
                                 ->label(__('capell-email-studio::settings.mail_tracker_search_date_start_days'))
+                                ->helperText(__('capell-email-studio::settings.mail_tracker_search_date_start_days_helper'))
                                 ->integer()
                                 ->minValue(1)
                                 ->suffix(__('capell-admin::form.days')),

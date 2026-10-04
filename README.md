@@ -10,8 +10,6 @@ Email Studio provides registered transactional templates, site and locale varian
 
 Administrators customize, preview, activate, and test templates, then inspect sent messages and provider outcomes when delivery needs investigation.
 
-Evidence: [`capell.json`](capell.json), [`src/Support/EmailTemplateRegistry.php`](src/Support/EmailTemplateRegistry.php), [`src/Support/EmailProviderRegistry.php`](src/Support/EmailProviderRegistry.php), [`src/Actions/SendEmailAction.php`](src/Actions/SendEmailAction.php), [`docs/overview.admin.md`](docs/overview.admin.md), [`docs/screenshots.json`](docs/screenshots.json), [`src/Filament/Resources/EmailTemplates/EmailTemplateResource.php`](src/Filament/Resources/EmailTemplates/EmailTemplateResource.php), [`src/Filament/Resources/SentEmails/SentEmailResource.php`](src/Filament/Resources/SentEmails/SentEmailResource.php).
-
 Status details:
 
 - Status: Available
@@ -27,8 +25,6 @@ Status details:
 
 **For teams:** Teams can keep transactional email on brand, test changes before activation, and trace failed or suppressed delivery from the admin record.
 
-Evidence: [`src/Actions/RenderResolvedEmailTemplateAction.php`](src/Actions/RenderResolvedEmailTemplateAction.php), [`src/Actions/CheckEmailSuppressionAction.php`](src/Actions/CheckEmailSuppressionAction.php), [`src/Actions/DeliverEmailMessageAction.php`](src/Actions/DeliverEmailMessageAction.php), [`tests/Integration/Actions/SendEmailActionTest.php`](tests/Integration/Actions/SendEmailActionTest.php), [`docs/admin-guide.md`](docs/admin-guide.md), [`src/Actions/BuildEmailTemplatePreviewAction.php`](src/Actions/BuildEmailTemplatePreviewAction.php), [`src/Actions/SendEmailTemplateTestAction.php`](src/Actions/SendEmailTemplateTestAction.php), [`tests/Feature/ProviderWebhookControllerTest.php`](tests/Feature/ProviderWebhookControllerTest.php).
-
 ## Screens And Workflow
 
 Screenshot contract: `docs/screenshots.json`.
@@ -43,7 +39,6 @@ Screenshot contract: `docs/screenshots.json`.
 - Email template themes (admin, supplementary evidence).
 - Email template variant editor (admin, supplementary evidence).
 - Email template preview and send test action (admin, supplementary evidence).
-- Email suppression and provider events (admin, supplementary evidence).
 - Email Studio settings (admin, supplementary evidence).
 - Sent emails admin index with admin sidebar menu open (admin, supplementary evidence).
 
@@ -303,12 +298,13 @@ Screenshot contract: `docs/screenshots.json`.
 ## Quick Start
 
 1. Install the package: `composer require capell-app/email-studio`.
-2. Open the package admin surface at `/email-studio/sent-emails` and confirm Email Studio is available.
+2. Open the package admin surface at `/admin/email-studio/sent-emails` and confirm Email Studio is available.
 
 ## Next Steps
 
 - [Package docs](docs/README.md)
 - [Overview](docs/overview.md)
+- [Worked extension examples](docs/extension-contracts.md)
 - [Admin guide](docs/admin-guide.md)
 - [API and extension points](docs/email-studio-api.md)
 - [Database and schema reference](docs/email-studio-database.md)
@@ -320,6 +316,5 @@ Screenshot contract: `docs/screenshots.json`.
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
 - Related packages: [Campaign Studio](../campaign-studio/README.md), [Form Builder](../form-builder/README.md), [Insights](../insights/README.md).
-- Focused tests: `vendor/bin/pest packages/email-studio/tests --configuration=phpunit.xml`.
 
 <!-- prettier-ignore-end -->
