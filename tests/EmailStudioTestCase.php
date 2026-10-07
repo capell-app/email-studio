@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\EmailStudio\Tests;
 
 use Capell\Admin\Providers\AdminServiceProvider;
+use Capell\Core\Actions\RuntimeRefresh\RefreshInstalledPackageRuntimeAction;
 use Capell\Core\Facades\CapellCore;
 use Capell\EmailStudio\Providers\EmailStudioServiceProvider;
 use Capell\EmailStudio\Settings\EmailStudioSettingsMigrationProvider;
@@ -69,5 +70,8 @@ abstract class EmailStudioTestCase extends AbstractTestCase
         CapellCore::forcePackageInstalled(AdminServiceProvider::$packageName);
         CapellCore::forcePackageInstalled(FrontendServiceProvider::$packageName);
         CapellCore::forcePackageInstalled(EmailStudioServiceProvider::$packageName);
+        $app->booted(function (): void {
+            RefreshInstalledPackageRuntimeAction::run(CapellCore::getPackage(EmailStudioServiceProvider::$packageName));
+        });
     }
 }

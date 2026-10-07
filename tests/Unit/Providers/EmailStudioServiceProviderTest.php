@@ -41,11 +41,7 @@ it('registers each email studio resource under a distinct owned contribution', f
 });
 
 it('registers the email body prune command and daily schedule', function (): void {
-    $schedule = new Schedule;
-    app()->instance(Schedule::class, $schedule);
-
-    $provider = new EmailStudioServiceProvider(app());
-    $provider->packageBooted();
+    $schedule = resolve(Schedule::class);
 
     $event = collect($schedule->events())
         ->first(fn (mixed $scheduledEvent): bool => str_contains((string) $scheduledEvent->command, 'capell-email-studio:prune-bodies'));

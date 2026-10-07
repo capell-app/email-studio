@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Providers;
 
+use Capell\Core\Support\Packages\RegistersInstalledRuntime;
 use Capell\EmailStudio\Actions\BuildAuthEmailMailMessageAction;
 use Capell\EmailStudio\Actions\RegisterAuthEmailTemplatesAction;
 use Capell\EmailStudio\Actions\SendEmailAction;
@@ -25,11 +26,15 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\ServiceProvider;
+use Override;
 use Spatie\LaravelData\DataCollection;
 use Throwable;
 
 class AuthEmailServiceProvider extends ServiceProvider
 {
+    use RegistersInstalledRuntime;
+
+    #[Override]
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__ . '/../../config/capell-email-studio.php', 'capell-email-studio');
@@ -37,6 +42,8 @@ class AuthEmailServiceProvider extends ServiceProvider
         if (! $this->app->bound(EmailTemplateRegistry::class)) {
             $this->app->singleton(EmailTemplateRegistry::class);
         }
+
+        $this->registerInstalledRuntime('capell-app/email-studio', 'auth');
     }
 
     public function boot(): void
@@ -44,6 +51,10 @@ class AuthEmailServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__ . '/../../resources/views', EmailStudioServiceProvider::$name);
         $this->loadTranslationsFrom(__DIR__ . '/../../resources/lang', EmailStudioServiceProvider::$name);
 
+    }
+
+    protected function bootInstalledRuntime(): void
+    {
         RegisterAuthEmailTemplatesAction::run();
 
         VerifyEmail::toMailUsing(fn (mixed $notifiable, string $url): MailMessage => is_object($notifiable)
@@ -153,6 +164,7 @@ class AuthEmailServiceProvider extends ServiceProvider
     {
         $broker = config('auth.defaults.passwords');
         $broker = is_string($broker) && $broker !== '' ? $broker : 'users';
+
         $minutes = config('auth.passwords.' . $broker . '.expire', 60);
 
         return is_numeric($minutes) ? (int) $minutes : 60;

@@ -42,9 +42,11 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Override;
+use ReflectionProperty;
 use Spatie\LaravelPackageTools\Package;
 
 final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
@@ -120,43 +122,13 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
             ->register(EmailProviderType::Smtp, new SmtpEmailProviderAdapter)
             ->register(EmailProviderType::Postmark, new PostmarkEmailProviderAdapter));
 
-        $this->app->booted(function (): void {
-            $this->registerRateLimiters();
-
-            if (! $this->isPackageInstalled()) {
-                return;
-            }
-
-            $this
-                ->registerModels()
-                ->registerSettings()
-                ->registerDefaultTemplateDefinitions()
-                ->registerDefaultTheme()
-                ->registerPrivacyCenterContributors()
-                ->registerProtectedTables();
-        });
     }
 
     #[Override]
     public function packageBooted(): void
     {
         ApplyMailTrackerSettingsAction::run();
-
-        if (! $this->isPackageInstalled()) {
-            return;
-        }
-
-        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
-            $schedule->command('capell-email-studio:prune-bodies')
-                ->daily()
-                ->withoutOverlapping()
-                ->onOneServer();
-
-            $schedule->command('capell-email-studio:purge-tracked-emails')
-                ->daily()
-                ->withoutOverlapping()
-                ->onOneServer();
-        });
+        $this->registerRateLimiters();
 
         if ($this->app->runningInConsole()) {
             /** @var EmailStudioSettingsMigrationProvider $provider */
@@ -170,9 +142,37 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
     }
 
     #[Override]
-    protected function isPackageInstalled(): bool
+    protected function bootInstalledRuntime(): void
     {
-        return CapellCore::isPackageInstalled(self::$packageName);
+        $router = $this->app->make(Router::class);
+        $groups = new ReflectionProperty(Router::class, 'groupStack');
+        $previous = $groups->getValue($router);
+        $groups->setValue($router, []);
+        try {
+            $this->loadRoutesFrom(__DIR__ . '/../../routes/web.php');
+        } finally {
+            $groups->setValue($router, $previous);
+        }
+
+        $this
+            ->registerModels()
+            ->registerSettings()
+            ->registerDefaultTemplateDefinitions()
+            ->registerDefaultTheme()
+            ->registerPrivacyCenterContributors()
+            ->registerProtectedTables();
+
+        $this->registerSchedule(static function (Schedule $schedule): void {
+            $schedule->command('capell-email-studio:prune-bodies')
+                ->daily()
+                ->withoutOverlapping()
+                ->onOneServer();
+
+            $schedule->command('capell-email-studio:purge-tracked-emails')
+                ->daily()
+                ->withoutOverlapping()
+                ->onOneServer();
+        });
     }
 
     private function registerModels(): self

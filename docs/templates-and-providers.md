@@ -145,9 +145,3 @@ Use a new `EmailProviderType` case before registering a real provider. The `Fake
 | `capell-email-studio.tracking_rate_limit`       | Reserved rate limiter name for planned tracking routes.                                                                                       |
 
 Table-name keys are part of install and migration behavior. Document them in migration notes rather than setup prose unless a host app needs custom table names.
-
-## Verification
-
-```bash
-vendor/bin/pest packages/email-studio/tests --configuration=phpunit.xml
-```

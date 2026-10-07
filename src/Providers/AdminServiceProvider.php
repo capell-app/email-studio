@@ -7,7 +7,7 @@ namespace Capell\EmailStudio\Providers;
 use Capell\Admin\Data\AdminSurfaceContributionData;
 use Capell\Admin\Data\Extensions\ExtensionManagementSurfaceData;
 use Capell\Admin\Facades\CapellAdmin;
-use Capell\Core\Facades\CapellCore;
+use Capell\Core\Support\Packages\RegistersInstalledRuntime;
 use Capell\EmailStudio\Filament\Resources\EmailMessages\EmailMessageResource;
 use Capell\EmailStudio\Filament\Resources\EmailTemplates\EmailTemplateResource;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateThemes\EmailTemplateThemeResource;
@@ -26,17 +26,25 @@ use Capell\EmailStudio\Policies\SentEmailPolicy;
 use Capell\EmailStudio\Settings\EmailStudioSettings;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Override;
 
 class AdminServiceProvider extends ServiceProvider
 {
+    use RegistersInstalledRuntime;
+
+    #[Override]
+    public function register(): void
+    {
+        $this->registerInstalledRuntime('capell-app/email-studio', 'admin');
+    }
+
     public function boot(): void
     {
         $this->loadTranslationsFrom(__DIR__ . '/../../resources/lang', 'capell-email-studio');
+    }
 
-        if (! CapellCore::isPackageInstalled(EmailStudioServiceProvider::$packageName)) {
-            return;
-        }
-
+    protected function bootInstalledRuntime(): void
+    {
         Gate::policy(EmailTemplateRegistration::class, EmailTemplateRegistrationPolicy::class);
         Gate::policy(EmailTemplateTheme::class, EmailTemplateThemePolicy::class);
         Gate::policy(EmailTemplateVariant::class, EmailTemplateVariantPolicy::class);

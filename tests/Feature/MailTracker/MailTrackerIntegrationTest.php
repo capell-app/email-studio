@@ -233,11 +233,7 @@ it('rejects invalid tracked email purge days', function (): void {
 });
 
 it('registers the tracked email purge command and daily schedule', function (): void {
-    $schedule = new Schedule;
-    app()->instance(Schedule::class, $schedule);
-
-    $provider = new EmailStudioServiceProvider(app());
-    $provider->packageBooted();
+    $schedule = resolve(Schedule::class);
 
     $event = collect($schedule->events())
         ->first(fn (mixed $scheduledEvent): bool => str_contains((string) $scheduledEvent->command, 'capell-email-studio:purge-tracked-emails'));
