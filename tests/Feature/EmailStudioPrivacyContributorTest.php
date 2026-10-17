@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Facades\CapellCore;
+use Capell\Core\Support\Packages\InstalledRuntimeLifecycle;
 use Capell\EmailStudio\Models\EmailEvent;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
@@ -19,9 +21,9 @@ it('exports decrypted and erases subject email records through the privacy regis
     app()->singleton(PrivacySubjectEraserRegistry::class);
     app()->singleton(PrivacySubjectExporterRegistry::class);
 
-    $provider = new EmailStudioServiceProvider(app());
-    $registerContributors = new ReflectionMethod($provider, 'registerPrivacyCenterContributors');
-    $registerContributors->invoke($provider);
+    CapellCore::forcePackageInstalled(EmailStudioServiceProvider::$packageName);
+    app()->instance(InstalledRuntimeLifecycle::class, new InstalledRuntimeLifecycle(app()));
+    app()->register(EmailStudioServiceProvider::class, force: true);
 
     $subject = User::factory()->create(['email' => 'Subject@Example.test']);
     $profile = EmailProfile::factory()->create();
