@@ -8,6 +8,7 @@ use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Models\SentEmail;
 use Capell\EmailStudio\Models\SentEmailUrlClicked;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
+use Capell\ScreenshotFixtures\FixtureState;
 use Illuminate\Database\Eloquent\Builder;
 use RuntimeException;
 
@@ -22,6 +23,9 @@ final class SeedEmailStudioScreenshotFixtureAction
     public static function run(): SentEmail
     {
         self::assertDisposableScreenshotEnvironment();
+
+        require_once dirname(__DIR__, 4) . '/scripts/screenshots/FixtureState.php';
+        FixtureState::boot();
 
         return (new SentEmail)->getConnection()->transaction(static function (): SentEmail {
             self::seedTemplateVariant();
@@ -86,6 +90,9 @@ final class SeedEmailStudioScreenshotFixtureAction
     {
         self::assertDisposableScreenshotEnvironment();
 
+        require_once dirname(__DIR__, 4) . '/scripts/screenshots/FixtureState.php';
+        FixtureState::boot();
+
         self::registerTemplateSamplesIfDisposable();
         RegisterEmailTemplateAction::run('auth.verify-email', 'Verify email address', ['name', 'email', 'action_url', 'expires_minutes', 'config.app.name'], isStaticRenderable: true);
 
@@ -144,7 +151,9 @@ final class SeedEmailStudioScreenshotFixtureAction
             && in_array(getenv('CAPELL_SCREENSHOT_FIXTURE'), ['1', 'true', 'record-state'], true)
             && is_string($basePath)
             && is_string($appPath)
-            && $basePath === $appPath;
+            && $basePath === $appPath
+                && ($basePath === realpath(dirname(__DIR__, 4) . '/vendor/orchestra/testbench-core/laravel')
+                    || str_starts_with($basePath, dirname(__DIR__, 4) . '/tmp/testbench-skeletons/'));
     }
 
     private static function isLocalOrTestingEnvironment(): bool
