@@ -58,11 +58,11 @@ class DeliverEmailMessageAction
                 return $this->suppressInactiveRecipients($emailMessage);
             }
 
-            if ($emailMessage->queued_at === null) {
-                return MarkEmailMessageDeliveryFailedAction::run($emailMessage, $throwable->getMessage()) ?? $emailMessage;
-            }
-
             $this->markDeliveryUncertain($emailMessage, $throwable->getMessage());
+
+            if ($emailMessage->queued_at === null) {
+                return $emailMessage->fresh(['profile', 'recipients']) ?? $emailMessage;
+            }
 
             throw RetryableEmailDeliveryException::provider($throwable);
         }

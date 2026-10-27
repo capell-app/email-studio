@@ -15,12 +15,14 @@ use Capell\EmailStudio\Enums\EmailRecipientStatus;
 use Capell\EmailStudio\Exceptions\EmailStudioSendingException;
 use Capell\EmailStudio\Jobs\SendEmailJob;
 use Capell\EmailStudio\Models\EmailMessage;
+use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Support\EmailAddressNormalizer;
 use Capell\EmailStudio\Support\EmailProfileResolver;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
+use Spatie\LaravelData\DataCollection;
 
 /**
  * @method static EmailMessage run(SendEmailData $data)
@@ -36,16 +38,31 @@ class SendEmailAction
             throw EmailStudioSendingException::noRecipients($data->templateKey);
         }
 
-        $profile = resolve(EmailProfileResolver::class)->resolve($data->siteScopeKey, $data->emailProfileId)
+        abort_if($data->testVariantId !== null && (! $data->testRecipientsOnly || $data->queue), 403);
+        $testVariant = $data->testVariantId === null ? null : ResolveEmailTemplateTestVariantAction::run(
+            $data->testVariantId,
+            $data->templateKey,
+            $data->siteId,
+            $data->siteScopeKey,
+            $data->locale,
+        );
+
+        $profile = resolve(EmailProfileResolver::class)->resolve($data->siteScopeKey, $data->emailProfileId ?? $testVariant?->email_profile_id)
             ?? throw EmailStudioSendingException::profileNotFound($data->siteScopeKey);
 
-        $resolvedTemplate = RenderResolvedEmailTemplateAction::run(
-            templateKey: $data->templateKey,
-            context: new EmailContextData(variables: $data->variables),
-            siteId: $data->siteId,
-            siteScopeKey: $data->siteScopeKey,
-            locale: $data->locale,
-        );
+        $resolvedTemplate = $testVariant instanceof EmailTemplateVariant
+            ? new ResolvedEmailTemplateData(
+                template: $testVariant->template,
+                variant: $testVariant,
+                rendered: RenderEmailTemplateAction::run($testVariant, new EmailContextData(variables: $data->variables)),
+            )
+            : RenderResolvedEmailTemplateAction::run(
+                templateKey: $data->templateKey,
+                context: new EmailContextData(variables: $data->variables),
+                siteId: $data->siteId,
+                siteScopeKey: $data->siteScopeKey,
+                locale: $data->locale,
+            );
 
         $message = DB::transaction(function () use ($data, $profile, $resolvedTemplate): EmailMessage {
             /** @var EmailMessage $message */
@@ -111,6 +128,10 @@ class SendEmailAction
      */
     private function recipientRows(SendEmailData $data, ?ResolvedEmailTemplateData $resolvedTemplate = null): Collection
     {
+        if ($data->testRecipientsOnly) {
+            return collect($data->to->items())->map(static fn (EmailAddressData $address): array => ['type' => 'to', 'address' => $address])->values();
+        }
+
         $templateCc = $resolvedTemplate instanceof ResolvedEmailTemplateData ? $resolvedTemplate->cc : [];
         $templateBcc = $resolvedTemplate instanceof ResolvedEmailTemplateData ? $resolvedTemplate->bcc : [];
 
@@ -166,7 +187,7 @@ class SendEmailAction
      */
     private function attachmentsToArray(SendEmailData $data): array
     {
-        if ($data->attachments === null) {
+        if (! $data->attachments instanceof DataCollection) {
             return [];
         }
 

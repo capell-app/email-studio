@@ -17,10 +17,12 @@ use Illuminate\Mail\Message;
 use Illuminate\Mail\SentMessage;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Override;
 use RuntimeException;
 
 class SmtpEmailProviderAdapter implements EmailProviderAdapter
 {
+    #[Override]
     public function send(EmailMessage $message): ProviderSendResultData
     {
         $message->loadMissing(['profile', 'recipients']);
@@ -83,6 +85,13 @@ class SmtpEmailProviderAdapter implements EmailProviderAdapter
                 );
             }
         });
+        if ($sentMessage === null) {
+            return new ProviderSendResultData(
+                successful: false,
+                failureReason: 'Email sending was cancelled before transport acceptance.',
+            );
+        }
+
         $providerMessageId = $this->providerMessageId($sentMessage);
 
         return new ProviderSendResultData(
@@ -93,6 +102,7 @@ class SmtpEmailProviderAdapter implements EmailProviderAdapter
         );
     }
 
+    #[Override]
     public function normalizeWebhookPayload(array $payload, array $headers = []): ProviderWebhookEventData
     {
         return new ProviderWebhookEventData(
@@ -105,6 +115,7 @@ class SmtpEmailProviderAdapter implements EmailProviderAdapter
         );
     }
 
+    #[Override]
     public function normalizeInboundReply(array $payload, array $headers = []): InboundEmailReplyData
     {
         return new InboundEmailReplyData(
@@ -169,12 +180,8 @@ class SmtpEmailProviderAdapter implements EmailProviderAdapter
             ->all();
     }
 
-    private function providerMessageId(?SentMessage $sentMessage): ?string
+    private function providerMessageId(SentMessage $sentMessage): ?string
     {
-        if (! $sentMessage instanceof SentMessage) {
-            return null;
-        }
-
         $messageId = $sentMessage->getMessageId();
 
         return trim($messageId) !== '' ? trim($messageId) : null;

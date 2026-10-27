@@ -8,7 +8,7 @@ return [
         'heading' => 'No delivery messages',
     ],
     'fields' => [
-        'created_at' => 'Created at',
+        'created_at' => 'Created',
         'failed_at' => 'Failed at',
         'failure_reason' => 'Failure reason',
         'queued_at' => 'Queued at',

@@ -31,6 +31,7 @@ class SendEmailTemplateTestAction
         string $siteScopeKey = 'global',
         ?string $locale = null,
         ?int $emailProfileId = null,
+        ?int $variantId = null,
     ): EmailMessage {
         $definition = resolve(EmailTemplateRegistry::class)->findDefinition($templateKey, $locale ?? app()->getLocale());
 
@@ -48,6 +49,8 @@ class SendEmailTemplateTestAction
             triggeredById: null,
             queue: false,
             locale: $locale,
+            testRecipientsOnly: true,
+            testVariantId: $variantId,
         ));
     }
 }

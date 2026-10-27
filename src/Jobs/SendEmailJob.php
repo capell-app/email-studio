@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Capell\EmailStudio\Jobs;
 
 use Capell\EmailStudio\Actions\DeliverEmailMessageAction;
-use Capell\EmailStudio\Actions\MarkEmailMessageDeliveryFailedAction;
+use Capell\EmailStudio\Actions\MarkEmailMessageDeliveryInterruptedAction;
 use DateTimeInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -49,6 +49,6 @@ class SendEmailJob implements ShouldQueue
 
     public function failed(Throwable $exception): void
     {
-        MarkEmailMessageDeliveryFailedAction::run($this->emailMessageId, $exception->getMessage());
+        MarkEmailMessageDeliveryInterruptedAction::run($this->emailMessageId, $exception->getMessage());
     }
 }

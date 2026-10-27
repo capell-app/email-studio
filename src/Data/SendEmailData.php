@@ -32,5 +32,7 @@ class SendEmailData extends Data
         public bool $queue = true,
         public ?string $locale = null,
         public ?DataCollection $attachments = null,
+        public bool $testRecipientsOnly = false,
+        public ?int $testVariantId = null,
     ) {}
 }

@@ -203,9 +203,9 @@ declare(strict_types=1);
 
 namespace App\CapellExamples\EmailStudio;
 
-function runSendTemplateTest(string $templateKey, string $recipientEmail, ?string $recipientName = null, ?array $variables = null, ?int $siteId = null, string $siteScopeKey = 'global', ?string $locale = null, ?int $emailProfileId = null): \Capell\EmailStudio\Models\EmailMessage
+function runSendTemplateTest(string $templateKey, string $recipientEmail, ?string $recipientName = null, ?array $variables = null, ?int $siteId = null, string $siteScopeKey = 'global', ?string $locale = null, ?int $emailProfileId = null, ?int $variantId = null): \Capell\EmailStudio\Models\EmailMessage
 {
-    return \Capell\EmailStudio\Actions\SendEmailTemplateTestAction::run($templateKey, $recipientEmail, $recipientName, $variables, $siteId, $siteScopeKey, $locale, $emailProfileId);
+    return \Capell\EmailStudio\Actions\SendEmailTemplateTestAction::run($templateKey, $recipientEmail, $recipientName, $variables, $siteId, $siteScopeKey, $locale, $emailProfileId, $variantId);
 }
 ```
 

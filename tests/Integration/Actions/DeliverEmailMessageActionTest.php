@@ -203,18 +203,18 @@ it('delivers queued recipients and rechecks suppressions before provider handoff
         ->and($exceptionRecipient->status)->toBe(EmailRecipientStatus::Queued)
         ->and($exceptionRecipient->failure_reason)->toBeNull();
 
-    (new SendEmailJob($exceptionFailureMessage->id))->failed(new RuntimeException('Transport exploded.'));
+    new SendEmailJob($exceptionFailureMessage->id)->failed(new RuntimeException('Transport exploded.'));
 
     $terminalFailureMessage = $exceptionFailureMessage->fresh(['recipients']);
     $terminalFailureRecipient = EmailRecipient::query()->where('email_hash', hash('sha256', 'exception@example.com'))->sole();
 
     throw_if(! $terminalFailureMessage instanceof EmailMessage, RuntimeException::class, 'Expected terminal failure email message to exist.');
 
-    expect($terminalFailureMessage->status)->toBe(EmailMessageStatus::Failed)
-        ->and($terminalFailureMessage->failed_at)->not->toBeNull()
+    expect($terminalFailureMessage->status)->toBe(EmailMessageStatus::Uncertain)
+        ->and($terminalFailureMessage->failed_at)->toBeNull()
         ->and($terminalFailureMessage->failure_reason)->toBe('Transport exploded.')
-        ->and($terminalFailureRecipient->status)->toBe(EmailRecipientStatus::Failed)
-        ->and($terminalFailureRecipient->failure_reason)->toBe('Transport exploded.');
+        ->and($terminalFailureRecipient->status)->toBe(EmailRecipientStatus::Queued)
+        ->and($terminalFailureRecipient->failure_reason)->toBeNull();
 
     $immediateFailureMessage = SendEmailAction::run(new SendEmailData(
         templateKey: 'forms.confirmation',
@@ -232,10 +232,11 @@ it('delivers queued recipients and rechecks suppressions before provider handoff
     ));
     $immediateFailureRecipient = EmailRecipient::query()->where('email_hash', hash('sha256', 'immediate-exception@example.com'))->sole();
 
-    expect($immediateFailureMessage->status)->toBe(EmailMessageStatus::Failed)
+    expect($immediateFailureMessage->status)->toBe(EmailMessageStatus::Uncertain)
         ->and($immediateFailureMessage->failure_reason)->toBe('Transport exploded.')
-        ->and($immediateFailureRecipient->status)->toBe(EmailRecipientStatus::Failed)
-        ->and($immediateFailureRecipient->failure_reason)->toBe('Transport exploded.');
+        ->and($immediateFailureMessage->failed_at)->toBeNull()
+        ->and($immediateFailureRecipient->status)->toBe(EmailRecipientStatus::Queued)
+        ->and($immediateFailureRecipient->failure_reason)->toBeNull();
 });
 
 it('does not send a message that another worker recently claimed', function (): void {

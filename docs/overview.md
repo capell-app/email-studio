@@ -23,11 +23,13 @@ Go to **Email Studio** in the admin:
 - **Template themes** contains reusable branding. A default theme is selected per site-scope key.
 - **Sent emails** is the read-only MailTracker log, not a queue retry screen or a complete view of Email Studio message records.
 
-Preview and save a Draft before activation. **Activate** retires the previous Active variant for the same template, site-scope key, and locale, records approval, and makes the template Approved. If no Active override resolves, a renderable registered definition remains the fallback.
+Save a Draft, then use **Preview draft** and **Send draft test** on its edit page before activation. The library's **Preview live template** and **Send test** continue to use the active version or static default. **Activate** retires the previous Active variant for the same template, site-scope key, and locale, records approval, and makes the template Approved. If no Active override resolves, a renderable registered definition remains the fallback.
 
-**Send test** delivers immediately using the registered sample variables. It does not use the normal queued job, but still requires a resolvable profile and honours global and site-scoped suppressions. Check every locale and any fixed CC/BCC recipients before activation; those addresses receive normal sends that use the variant.
+**Send test** delivers immediately using the registered sample variables. It does not use the normal queued job, but still requires a resolvable profile and honours global and site-scoped suppressions. Tests go only to the explicit **Test recipient**; template CC/BCC defaults are excluded. Ordinary sends still include configured copies. Check every locale before activation. Feedback reports provider acceptance or failed, partial, suppressed, pending or uncertain outcomes; acceptance does not establish inbox delivery. Authorised users can follow the **Delivery messages** link.
 
 ## Delivery, suppression, and recovery
+
+For a missing email, start at **Email Studio > Delivery messages**, filter by **Recipient email**, and inspect its status, timing and failure reason. A queued attempt needs worker/provider checks; failed attempts need cause correction; uncertain attempts require provider reconciliation before retrying to avoid duplicates. A Sent state records provider acceptance. Continue to **Sent emails** only for engagement and stored content where the host mail configuration provides Mail Tracker coverage. Zero opens does not prove failure, and an open/click signal does not establish inbox delivery.
 
 Normal sending records the rendered subject, HTML/text body, context, recipients, attachments, profile, and selected variant before dispatching `SendEmailJob`. The worker re-checks suppressions before provider handoff. A provider can return per-recipient failures, producing Failed or Partially failed records.
 

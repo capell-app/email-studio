@@ -5,12 +5,18 @@ declare(strict_types=1);
 namespace Capell\EmailStudio\Tests\Feature;
 
 use Capell\Admin\Providers\Filament\AdminPanelProvider;
+use Capell\Admin\Testing\Filament\ReadsRawSchemaComponents;
 use Capell\EmailStudio\Actions\CreateEmailTemplateOverrideAction;
 use Capell\EmailStudio\Data\EmailTemplateDefinitionData;
+use Capell\EmailStudio\Filament\Resources\EmailTemplateVariants\EmailTemplateVariantResource;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateVariants\Pages\EditEmailTemplateVariant;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
 use Capell\EmailStudio\Tests\EmailStudioTestCase;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
+use Capell\Tests\Support\SchemaStateHarness;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Schema;
 use Illuminate\Foundation\Application;
 use Iterator;
 use Livewire\Livewire;
@@ -50,6 +56,29 @@ final class EmailTemplateVariantFormTest extends EmailStudioTestCase
             ->assertDontSee($brokenLabel);
 
         TestHtml::make($form->html())->assertContainsElement('button', ['text' => $label]);
+    }
+
+    #[Test]
+    public function it_labels_both_recipient_address_inputs_as_email_addresses(): void
+    {
+        $schema = EmailTemplateVariantResource::form(
+            Schema::make(new SchemaStateHarness),
+        );
+        $checked = [];
+
+        foreach ($schema->getComponents() as $component) {
+            if (! $component instanceof Repeater) {
+                continue;
+            }
+
+            $fields = ReadsRawSchemaComponents::childComponents($component);
+            $this->assertInstanceOf(TextInput::class, $fields[0]);
+            $this->assertSame('email', $fields[0]->getName());
+            $this->assertSame('Email address', $fields[0]->getLabel());
+            $checked[] = $component->getName();
+        }
+
+        $this->assertSame(['cc', 'bcc'], $checked);
     }
 
     /**

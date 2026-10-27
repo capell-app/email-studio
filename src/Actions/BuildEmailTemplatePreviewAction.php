@@ -9,6 +9,7 @@ use Capell\EmailStudio\Data\EmailTemplateDefinitionData;
 use Capell\EmailStudio\Data\EmailTemplatePreviewData;
 use Capell\EmailStudio\Data\RenderedEmailData;
 use Capell\EmailStudio\Models\EmailTemplateRegistration;
+use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -19,18 +20,24 @@ class BuildEmailTemplatePreviewAction
     use AsFake;
     use AsObject;
 
-    public function handle(EmailTemplateRegistration $registration): EmailTemplatePreviewData
+    public function handle(EmailTemplateRegistration|EmailTemplateVariant $registration): EmailTemplatePreviewData
     {
-        $definition = resolve(EmailTemplateRegistry::class)->findDefinition($registration->template_key);
+        $variant = $registration instanceof EmailTemplateVariant
+            ? ResolveEmailTemplateTestVariantAction::run($registration->id, $registration->template->key ?? '', $registration->site_id, $registration->site_scope_key, $registration->locale)
+            : null;
+        $templateKey = $registration instanceof EmailTemplateRegistration ? $registration->template_key : ($variant?->template->key ?? '');
+        $definition = resolve(EmailTemplateRegistry::class)->findDefinition($templateKey, $variant?->locale);
         $sampleData = $definition instanceof EmailTemplateDefinitionData ? $definition->sampleVariables() : [];
 
         try {
-            $rendered = RenderResolvedEmailTemplateAction::run(
-                templateKey: $registration->template_key,
-                context: new EmailContextData(variables: $sampleData, preview: true),
-                siteId: $registration->site_id,
-                siteScopeKey: $registration->site_scope_key,
-            )->rendered;
+            $rendered = $variant instanceof EmailTemplateVariant
+                ? RenderEmailTemplateAction::run($variant, new EmailContextData(variables: $sampleData, preview: true))
+                : RenderResolvedEmailTemplateAction::run(
+                    templateKey: $templateKey,
+                    context: new EmailContextData(variables: $sampleData, preview: true),
+                    siteId: $registration->site_id,
+                    siteScopeKey: $registration->site_scope_key,
+                )->rendered;
         } catch (Throwable $throwable) {
             return new EmailTemplatePreviewData(
                 rendered: null,

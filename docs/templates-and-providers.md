@@ -76,6 +76,16 @@ $message = SendEmailAction::run(new SendEmailData(
 
 If the constructor shape changes, update this example with the data class.
 
+## Preview and test saved drafts
+
+The template library's **Preview live template** and **Send test** use normal active/static resolution. In **Template Variants**, save a draft and use **Preview draft** or **Send draft test** to inspect that specific version without activating it. These actions use its locale, sample variables, theme and selected delivery profile. Activation remains a separate, explicit operation.
+
+`SendEmailTemplateTestAction` sends synchronously to the explicit test To address only; template CC/BCC are excluded. Its optional trailing `variantId` selects a saved draft and requires update permission for that variant. Supply the matching template key, site identity and locale: stale, retired, foreign or mismatched variants are rejected. Ordinary `SendEmailAction` calls retain active-only resolution and configured CC/BCC.
+
+The optional `SendEmailData::testRecipientsOnly` flag confines both persisted recipients and the provider payload to explicit To recipients. `testVariantId` is valid only for synchronous, confined tests and undergoes the same draft authorisation checks. These fields are not stored or serialised into queued jobs; existing queued messages continue to deliver their already persisted content and recipients.
+
+Test notifications report provider acceptance, partial acceptance, failure, suppression or pending/uncertain state using safe guidance rather than raw provider errors. An authorised operator can follow the delivery-record link. Provider acceptance does not establish inbox delivery. For a missing message, start with **Delivery messages** and its recipient/status filters; **Sent emails** supplies Mail Tracker engagement and optional stored content only where the host mail transport is tracked.
+
 ## Register a Provider Adapter
 
 Provider adapters implement `EmailProviderAdapter`. They handle outbound delivery and normalize provider webhook payloads. Email Studio exposes a throttled provider-event endpoint for each configured delivery profile; it resolves the profile token, validates the provider credential, records the normalized event idempotently, updates the matching recipient status, and suppresses bounced or complained addresses. Inbound-reply normalizers and storage are available for provider integrations, but this package does not expose an inbound-reply ingestion route.

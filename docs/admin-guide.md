@@ -10,7 +10,8 @@ This guide is for editors who brand the emails customers receive and owners deci
 2. Use **Customize** to start your own editable version from the package default.
 3. Go to **Email Studio > Template Variants** and open the new draft for that template.
 4. Edit its subject, preview text, recipients, content, and selected email theme. Save the draft.
-5. Use **Activate** when the draft is ready to become the version customers receive.
+5. Use **Preview draft** and **Send draft test** from the saved draft. These actions inspect that selected saved version, using its locale, sample variables, theme and delivery profile. Save any further edits before testing again.
+6. Use **Activate** explicitly when the tested draft is ready to become the version customers receive. Until then, ordinary sends keep using the active version or static default.
 
 The list shows each template's **Package**, **Coverage**, and **Status**, so you can see at a glance which emails are still on the **Static default** and which you have customised.
 
@@ -28,22 +29,39 @@ The list shows each template's **Package**, **Coverage**, and **Status**, so you
 
 ### How to preview a template
 
-1. With a template open in the list, use **Preview**.
-2. Check how it looks before any customer receives it.
+1. From **Email Templates**, use **Preview live template** to inspect the active version or static default.
+2. To inspect an unpublished version, open its saved draft in **Template Variants** and use **Preview draft**. The live preview does not select drafts.
 3. If the preview flags unresolved variables, fill in the missing details before sending.
 
 ### How to send a test
 
-1. From the template list, use **Send test**.
-2. Enter the **Test recipient** address (your own).
-3. Send it, then confirm the content, links, and branding are right before going live.
+1. From the template list, use **Send test** for the live version. From a saved draft, use **Send draft test** for that selected draft.
+2. Enter the **Test recipient** address (your own). Test sends go only to that address; template CC/BCC defaults are excluded. Ordinary sends retain their configured copies.
+3. Read the result: provider acceptance, partial acceptance, failure, suppression or an uncertain/pending outcome. Provider acceptance does not confirm inbox delivery. Feedback gives safe guidance; authorised users can open the associated **Delivery messages** record.
+4. Check the test inbox and spam folder, then confirm the content, links, and branding before activation. Do not bypass suppressions or retry an uncertain delivery before reconciliation.
+
+### How to investigate a missing email
+
+1. Start at **Email Studio > Delivery messages**, the Email Studio message log. Use **Recipient email** to find the address, then narrow by **Status** and the relevant time. Open the matching record and check **Queued at**, **Sent at**, **Failed at** and **Failure reason**.
+2. Choose the next step from the recorded state:
+
+| State                        | Safe next step                                                                                                                                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Requested, Queued or Sending | Ask an authorised administrator to check the queue worker and provider processing. Do not create a duplicate while an attempt is in progress.                                                                                   |
+| Failed                       | Check the failure reason and provider diagnostics with an authorised administrator. Correct the configuration or recipient issue before considering a new attempt. Suppressed recipients must be reviewed rather than bypassed. |
+| Partially failed             | Some recipients were accepted and others failed or were suppressed. Ask an authorised administrator to reconcile recipient outcomes before any selective retry; do not resend to everyone.                                      |
+| Delivery uncertain           | The provider may already have accepted the message. Ask an authorised administrator to reconcile the existing attempt with the provider before any retry, to avoid duplicates.                                                  |
+| Sent                         | The provider accepted the message; this does not prove inbox delivery. Confirm the address, check spam and provider delivery/bounce information before considering another send. Zero opens alone is not a delivery failure.    |
+
+3. Then use **Email Studio > Sent emails** for stored content and engagement history where available, matching recipient, subject and time. Mail Tracker coverage depends on the host mail configuration: sends outside the tracked Laravel mail transport may have no matching row. Content storage and tracking settings also affect the evidence available.
+4. An open or click signal does not establish inbox delivery, and absent engagement does not prove failure. Escalate provider reconciliation to an authorised administrator if your role cannot inspect delivery records or diagnostics.
 
 ### How to review sent emails
 
 1. Go to **Email Studio > Sent emails**.
 2. Each row shows the **Subject**, **Sender**, **Recipient**, and whether the message has **Opens** and **Clicks**.
 3. Use the filters to narrow by **Sent date**, or to show only those that were **Opened** or **Clicked**.
-4. Use this when a customer says an email didn't arrive.
+4. Use this for engagement history and stored snapshots. Start missing-email investigations at **Delivery messages** as described above.
 
 ![A support user reviews sent transactional emails and delivery engagement signals in the Capell admin.](screenshots/sent-emails-index.png)
 
@@ -60,16 +78,16 @@ The list shows each template's **Package**, **Coverage**, and **Status**, so you
 
 ### Turn on first
 
-- **Branding the core templates.** Edit the everyday emails (welcome, password reset) and test them before relying on them.
+- Branding the core templates. Edit the everyday emails (welcome, password reset) and test them before relying on them.
 
 ### Add when needed
 
-| Need                          | Enable                                        |
-| ----------------------------- | --------------------------------------------- |
-| Confirm an email was opened   | **Track opens** in Email Studio settings      |
-| See which links were followed | **Track clicks** in Email Studio settings     |
-| Inspect exactly what was sent | **Store rendered email content** in settings  |
-| Apply one brand across emails | An **Email theme**, set with **Make default** |
+| Need                          | Enable                                       |
+| ----------------------------- | -------------------------------------------- |
+| Record open signals           | **Track opens** in Email Studio settings     |
+| See which links were followed | **Track clicks** in Email Studio settings    |
+| Inspect exactly what was sent | **Store rendered email content** in settings |
+| Apply one brand across emails | An email theme, set with **Make default**    |
 
 ### Don't enable yet
 
@@ -77,19 +95,19 @@ The list shows each template's **Package**, **Coverage**, and **Status**, so you
 
 ### Who does what
 
-| Role       | First useful screen                                |
-| ---------- | -------------------------------------------------- |
-| Editor     | **Email Studio > Email Templates**: edit and brand |
-| Site owner | **Email Studio > Sent emails**: confirm delivery   |
+| Role       | First useful screen                                        |
+| ---------- | ---------------------------------------------------------- |
+| Editor     | **Email Studio > Email Templates**: edit and brand         |
+| Site owner | **Email Studio > Delivery messages**: investigate delivery |
 
 ## Troubleshooting
 
-| What you see                           | What it means                                          | What to do                                                |
-| -------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------- |
-| A customer says an email didn't arrive | It may have failed or gone to spam                     | Check **Email Studio > Sent emails** for that email's row |
-| The email looks unbranded              | The template wasn't saved, or the wrong one was edited | Re-open the correct template, apply branding, and save    |
-| A test email looks broken              | A content or link issue in the template                | Fix it, **Preview** again, and re-test before going live  |
-| **Opens** show as zero                 | Open tracking is off, or the email wasn't opened       | Confirm **Track opens** is on in Email Studio settings    |
-| **Clicks** show as zero                | Click tracking is off, or no link was followed         | Confirm **Track clicks** is on in Email Studio settings   |
-| The stored HTML preview is empty       | Email content storage is off                           | Turn on **Store rendered email content** in settings      |
-| A preview shows leftover variables     | The template still has unresolved placeholders         | Fill in the missing details, then **Preview** again       |
+| What you see                           | What it means                                                   | What to do                                                                                                        |
+| -------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| A customer says an email didn't arrive | It may be queued, failed, uncertain or accepted by the provider | Start at **Delivery messages**, filter by **Recipient email**, and follow the state-specific steps above          |
+| The email looks unbranded              | The template wasn't saved, or the wrong one was edited          | Re-open the correct template, apply branding, and save                                                            |
+| A test email looks broken              | A content or link issue in the template                         | Fix it, **Preview** again, and re-test before going live                                                          |
+| **Opens** show as zero                 | There is no recorded open; tracking may be off or blocked       | Check tracking settings; use **Delivery messages** for delivery state, rather than treating zero opens as failure |
+| **Clicks** show as zero                | Click tracking is off, or no link was followed                  | Confirm **Track clicks** is on in Email Studio settings                                                           |
+| The stored HTML preview is empty       | Email content storage is off                                    | Turn on **Store rendered email content** in settings                                                              |
+| A preview shows leftover variables     | The template still has unresolved placeholders                  | Fill in the missing details, then **Preview** again                                                               |

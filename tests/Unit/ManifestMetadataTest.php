@@ -5,22 +5,17 @@ declare(strict_types=1);
 it('keeps package summaries aligned to shipped email studio capabilities', function (): void {
     $packageRoot = dirname(__DIR__, 2);
 
-    $manifest = json_decode(
-        (string) file_get_contents($packageRoot . '/capell.json'),
-        true,
-        flags: JSON_THROW_ON_ERROR,
-    );
+    $manifest = capell_json_file_array($packageRoot . '/capell.json');
     $composer = json_decode(
         (string) file_get_contents($packageRoot . '/composer.json'),
         true,
         flags: JSON_THROW_ON_ERROR,
     );
 
-    expect($manifest)->toBeArray()
-        ->and($composer)->toBeArray();
+    expect($composer)->toBeArray();
 
     $marketplaceSummary = (string) data_get($manifest, 'marketplace.summary');
-    $manifestDescription = (string) data_get($manifest, 'description');
+    assertCapellPackageDescription('email-studio', $manifest);
     $composerDescription = (string) data_get($composer, 'description');
     $capabilities = data_get($manifest, 'capabilities', []);
 
@@ -36,9 +31,6 @@ it('keeps package summaries aligned to shipped email studio capabilities', funct
         ->toContain('queued, auditable per-recipient send pipeline')
         ->not->toContain('replies')
         ->not->toContain('unsubscribe')
-        ->and($manifestDescription)
-        ->toContain('Packages register static Blade-backed template definitions')
-        ->toContain('Auth email overrides replace Laravel verification and password reset messages by default')
         ->and($capabilities)
         ->toContain('auth-email-overrides')
         ->toContain('static-template-fallback')

@@ -104,8 +104,8 @@
             "url": "/admin/email-studio/templates",
             "waitFor": "[role=\"dialog\"].fi-modal-open iframe",
             "required": false,
-            "notes": "Open the real template Preview modal on Verify email address. The Send test action is available alongside it.",
-            "useCase": "An admin validates a customized transactional email before sending it to real customers.",
+            "notes": "Open the live-template Preview modal on Verify email address. Send test uses the active variant or static default. Saved drafts have separate Preview draft and Send draft test actions in the variant editor.",
+            "useCase": "An admin checks the current live transactional email before testing it in a controlled inbox. Validate unpublished changes with the saved-draft actions in the variant editor.",
             "screenshotPath": "packages/email-studio/docs/screenshots/email-template-preview-send-test.png",
             "darkScreenshotPath": "packages/email-studio/docs/screenshots/email-template-preview-send-test-dark.png",
             "beforeWait": [

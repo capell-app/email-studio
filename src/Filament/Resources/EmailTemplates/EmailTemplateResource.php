@@ -7,15 +7,14 @@ namespace Capell\EmailStudio\Filament\Resources\EmailTemplates;
 use BackedEnum;
 use Capell\Core\Facades\CapellCore;
 use Capell\EmailStudio\Actions\CreateEmailTemplateOverrideAction;
-use Capell\EmailStudio\Actions\SendEmailTemplateTestAction;
 use Capell\EmailStudio\Enums\EmailVariantStatus;
 use Capell\EmailStudio\Filament\Resources\EmailTemplates\Pages\ListEmailTemplates;
+use Capell\EmailStudio\Filament\Support\EmailTemplateTestActionFactory;
 use Capell\EmailStudio\Models\EmailTemplate;
 use Capell\EmailStudio\Models\EmailTemplateRegistration;
 use Capell\EmailStudio\Providers\EmailStudioServiceProvider;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
 use Filament\Actions\Action;
-use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -89,6 +88,7 @@ final class EmailTemplateResource extends Resource
                 Action::make('preview')
                     ->label(__('capell-email-studio::templates.actions.preview'))
                     ->icon('heroicon-o-eye')
+                    ->authorize(fn (EmailTemplateRegistration $record): bool => self::canView($record))
                     ->modalSubmitAction(false)
                     ->modalWidth('7xl')
                     ->modalContent(fn (EmailTemplateRegistration $record): View => view('capell-email-studio::filament.email-templates.preview', [
@@ -111,30 +111,7 @@ final class EmailTemplateResource extends Resource
                             ->iconColor('success')
                             ->send();
                     }),
-                Action::make('send_test')
-                    ->label(__('capell-email-studio::templates.actions.send_test'))
-                    ->icon('heroicon-o-paper-airplane')
-                    ->schema([
-                        TextInput::make('email')
-                            ->label(__('capell-email-studio::templates.fields.test_email'))
-                            ->email()
-                            ->required()
-                            ->maxLength(255),
-                    ])
-                    ->action(function (EmailTemplateRegistration $record, array $data): void {
-                        SendEmailTemplateTestAction::run(
-                            templateKey: $record->template_key,
-                            recipientEmail: (string) $data['email'],
-                            siteId: $record->site_id,
-                            siteScopeKey: $record->site_scope_key,
-                        );
-
-                        Notification::make('email-template-test-sent')
-                            ->title(__('capell-email-studio::templates.messages.test_sent'))
-                            ->icon('heroicon-o-check-circle')
-                            ->iconColor('success')
-                            ->send();
-                    }),
+                EmailTemplateTestActionFactory::sendTest(),
             ]);
     }
 

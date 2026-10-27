@@ -117,6 +117,7 @@ Screenshot contract: `docs/screenshots.json`.
 - `SentEmailInfolist`
 - `SentEmailResource`
 - `EmailStudioSettingsSchema`
+- `EmailTemplateTestActionFactory`
 
 ### Route files
 
@@ -144,6 +145,7 @@ Screenshot contract: `docs/screenshots.json`.
 - `BuildAuthEmailMailMessageAction`
 - `BuildEmailStudioPrivacyExportAction`
 - `BuildEmailTemplatePreviewAction`
+- `BuildEmailTemplateTestResultAction`
 - `CaptureEmailTemplateThemeScreenshotAction`
 - `CheckEmailSuppressionAction`
 - `CreateDefaultEmailTemplateThemeAction`
@@ -151,6 +153,7 @@ Screenshot contract: `docs/screenshots.json`.
 - `DeliverEmailMessageAction`
 - `EraseEmailStudioPrivacyDataAction`
 - `MarkEmailMessageDeliveryFailedAction`
+- `MarkEmailMessageDeliveryInterruptedAction`
 - `PruneEmailBodiesAction`
 - `PurgeTrackedEmailsAction`
 - `ReconcileUncertainEmailDeliveryAction`
@@ -161,6 +164,7 @@ Screenshot contract: `docs/screenshots.json`.
 - `RenderEmailTemplateDefinitionAction`
 - `RenderResolvedEmailTemplateAction`
 - `ResolveEmailStudioPrivacyRecordIdsAction`
+- `ResolveEmailTemplateTestVariantAction`
 - `ResolveEmailTemplateVariantAction`
 - `ResolveProviderWebhookProfileAction`
 - `SeedEmailStudioScreenshotFixtureAction`
@@ -179,6 +183,7 @@ Screenshot contract: `docs/screenshots.json`.
 - `EmailStudioPrivacyRecordIdsData`
 - `EmailTemplateDefinitionData`
 - `EmailTemplatePreviewData`
+- `EmailTemplateTestResultData`
 - `EmailTemplateVariableData`
 - `InboundEmailReplyData`
 - `ProviderSendResultData`
@@ -298,7 +303,15 @@ Screenshot contract: `docs/screenshots.json`.
 ## Quick Start
 
 1. Install the package: `composer require capell-app/email-studio`.
-2. Open the package admin surface at `/admin/email-studio/sent-emails` and confirm Email Studio is available.
+2. For Email editors: Permission to customise templates, a registered template and a configured delivery profile for test mail.
+3. Open `/admin/email-studio/templates`. Use Customize on a template, edit and save its draft in Template Variants, then use Preview draft and Send draft test.
+4. Check the result: The preview and received test use the selected saved draft; ordinary sends retain the active version or static default. Next: Use Activate explicitly after checking the saved draft.
+
+## Upgrading
+
+No manual steps between minor versions.
+
+Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 
 ## Next Steps
 
