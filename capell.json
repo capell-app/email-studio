@@ -28,7 +28,9 @@
         "conflicts": []
     },
     "providers": {
-        "metadata": [],
+        "metadata": [
+            "Capell\\EmailStudio\\Providers\\MigrationMetadataServiceProvider"
+        ],
         "install": [],
         "auth": ["Capell\\EmailStudio\\Providers\\AuthEmailServiceProvider"],
         "runtime": [
@@ -106,7 +108,8 @@
         "demo": null,
         "doctor": null,
         "retention": "capell-email-studio:prune-bodies",
-        "mailTrackerPurge": "Capell\\EmailStudio\\Console\\Commands\\PurgeTrackedEmailsCommand"
+        "mailTrackerPurge": "Capell\\EmailStudio\\Console\\Commands\\PurgeTrackedEmailsCommand",
+        "reconcileUncertain": "Capell\\EmailStudio\\Console\\Commands\\ReconcileUncertainEmailDeliveriesCommand"
     },
     "actions": {
         "applyMailTrackerSettings": "Capell\\EmailStudio\\Actions\\ApplyMailTrackerSettingsAction",
@@ -161,13 +164,21 @@
     "security": {
         "riskTier": "sensitive",
         "publicSurface": {
-            "routeNames": ["capell-email-studio.provider-events"],
+            "routeNames": [
+                "POST /mail/provider-events/{token} (capell-email-studio.provider-events)"
+            ],
             "auth": "public",
-            "csrfExemptRoutes": [],
+            "csrfExemptRoutes": [
+                "POST /mail/provider-events/{token} (capell-email-studio.provider-events)"
+            ],
             "signedRoutes": [],
-            "tokenizedRoutes": ["capell-email-studio.provider-events"],
-            "webhookRoutes": ["capell-email-studio.provider-events"],
-            "throttledRoutes": ["capell-email-studio.provider-events"]
+            "tokenizedRoutes": [],
+            "webhookRoutes": [
+                "POST /mail/provider-events/{token} (capell-email-studio.provider-events)"
+            ],
+            "throttledRoutes": [
+                "POST /mail/provider-events/{token} (capell-email-studio.provider-events)"
+            ]
         },
         "sensitiveData": {
             "encryptedFields": [
@@ -196,14 +207,20 @@
                 "Capell\\EmailStudio\\Models\\EmailReply::$subject",
                 "Capell\\EmailStudio\\Models\\EmailSuppression::$email",
                 "Capell\\EmailStudio\\Models\\EmailSuppression::$normalized_email",
-                "Capell\\EmailStudio\\Models\\EmailSuppression::$notes"
+                "Capell\\EmailStudio\\Models\\EmailSuppression::$notes",
+                "Capell\\EmailStudio\\Models\\SentEmail::$content",
+                "Capell\\EmailStudio\\Models\\SentEmail::$headers",
+                "Capell\\EmailStudio\\Models\\SentEmail::$recipient_email",
+                "Capell\\EmailStudio\\Models\\SentEmail::$recipient_name",
+                "Capell\\EmailStudio\\Models\\SentEmail::$subject"
             ],
             "hashedTokenFields": [
                 "email_profiles.webhook_endpoint_token_hash",
                 "email_recipients.email_hash",
                 "email_replies.from_email_hash",
                 "email_suppressions.email_hash",
-                "email_tracking_tokens.token_hash"
+                "email_tracking_tokens.token_hash",
+                "sent_emails.recipient_email_hash"
             ],
             "redactedOutputClasses": [],
             "plaintextJustifications": []
@@ -215,9 +232,11 @@
             "forbidPublicBladeQueries": true
         },
         "externalHttpClients": {
-            "requiresTimeouts": false,
-            "requiresSecretRedaction": false,
-            "clients": []
+            "requiresTimeouts": true,
+            "requiresSecretRedaction": true,
+            "clients": [
+                "Capell\\EmailStudio\\Support\\Providers\\SesEmailProviderAdapter"
+            ]
         },
         "adminSurface": {
             "authorization": "permissions",
@@ -235,6 +254,12 @@
                 "View:EmailTemplateTheme",
                 "Create:EmailTemplateTheme",
                 "Update:EmailTemplateTheme"
+            ]
+        },
+        "manual": {
+            "description": "Declared, unverified: these routes check their signature or token inside their own code. The declaration is reviewed in the Capell packages repository; it is not verified from the route middleware and never counts as a signed or tokenized route.",
+            "signedRoutes": [
+                "POST /mail/provider-events/{token} (capell-email-studio.provider-events)"
             ]
         }
     },
@@ -281,7 +306,7 @@
         },
         {
             "key": "email-studio.provider-events",
-            "label": "Provider webhook and inbound reply normalization foundations are present",
+            "label": "Provider webhook and inbound reply normalisation foundations are present",
             "class": "Capell\\EmailStudio\\Health\\EmailStudioHealthCheck",
             "severity": "warning",
             "surface": "frontend"
@@ -295,6 +320,22 @@
     },
     "marketplace": {
         "summary": "Email Studio is Capell's transactional-email engine and template authoring surface: package-registered static defaults, safe {{ variable }} rendering, editable site and locale overrides, auth email replacements, branded themes, preview/test-send, delivery profiles, suppressions, and a queued audit trail.",
+        "problem": "Our team cannot easily check which transactional emails were sent or suppressed.",
+        "outcome": "The site has branded transactional emails with a delivery history.",
+        "faq": [
+            {
+                "question": "Can templates vary by site?",
+                "answer": "Transactional templates support site and locale variants and branded themes."
+            },
+            {
+                "question": "How can administrators check changes?",
+                "answer": "Administrators can preview and send test messages before activating templates."
+            },
+            {
+                "question": "Where can delivery problems be investigated?",
+                "answer": "Sent message records and provider outcomes can be inspected in the admin, including suppressed delivery."
+            }
+        ],
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",

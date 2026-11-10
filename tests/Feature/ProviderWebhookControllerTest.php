@@ -202,15 +202,18 @@ it('does not let delayed sent events regress bounced recipients', function (): v
 /**
  * @return TestResponse<Response>
  */
-function postSignedEmailStudioWebhook(AbstractTestCase $testCase, string $token, string $body, string $secret): TestResponse
+function postSignedEmailStudioWebhook(AbstractTestCase $testCase, string $token, string $body, string $secret, ?int $timestamp = null): TestResponse
 {
+    $timestamp ??= now()->getTimestamp();
+
     return $testCase->call(
         method: 'POST',
         uri: route('capell-email-studio.provider-events', ['token' => $token]),
         server: [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ACCEPT' => 'application/json',
-            'HTTP_X_CAPELL_EMAIL_STUDIO_SIGNATURE' => hash_hmac('sha256', $body, $secret),
+            'HTTP_X_CAPELL_EMAIL_STUDIO_TIMESTAMP' => (string) $timestamp,
+            'HTTP_X_CAPELL_EMAIL_STUDIO_SIGNATURE' => hash_hmac('sha256', $timestamp . '.' . $body, $secret),
         ],
         content: $body,
     );

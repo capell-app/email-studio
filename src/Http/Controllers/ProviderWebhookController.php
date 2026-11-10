@@ -7,6 +7,8 @@ namespace Capell\EmailStudio\Http\Controllers;
 use Capell\EmailStudio\Actions\RecordProviderEventAction;
 use Capell\EmailStudio\Actions\ResolveProviderWebhookProfileAction;
 use Capell\EmailStudio\Actions\ValidateProviderWebhookSignatureAction;
+use Capell\EmailStudio\Contracts\NormalizesProviderWebhookBatches;
+use Capell\EmailStudio\Contracts\TracksProcessedProviderWebhooks;
 use Capell\EmailStudio\Enums\EmailProviderType;
 use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Support\EmailProviderRegistry;
@@ -20,13 +22,10 @@ final class ProviderWebhookController
         $profile = ResolveProviderWebhookProfileAction::run($token);
 
         abort_unless($profile instanceof EmailProfile, 404);
-        abort_unless(ValidateProviderWebhookSignatureAction::run(
-            $profile,
-            $request->getContent(),
-            $profile->provider === EmailProviderType::Postmark
-                ? $request->header('Authorization')
-                : $request->header('X-Capell-Email-Studio-Signature'),
-        ), 401);
+
+        $headers = $this->headers($request);
+
+        abort_unless(ValidateProviderWebhookSignatureAction::run($profile, $request->getContent(), $headers), 401);
 
         $provider = $profile->provider instanceof EmailProviderType
             ? $profile->provider
@@ -35,11 +34,24 @@ final class ProviderWebhookController
         $payload = $request->json()->all();
         abort_unless(is_array($payload), 422);
 
-        $eventData = resolve(EmailProviderRegistry::class)
-            ->adapter($provider)
-            ->normalizeWebhookPayload($payload, $this->headers($request));
+        $adapter = resolve(EmailProviderRegistry::class)->adapter($provider);
+        $tracksReplays = $adapter instanceof TracksProcessedProviderWebhooks;
 
-        RecordProviderEventAction::run($profile, $eventData);
+        if ($tracksReplays && $adapter->hasProcessedWebhook($payload)) {
+            return response()->json(['ok' => true]);
+        }
+
+        $events = $adapter instanceof NormalizesProviderWebhookBatches
+            ? $adapter->normalizeWebhookEvents($payload, $headers)
+            : [$adapter->normalizeWebhookPayload($payload, $headers)];
+
+        foreach ($events as $eventData) {
+            RecordProviderEventAction::run($profile, $eventData);
+        }
+
+        if ($tracksReplays) {
+            $adapter->markWebhookProcessed($payload);
+        }
 
         return response()->json(['ok' => true]);
     }
@@ -55,7 +67,7 @@ final class ProviderWebhookController
             $value = $values[0] ?? null;
 
             if (is_string($value)) {
-                $headers[$name] = $value;
+                $headers[mb_strtolower($name)] = $value;
             }
         }
 

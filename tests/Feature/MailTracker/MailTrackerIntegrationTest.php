@@ -97,7 +97,7 @@ it('truncates multibyte MailTracker content by characters', function (): void {
 
 it('checks the configured settings model connection before resolving stored settings', function (): void {
     $settings = resolve(EmailStudioSettings::class);
-    $settings->mail_tracker_inject_pixel = false;
+    $settings->mail_tracker_inject_pixel = true;
     $settings->save();
 
     Config::set('database.connections.email_studio_settings_guard', [
@@ -111,12 +111,13 @@ it('checks the configured settings model connection before resolving stored sett
 
     ApplyMailTrackerSettingsAction::run();
 
-    expect(config('mail-tracker.inject-pixel'))->toBeTrue();
+    // The stored choice is not read through the other connection, so the privacy-first default applies.
+    expect(config('mail-tracker.inject-pixel'))->toBeFalse();
 });
 
 it('checks the configured settings repository connection before resolving stored settings', function (): void {
     $settings = resolve(EmailStudioSettings::class);
-    $settings->mail_tracker_inject_pixel = false;
+    $settings->mail_tracker_inject_pixel = true;
     $settings->save();
 
     Config::set('database.connections.email_studio_settings_guard', [
@@ -129,7 +130,8 @@ it('checks the configured settings repository connection before resolving stored
 
     ApplyMailTrackerSettingsAction::run();
 
-    expect(config('mail-tracker.inject-pixel'))->toBeTrue();
+    // The stored choice is not read through the other connection, so the privacy-first default applies.
+    expect(config('mail-tracker.inject-pixel'))->toBeFalse();
 });
 
 it('purges expired tracked emails and click rows while preserving fresh records', function (): void {

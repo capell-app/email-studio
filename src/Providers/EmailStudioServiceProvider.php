@@ -8,6 +8,7 @@ use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Packages\RouteGroupIsolation;
 use Capell\Core\Support\Settings\SettingsGroupMetadata;
+use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Actions\ApplyMailTrackerSettingsAction;
 use Capell\EmailStudio\Actions\BuildEmailStudioPrivacyExportAction;
 use Capell\EmailStudio\Actions\CreateDefaultEmailTemplateThemeAction;
@@ -15,6 +16,7 @@ use Capell\EmailStudio\Actions\EraseEmailStudioPrivacyDataAction;
 use Capell\EmailStudio\Actions\RegisterAuthEmailTemplatesAction;
 use Capell\EmailStudio\Console\Commands\PruneEmailBodiesCommand;
 use Capell\EmailStudio\Console\Commands\PurgeTrackedEmailsCommand;
+use Capell\EmailStudio\Console\Commands\ReconcileUncertainEmailDeliveriesCommand;
 use Capell\EmailStudio\Console\Commands\SeedEmailStudioScreenshotFixtureCommand;
 use Capell\EmailStudio\Enums\EmailProviderType;
 use Capell\EmailStudio\Filament\Settings\EmailStudioSettingsSchema;
@@ -36,13 +38,17 @@ use Capell\EmailStudio\Settings\EmailStudioSettingsMigrationProvider;
 use Capell\EmailStudio\Support\EmailProviderRegistry;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
 use Capell\EmailStudio\Support\Providers\FakeEmailProviderAdapter;
+use Capell\EmailStudio\Support\Providers\MailgunEmailProviderAdapter;
 use Capell\EmailStudio\Support\Providers\PostmarkEmailProviderAdapter;
+use Capell\EmailStudio\Support\Providers\ResendEmailProviderAdapter;
+use Capell\EmailStudio\Support\Providers\SesEmailProviderAdapter;
 use Capell\EmailStudio\Support\Providers\SmtpEmailProviderAdapter;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
@@ -51,6 +57,9 @@ use Spatie\LaravelPackageTools\Package;
 
 final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
 {
+    /** How many times the per-message open limit one address may reach across all messages. */
+    private const int OPEN_ADDRESS_CEILING_MULTIPLIER = 20;
+
     public static string $name = 'capell-email-studio';
 
     public static string $packageName = 'capell-app/email-studio';
@@ -90,10 +99,13 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
                 '2026_06_13_000001_add_email_template_authoring_tables',
                 '2026_07_12_000001_encrypt_email_studio_sensitive_data',
                 '2026_08_28_000002_change_encrypted_email_studio_columns_to_text',
+                '2026_11_03_000001_encrypt_tracked_email_copies',
+                '2026_11_03_000002_allow_erased_email_suppressions',
             ])
             ->hasCommands([
                 PruneEmailBodiesCommand::class,
                 PurgeTrackedEmailsCommand::class,
+                ReconcileUncertainEmailDeliveriesCommand::class,
                 SeedEmailStudioScreenshotFixtureCommand::class,
             ]);
     }
@@ -120,7 +132,10 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
         $this->app->singleton(EmailProviderRegistry::class, static fn (): EmailProviderRegistry => (new EmailProviderRegistry)
             ->register(EmailProviderType::Fake, new FakeEmailProviderAdapter)
             ->register(EmailProviderType::Smtp, new SmtpEmailProviderAdapter)
-            ->register(EmailProviderType::Postmark, new PostmarkEmailProviderAdapter));
+            ->register(EmailProviderType::Postmark, new PostmarkEmailProviderAdapter)
+            ->register(EmailProviderType::Mailgun, new MailgunEmailProviderAdapter)
+            ->register(EmailProviderType::Ses, new SesEmailProviderAdapter)
+            ->register(EmailProviderType::Resend, new ResendEmailProviderAdapter));
 
     }
 
@@ -164,6 +179,11 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
 
             $schedule->command('capell-email-studio:purge-tracked-emails')
                 ->daily()
+                ->withoutOverlapping()
+                ->onOneServer();
+
+            $schedule->command('capell-email-studio:reconcile-uncertain')
+                ->everyFifteenMinutes()
                 ->withoutOverlapping()
                 ->onOneServer();
         });
@@ -235,7 +255,7 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
 
         CapellCore::registerProtectedTable(static fn (): string => 'sent_emails');
         CapellCore::registerProtectedTable(static fn (): string => 'sent_emails_url_clicked');
-        CapellCore::registerProtectedTable(static fn (): string => 'email_template_themes');
+        CapellCore::registerProtectedTable(static fn (): string => TableName::resolve('email_template_themes'));
 
         return $this;
     }
@@ -301,8 +321,40 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
 
     private function registerRateLimiters(): self
     {
-        RateLimiter::for('capell-email-studio-provider-events', static fn (Request $request): Limit => Limit::perMinute(120)
-            ->by(hash('sha256', $request->route('token') . '|' . $request->ip())));
+        RateLimiter::for('capell-email-studio-tracking', static function (Request $request): Limit|array {
+            $configured = config('capell-email-studio.tracking_rate_limit', 300);
+            $perMinute = is_numeric($configured) ? max(1, (int) $configured) : 300;
+            $route = $request->route();
+            $name = $route instanceof Route ? $route->getName() : null;
+
+            // The click redirect is the recipient's way to the page they asked for, and many people
+            // share one address behind a corporate gateway, so ordinary use never reaches these
+            // ceilings. A signed link has no expiry, so one replayed endlessly is still stopped.
+            if ($name === 'mailTracker_n') {
+                return [
+                    Limit::perMinute($perMinute * self::OPEN_ADDRESS_CEILING_MULTIPLIER)->by('click|' . hash('sha256', (string) $request->query('h')) . '|' . $request->ip()),
+                    Limit::perMinute($perMinute * self::OPEN_ADDRESS_CEILING_MULTIPLIER * 5)->by('click-address|' . $request->ip()),
+                ];
+            }
+
+            // Image proxies fetch every open from a shared address. One message from one address is
+            // limited tightly; the address as a whole gets a ceiling far above that.
+            if ($name === 'mailTracker_t') {
+                return [
+                    Limit::perMinute($perMinute)->by('open|' . hash('sha256', (string) $request->route('hash')) . '|' . $request->ip()),
+                    Limit::perMinute($perMinute * self::OPEN_ADDRESS_CEILING_MULTIPLIER)->by('open-address|' . $request->ip()),
+                ];
+            }
+
+            return Limit::perMinute($perMinute)->by((string) $request->ip());
+        });
+
+        RateLimiter::for('capell-email-studio-provider-events', static function (Request $request): Limit {
+            $perMinute = config('capell-email-studio.webhook_rate_limit', 120);
+
+            return Limit::perMinute(is_numeric($perMinute) ? max(1, (int) $perMinute) : 120)
+                ->by(hash('sha256', $request->route('token') . '|' . $request->ip()));
+        });
 
         return $this;
     }

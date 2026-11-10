@@ -7,7 +7,7 @@ This guide is for editors who brand the emails customers receive and owners deci
 ### How to edit and brand a template
 
 1. Go to **Email Studio > Email Templates** and find the email you want (for example the welcome email).
-2. Use **Customize** to start your own editable version from the package default.
+2. Use **Customise** to start your own editable version from the package default.
 3. Go to **Email Studio > Template Variants** and open the new draft for that template.
 4. Edit its subject, preview text, recipients, content, and selected email theme. Save the draft.
 5. Use **Preview draft** and **Send draft test** from the saved draft. These actions inspect that selected saved version, using its locale, sample variables, theme and delivery profile. Save any further edits before testing again.

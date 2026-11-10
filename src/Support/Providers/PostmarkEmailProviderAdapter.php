@@ -10,17 +10,37 @@ use Override;
 
 class PostmarkEmailProviderAdapter extends SmtpEmailProviderAdapter
 {
+    /** Bounce types after which Postmark will not deliver to the address again. */
+    private const array PERMANENT_BOUNCE_TYPES = ['HardBounce', 'BadEmailAddress', 'ManuallyDeactivated'];
+
+    /** Bounce records that report something other than a failed delivery. */
+    private const array NON_FAILURE_BOUNCE_TYPES = ['AutoResponder', 'Subscribe', 'OpenRelayTest', 'ChallengeVerification', 'VirusNotification'];
+
     public function normalizeWebhookPayload(array $payload, array $headers = []): ProviderWebhookEventData
     {
-        $payloadRecordType = $payload['RecordType'] ?? 'sent';
-        $recordType = mb_strtolower(is_string($payloadRecordType) ? $payloadRecordType : 'sent');
+        $payloadRecordType = $payload['RecordType'] ?? null;
+        $recordType = mb_strtolower(is_string($payloadRecordType) ? $payloadRecordType : '');
+        $bounceType = is_string($payload['Type'] ?? null) ? $payload['Type'] : null;
+        $permanentBounce = null;
+
+        if ($recordType === 'bounce') {
+            // Postmark marks an address Inactive when it will never accept mail again.
+            $permanentBounce = ($payload['Inactive'] ?? null) === true
+                || in_array($bounceType, self::PERMANENT_BOUNCE_TYPES, true);
+        }
+
         $eventType = match ($recordType) {
             'delivery' => 'delivered',
-            'bounce' => 'bounced',
+            'bounce' => match (true) {
+                $bounceType === 'Unsubscribe' => 'unsubscribed',
+                in_array($bounceType, self::NON_FAILURE_BOUNCE_TYPES, true) => 'ignored',
+                default => 'bounced',
+            },
             'spamcomplaint' => 'complained',
+            'subscriptionchange' => ($payload['SuppressSending'] ?? null) === true ? 'unsubscribed' : 'ignored',
             'open' => 'opened',
             'click' => 'clicked',
-            default => $recordType,
+            default => 'ignored',
         };
 
         return new ProviderWebhookEventData(
@@ -30,6 +50,7 @@ class PostmarkEmailProviderAdapter extends SmtpEmailProviderAdapter
             recipientEmail: is_string($payload['Recipient'] ?? null) ? $payload['Recipient'] : (is_string($payload['Email'] ?? null) ? $payload['Email'] : null),
             idempotencyKey: hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR)),
             payload: $payload,
+            permanentBounce: $permanentBounce,
         );
     }
 

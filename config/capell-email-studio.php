@@ -20,15 +20,21 @@ return [
     ],
     'default_provider' => 'smtp',
     'queue' => Env::get('CAPELL_EMAIL_STUDIO_QUEUE', 'default'),
+    // A message whose provider outcome stays unknown this long is marked failed for an admin to check.
+    'uncertain_resolution_minutes' => Env::get('CAPELL_EMAIL_STUDIO_UNCERTAIN_RESOLUTION_MINUTES', 60),
     'sending_lock_ttl_seconds' => Env::get('CAPELL_EMAIL_STUDIO_SENDING_LOCK_TTL_SECONDS', 900),
     'track_opens' => true,
     'track_clicks' => true,
     'body_retention_days' => 90,
     'webhook_tolerance_seconds' => 300,
+    // Amazon SNS redelivers a notification with its original publish time for hours, so SNS gets a longer window.
+    'sns_tolerance_seconds' => 86400,
     'public_route_prefix' => Env::get('CAPELL_EMAIL_STUDIO_PUBLIC_PREFIX', 'mail'),
     'tracking_token_ttl_days' => 180,
-    'webhook_rate_limit' => 'email-studio-webhooks',
-    'tracking_rate_limit' => 'email-studio-tracking',
+    // Provider webhook requests allowed per minute for each endpoint token and address.
+    'webhook_rate_limit' => Env::get('CAPELL_EMAIL_STUDIO_WEBHOOK_RATE_LIMIT', 120),
+    // Open-pixel and click-redirect requests allowed per minute for each address.
+    'tracking_rate_limit' => Env::get('CAPELL_EMAIL_STUDIO_TRACKING_RATE_LIMIT', 300),
     'template_config_variables' => [
         'app.name',
         'app.url',
@@ -43,10 +49,12 @@ return [
         'send_lockout' => false,
         'send_password_reset_success' => false,
     ],
+    // Tracking and stored copies of mail are opt-in. Email Studio messages follow their
+    // profile's track_opens and track_clicks instead; auth mail is never tracked or stored.
     'mail_tracker' => [
-        'inject_pixel' => true,
-        'track_links' => true,
-        'log_content' => true,
+        'inject_pixel' => false,
+        'track_links' => false,
+        'log_content' => false,
         'log_content_strategy' => 'database',
         'filesystem' => 'local',
         'filesystem_folder' => 'mail-tracker',

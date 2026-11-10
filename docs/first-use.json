@@ -2,7 +2,7 @@
     "audience": "Email editors",
     "prerequisites": "Permission to customise templates, a registered template and a configured delivery profile for test mail.",
     "destination": "/admin/email-studio/templates",
-    "task": "Use Customize on a template, edit and save its draft in Template Variants, then use Preview draft and Send draft test.",
+    "task": "Use Customise on a template, edit and save its draft in Template Variants, then use Preview draft and Send draft test.",
     "expectedResult": "The preview and received test use the selected saved draft; ordinary sends retain the active version or static default.",
     "nextStep": "Use Activate explicitly after checking the saved draft."
 }

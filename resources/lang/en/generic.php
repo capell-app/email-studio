@@ -13,6 +13,8 @@ return [
         'clicked' => 'Clicked',
         'replied' => 'Replied',
         'failed' => 'Failed',
+        'deferred' => 'Delivery delayed',
+        'unsubscribed' => 'Unsubscribed',
     ],
     'providers' => [
         'fake' => 'Fake',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Models;
 
+use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Database\Factories\EmailRecipientFactory;
 use Capell\EmailStudio\Enums\EmailRecipientStatus;
 use Carbon\CarbonImmutable;
@@ -64,7 +65,7 @@ class EmailRecipient extends Model
     {
         $tableName = config('capell-email-studio.tables.recipients');
 
-        return is_string($tableName) ? $tableName : 'email_recipients';
+        return TableName::resolve(is_string($tableName) ? $tableName : 'email_recipients');
     }
 
     /**

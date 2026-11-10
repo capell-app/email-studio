@@ -9,7 +9,7 @@
         ]
     },
     "surfaceOutcome": {
-        "text": "Administrators customize, preview, activate, and test templates, then inspect sent messages and provider outcomes when delivery needs investigation.",
+        "text": "Administrators customise, preview, activate, and test templates, then inspect sent messages and provider outcomes when delivery needs investigation.",
         "evidence": [
             "docs/overview.admin.md",
             "docs/screenshots.json",

@@ -18,7 +18,6 @@ use Capell\EmailStudio\Enums\EmailMessageStatus;
 use Capell\EmailStudio\Enums\EmailProviderType;
 use Capell\EmailStudio\Enums\EmailRecipientStatus;
 use Capell\EmailStudio\Enums\SuppressionReason;
-use Capell\EmailStudio\Exceptions\RetryableEmailDeliveryException;
 use Capell\EmailStudio\Jobs\SendEmailJob;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
@@ -190,8 +189,8 @@ it('delivers queued recipients and rechecks suppressions before provider handoff
         queue: true,
     ));
 
-    expect(fn (): EmailMessage => DeliverEmailMessageAction::run($exceptionFailureMessage))
-        ->toThrow(RetryableEmailDeliveryException::class, 'Transport exploded.');
+    // The provider may already have sent it, so the job is not retried; reconciliation settles it.
+    DeliverEmailMessageAction::run($exceptionFailureMessage);
 
     $retryableMessage = $exceptionFailureMessage->fresh(['recipients']);
     $exceptionRecipient = EmailRecipient::query()->where('email_hash', hash('sha256', 'exception@example.com'))->sole();

@@ -9,9 +9,9 @@ return new class extends SettingsMigration
     public function up(): void
     {
         $defaults = [
-            'email_studio.mail_tracker_inject_pixel' => true,
-            'email_studio.mail_tracker_track_links' => true,
-            'email_studio.mail_tracker_log_content' => true,
+            'email_studio.mail_tracker_inject_pixel' => false,
+            'email_studio.mail_tracker_track_links' => false,
+            'email_studio.mail_tracker_log_content' => false,
             'email_studio.mail_tracker_log_content_strategy' => 'database',
             'email_studio.mail_tracker_filesystem' => 'local',
             'email_studio.mail_tracker_filesystem_folder' => 'mail-tracker',

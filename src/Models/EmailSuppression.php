@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Models;
 
+use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Database\Factories\EmailSuppressionFactory;
 use Capell\EmailStudio\Enums\SuppressionReason;
 use Carbon\CarbonImmutable;
@@ -14,7 +15,8 @@ use Override;
 /**
  * @property int|null $site_id
  * @property string $site_scope_key
- * @property string $normalized_email
+ * @property string|null $email
+ * @property string|null $normalized_email
  * @property string $email_hash
  * @property SuppressionReason $reason
  * @property CarbonImmutable|null $suppressed_at
@@ -46,7 +48,7 @@ class EmailSuppression extends Model
     {
         $tableName = config('capell-email-studio.tables.suppressions');
 
-        return is_string($tableName) ? $tableName : 'email_suppressions';
+        return TableName::resolve(is_string($tableName) ? $tableName : 'email_suppressions');
     }
 
     /**

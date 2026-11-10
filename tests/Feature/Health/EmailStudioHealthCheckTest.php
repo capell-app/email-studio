@@ -21,11 +21,11 @@ it('runs the declared email studio diagnostics and passes when the slice is inst
     expect($checks)->toHaveCount(5)
         ->and($checks->every(fn (DoctorCheckResultData $check): bool => $check->passed))->toBeTrue()
         ->and($checks->pluck('label')->all())->toBe([
-            'Email templates render through database variants and static registered definitions',
-            'Template authoring resources, themes, and test-send actions are available',
-            'Queued email delivery records provider results per recipient',
-            'Suppressions are enforced before provider handoff',
-            'Provider webhook and inbound reply normalization foundations are present',
+            __('capell-email-studio::package.health.template_rendering.label'),
+            __('capell-email-studio::package.health.template_authoring.label'),
+            __('capell-email-studio::package.health.provider_delivery.label'),
+            __('capell-email-studio::package.health.suppressions.label'),
+            __('capell-email-studio::package.health.provider_events.label'),
         ])
         ->and($checks->every(fn (DoctorCheckResultData $check): bool => $check->remediation === null))->toBeTrue()
         ->and(EmailStudioHealthCheck::passed())->toBeTrue();
@@ -88,11 +88,11 @@ it('fails the provider events diagnostic when registered adapters cannot normali
     $checks = EmailStudioHealthCheck::runDiagnostics();
 
     $providerEventsCheck = $checks->firstOrFail(
-        fn (DoctorCheckResultData $check): bool => $check->label === 'Provider webhook and inbound reply normalization foundations are present',
+        fn (DoctorCheckResultData $check): bool => $check->label === __('capell-email-studio::package.health.provider_events.label'),
     );
 
     expect($providerEventsCheck->passed)->toBeFalse()
-        ->and($providerEventsCheck->message)->toContain('fake provider webhook and reply normalizers')
+        ->and($providerEventsCheck->message)->toContain(__('capell-email-studio::package.health.components.provider_normalizer', ['provider' => 'fake']))
         ->and($providerEventsCheck->remediation)->not->toBeNull()
         ->and(EmailStudioHealthCheck::passed())->toBeFalse();
 });

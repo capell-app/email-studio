@@ -5,13 +5,16 @@ declare(strict_types=1);
 return [
     'commands' => [
         'positive_integer' => 'The :option option must be a positive integer.',
+        'reconcile_uncertain' => [
+            'summary' => 'Settled :reconciled message(s) from provider events and marked :failed message(s) with no provider evidence as failed.',
+        ],
         'prune_bodies' => [
             'dry_run' => 'Dry run only. No rendered email bodies were changed.',
-            'summary' => 'Email Studio body retention matched :matched message(s) older than :days day(s), and cleared :pruned rendered body snapshot(s).',
+            'summary' => 'Email Studio body retention matched :matched messages older than :days days and cleared :pruned rendered body snapshots.',
         ],
         'purge_tracked_emails' => [
             'dry_run' => 'Dry run only. No tracked email rows were deleted.',
-            'summary' => 'MailTracker retention matched :matched email(s) older than :days day(s), deleted :clicks click row(s), and deleted :emails email row(s).',
+            'summary' => 'MailTracker retention matched :matched emails older than :days days, deleted :clicks click rows and deleted :emails email rows.',
         ],
     ],
     'description' => 'Template-driven transactional email with static package defaults, editable overrides, auth email replacement, theme editing, delivery auditing, provider adapters, and suppressions.',
@@ -31,7 +34,7 @@ return [
             'email_template_themes_table' => 'email_template_themes table',
             'email_templates_table' => 'email_templates table',
             'provider_adapter' => 'at least one registered provider adapter',
-            'provider_normalizer' => ':provider provider webhook and reply normalizers',
+            'provider_normalizer' => ':provider provider webhook and reply normalisers',
             'render_definition_action' => 'RenderEmailTemplateDefinitionAction',
             'render_action' => 'RenderEmailTemplateAction',
             'send_test_action' => 'SendEmailTemplateTestAction',
@@ -43,18 +46,18 @@ return [
         'missing' => 'Missing: :components.',
         'provider_delivery' => [
             'label' => 'Queued email delivery records provider results per recipient',
-            'passed' => 'Delivery action, send job, message and recipient tables, and :count provider adapter(s) are available.',
+            'passed' => 'Delivery action, send job, message and recipient tables are available. Provider adapters available: :count.',
             'remediation' => 'Run Email Studio migrations and confirm provider adapters are registered in EmailProviderRegistry.',
         ],
         'provider_events' => [
-            'label' => 'Provider webhook and inbound reply normalization foundations are present',
-            'passed' => 'Registered adapters normalize webhook events and inbound replies, and the events and replies tables are available.',
-            'remediation' => 'Run Email Studio migrations and confirm registered provider adapters can normalize webhook events and inbound replies.',
+            'label' => 'Provider webhook and inbound reply normalisation foundations are present',
+            'passed' => 'Registered adapters normalise webhook events and inbound replies, and the events and replies tables are available.',
+            'remediation' => 'Run Email Studio migrations and confirm registered provider adapters can normalise webhook events and inbound replies.',
         ],
         'suppressions' => [
             'label' => 'Suppressions are enforced before provider handoff',
-            'passed' => 'Suppression check and capture actions, address normalizer, and suppressions table are available.',
-            'remediation' => 'Run Email Studio migrations and confirm the suppression actions and normalizer are present.',
+            'passed' => 'Suppression check and capture actions, address normaliser, and suppressions table are available.',
+            'remediation' => 'Run Email Studio migrations and confirm the suppression actions and normaliser are present.',
         ],
         'template_rendering' => [
             'label' => 'Email templates render through database variants and static registered definitions',
@@ -66,5 +69,8 @@ return [
             'passed' => 'Template override, activation, test-send, screenshot capture actions, and theme table are available.',
             'remediation' => 'Run Email Studio authoring migrations and confirm authoring actions are present.',
         ],
+    ],
+    'delivery' => [
+        'uncertain_expired' => 'The provider never confirmed whether this message was sent. Check the provider\'s activity log before sending it again, so the recipient does not get it twice.',
     ],
 ];

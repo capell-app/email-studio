@@ -65,7 +65,7 @@ it('describes provider event and reply health as normalization foundations only'
 
     expect($providerEventsCheck)->toBeArray()
         ->and($providerEventsLabel)
-        ->toBe('Provider webhook and inbound reply normalization foundations are present')
+        ->toBe('Provider webhook and inbound reply normalisation foundations are present')
         ->and(is_string($providerEventsLabel) ? $providerEventsLabel : '')
         ->not->toContain('local records')
         ->and($templateAuthoringCheck)->toBeArray()

@@ -1,0 +1,171 @@
+{
+    "01_create_email_profiles_table": {
+        "names": [],
+        "sha256": [
+            "bcc875b1313fd6639ff60e27155ec339bf50dd8d3fb1f79e04113cae7c413c31"
+        ]
+    },
+    "02_create_email_templates_table": {
+        "names": [],
+        "sha256": [
+            "fa6d2b099620c7bcbd673bcf4567090267945df7a66f101acf5d16e11f6f05bc"
+        ]
+    },
+    "03_create_email_template_variants_table": {
+        "names": [],
+        "sha256": [
+            "62eb485591b147f1155a70d33fcb0dff321a6ffab1462abc91f4215157f63cf6"
+        ]
+    },
+    "04_create_email_messages_table": {
+        "names": [],
+        "sha256": [
+            "94f312674d5819e466e5e0907850fe972e94989bb1e4437351e27c14a3634c8b"
+        ]
+    },
+    "05_create_email_recipients_table": {
+        "names": [],
+        "sha256": [
+            "24385d87cab5842dd896ed38ae496bbe816588276fa8ef86d9d67140a136c686"
+        ]
+    },
+    "06_create_email_events_table": {
+        "names": [],
+        "sha256": [
+            "fd9c5f9a0d8b5fe3ec248bc22e5e2ef96bef719d1fb8ea31abeba559eb27b70b"
+        ]
+    },
+    "07_create_email_replies_table": {
+        "names": [],
+        "sha256": [
+            "e15af928b8ed4b7c70d08b6d6456aa48651135f80645b0a90e8e5395b8534041"
+        ]
+    },
+    "08_create_email_suppressions_table": {
+        "names": [],
+        "sha256": [
+            "26a903fffa7920432fbe9a15881b661d4a8fd88d43f2ad863d75961b6bc2d393"
+        ]
+    },
+    "09_create_email_template_registrations_table": {
+        "names": [],
+        "sha256": [
+            "46d49be058fdb19f68773bee8301c508d0fb05c278e34873ac09183d0b10b31f"
+        ]
+    },
+    "10_create_email_tracking_tokens_table": {
+        "names": [],
+        "sha256": [
+            "46971b2c97dbd184439fb67551bade5c9522f5005d960221489a59583a5d3514"
+        ]
+    },
+    "create_email_events_table": {
+        "names": [
+            "2026_05_10_190847_06_create_email_events_table"
+        ],
+        "sha256": [
+            "6de7a7e65b9808e3c7f76e44d4269b0661da57ac79a27aae7eb5e8129c4cfad0",
+            "a71a2d479b65502c9ade6ad1370d990430077a5b5ca617c0796d5e86bf898932",
+            "ad1dee0b5b607145d68b49b832f187bb548d1334f552aecff596928e0516ebbe",
+            "fd9c5f9a0d8b5fe3ec248bc22e5e2ef96bef719d1fb8ea31abeba559eb27b70b"
+        ]
+    },
+    "create_email_messages_table": {
+        "names": [
+            "2026_05_10_190847_04_create_email_messages_table"
+        ],
+        "sha256": [
+            "26ef4f3f418243688afcc6bd628d07903cf7e2b1e41668ccf6cc8180fe28cc71",
+            "94f312674d5819e466e5e0907850fe972e94989bb1e4437351e27c14a3634c8b",
+            "b34d4904be274f8d01a3231d88b4546e0b51267359f4849c15f289905a6d4ec4",
+            "f55ce729abebee8097887ebf2a57f817230c4e43da7c7ffd59d0f9d4dd03d151"
+        ]
+    },
+    "create_email_profiles_table": {
+        "names": [
+            "2026_05_10_190847_01_create_email_profiles_table"
+        ],
+        "sha256": [
+            "200f7984b2b3fedf6b16356dd6cfef71817e9b429048493fe114030288917192",
+            "b23d23e2f63c81e2c6a3007e4ae68e4ae47bd0e7c8d92815825c7de671cf4b8b",
+            "bcc875b1313fd6639ff60e27155ec339bf50dd8d3fb1f79e04113cae7c413c31",
+            "de3f60fea5f91f3823e3feb05d0d58aeff170a68f14de3b1db1659180ca17226"
+        ]
+    },
+    "create_email_recipients_table": {
+        "names": [
+            "2026_05_10_190847_05_create_email_recipients_table"
+        ],
+        "sha256": [
+            "060adaf2d1b7364a3680e34ebc9686e0ee5f64deac52cc3e1919fd0c1d765feb",
+            "24385d87cab5842dd896ed38ae496bbe816588276fa8ef86d9d67140a136c686",
+            "6f67a2fdb587118eeb2b560a899662cdebba4760eb291d37113cd4e09bdbf13b",
+            "d2ffd4e3e99bab7cc87572fc019f478d1db56ccc35a2a001980ca84d8caa77d5"
+        ]
+    },
+    "create_email_replies_table": {
+        "names": [
+            "2026_05_10_190847_07_create_email_replies_table"
+        ],
+        "sha256": [
+            "3e559ba5592ffb9de736b886ce720deebd26a7d8cafc57553b253b60b876ed63",
+            "8fb58efa846d710511e2ca609b0bdb35d99923b1c0b3126beaf16a9d4715b2ed",
+            "a3c4f24806669a9aaa2b9113fad1ad606b5db382caa3f726b0b4cdb989a52571",
+            "e15af928b8ed4b7c70d08b6d6456aa48651135f80645b0a90e8e5395b8534041"
+        ]
+    },
+    "create_email_suppressions_table": {
+        "names": [
+            "2026_05_10_190847_08_create_email_suppressions_table"
+        ],
+        "sha256": [
+            "15b1d58f12b921215966ff8c6961d528b10bbb44132383ebc878ef9ba7c278b9",
+            "26a903fffa7920432fbe9a15881b661d4a8fd88d43f2ad863d75961b6bc2d393",
+            "417c2de3abee672a4c3eed0942516e4bdeaf0eb69098cdee1ff81146d408fa20",
+            "7d7167761923855d9f1ccdb2cb8ba812df335799142af919dd9c42bafe2e0173",
+            "b2747ef6c7ff69b58f438f9badda350570451b211b4d24934caa2902fce439c5",
+            "cc34917ca04f6264d63f5070b56f79a49437aac6814e1e97c130fb5143554dda"
+        ]
+    },
+    "create_email_template_registrations_table": {
+        "names": [
+            "2026_05_10_190847_09_create_email_template_registrations_table"
+        ],
+        "sha256": [
+            "1ab45903126e8987ec8296fa9884292a9cffcdfa7fb7675aef639775a97a8a04",
+            "46d49be058fdb19f68773bee8301c508d0fb05c278e34873ac09183d0b10b31f",
+            "573caa55a2c72a463f66b1edcae38f1b7ebaf0aa3ceb258ea3a1a2443b6449f0",
+            "ce6204da6f9d68dd4de57e5bcd410ed6b1c36887e16f6f03b55524cb3d7782b5"
+        ]
+    },
+    "create_email_template_variants_table": {
+        "names": [
+            "2026_05_10_190847_03_create_email_template_variants_table"
+        ],
+        "sha256": [
+            "057a6130c3e11e7b5639f78b365bc4349d8c066e98615baa0307890632a59dc8",
+            "616476b52723e29c05f7df69b580dfc8b2d7851f54ec019334f891b725f59211",
+            "62eb485591b147f1155a70d33fcb0dff321a6ffab1462abc91f4215157f63cf6"
+        ]
+    },
+    "create_email_templates_table": {
+        "names": [
+            "2026_05_10_190847_02_create_email_templates_table"
+        ],
+        "sha256": [
+            "1d45cad7d663cea4d9693320e31b60caa84bc8fb4078c2043501a6b15fc52644",
+            "b9751245e752adebd51a42cece10cc42bdc3ac1255871ed8ab6cb05aa821b869",
+            "fa6d2b099620c7bcbd673bcf4567090267945df7a66f101acf5d16e11f6f05bc"
+        ]
+    },
+    "create_email_tracking_tokens_table": {
+        "names": [
+            "2026_05_10_190847_10_create_email_tracking_tokens_table"
+        ],
+        "sha256": [
+            "108d15f1585b8b9bfefeeb3e982c9ce822212b2b875de0fa1679645fdda6722f",
+            "46971b2c97dbd184439fb67551bade5c9522f5005d960221489a59583a5d3514",
+            "4c1e755d3a35bbf11caa6e6503f64df1f1049d8a604eaa3fdda2292cc3ee705d"
+        ]
+    }
+}

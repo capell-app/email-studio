@@ -36,7 +36,7 @@ final class ApplyMailTrackerSettingsAction
         Config::set('mail-tracker.expire-days', max(0, $settings['purge_retention_days']));
         Config::set('mail-tracker.route', [
             'prefix' => 'email',
-            'middleware' => ['api'],
+            'middleware' => ['api', 'throttle:capell-email-studio-tracking'],
         ]);
         Config::set('mail-tracker.redirect-missing-links-to', '/');
         Config::set('mail-tracker.admin-route.enabled', false);
@@ -136,9 +136,9 @@ final class ApplyMailTrackerSettingsAction
         }
 
         return [
-            'inject_pixel' => $this->boolValue($defaults['inject_pixel'] ?? null, true),
-            'track_links' => $this->boolValue($defaults['track_links'] ?? null, true),
-            'log_content' => $this->boolValue($defaults['log_content'] ?? null, true),
+            'inject_pixel' => $this->boolValue($defaults['inject_pixel'] ?? null, false),
+            'track_links' => $this->boolValue($defaults['track_links'] ?? null, false),
+            'log_content' => $this->boolValue($defaults['log_content'] ?? null, false),
             'log_content_strategy' => $this->stringValue($defaults['log_content_strategy'] ?? null, 'database'),
             'filesystem' => $this->stringValue($defaults['filesystem'] ?? null, 'local'),
             'filesystem_folder' => $this->stringValue($defaults['filesystem_folder'] ?? null, 'mail-tracker'),

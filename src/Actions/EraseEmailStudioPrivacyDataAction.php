@@ -31,7 +31,10 @@ final class EraseEmailStudioPrivacyDataAction
             $affectedRecords = self::affectedCount(EmailEvent::query()->whereKey($recordIds->eventIds)->delete());
             $affectedRecords += self::affectedCount(EmailReply::query()->whereKey($recordIds->replyIds)->delete());
             $affectedRecords += self::affectedCount(EmailRecipient::query()->whereKey($recordIds->recipientIds)->delete());
-            $affectedRecords += self::affectedCount(EmailSuppression::query()->whereKey($recordIds->suppressionIds)->delete());
+            // A suppression keeps its address hash and reason, so erasing someone never lets mail
+            // to an address that bounced, complained or unsubscribed start again.
+            $affectedRecords += self::affectedCount(EmailSuppression::query()->whereKey($recordIds->suppressionIds)
+                ->update(['email' => null, 'normalized_email' => null, 'notes' => null]));
             $affectedRecords += self::affectedCount(SentEmail::query()->whereKey($recordIds->sentEmailIds)->delete());
             $affectedRecords += self::affectedCount(EmailMessage::query()->whereKey($recordIds->directMessageIds)->delete());
 

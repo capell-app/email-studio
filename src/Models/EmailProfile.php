@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Models;
 
+use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Database\Factories\EmailProfileFactory;
 use Capell\EmailStudio\Enums\EmailProviderType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,6 +22,8 @@ use Override;
  * @property string|null $reply_to_email
  * @property string|null $reply_to_name
  * @property array<string, mixed>|null $provider_settings
+ * @property bool $track_opens
+ * @property bool $track_clicks
  */
 class EmailProfile extends Model
 {
@@ -51,7 +54,7 @@ class EmailProfile extends Model
     {
         $tableName = config('capell-email-studio.tables.profiles');
 
-        return is_string($tableName) ? $tableName : 'email_profiles';
+        return TableName::resolve(is_string($tableName) ? $tableName : 'email_profiles');
     }
 
     /**

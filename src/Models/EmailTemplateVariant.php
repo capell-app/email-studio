@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Models;
 
+use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Database\Factories\EmailTemplateVariantFactory;
 use Capell\EmailStudio\Enums\EmailVariantStatus;
 use Carbon\CarbonImmutable;
@@ -66,7 +67,7 @@ class EmailTemplateVariant extends Model
     {
         $tableName = config('capell-email-studio.tables.template_variants');
 
-        return is_string($tableName) ? $tableName : 'email_template_variants';
+        return TableName::resolve(is_string($tableName) ? $tableName : 'email_template_variants');
     }
 
     /**

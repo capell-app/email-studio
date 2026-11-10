@@ -95,6 +95,8 @@ it('exports decrypted and erases subject email records through the privacy regis
         ->and(EmailRecipient::query()->whereKey($otherRecipient->getKey())->exists())->toBeTrue()
         ->and(EmailEvent::query()->count())->toBe(0)
         ->and(EmailReply::query()->count())->toBe(0)
-        ->and(EmailSuppression::query()->count())->toBe(0)
+        // The suppression stays so mail to the address cannot restart, but no longer names the person.
+        ->and(EmailSuppression::query()->sole()->email)->toBeNull()
+        ->and(EmailSuppression::query()->sole()->email_hash)->toBe(hash('sha256', 'subject@example.test'))
         ->and(SentEmail::query()->count())->toBe(0);
 });

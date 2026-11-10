@@ -16,6 +16,8 @@ enum EmailEventType: string implements HasLabel
     case Clicked = 'clicked';
     case Replied = 'replied';
     case Failed = 'failed';
+    case Deferred = 'deferred';
+    case Unsubscribed = 'unsubscribed';
 
     public function getLabel(): string
     {

@@ -93,10 +93,10 @@ final class ResolveEmailStudioPrivacyRecordIdsAction
                 ->values()
                 ->all();
 
-        $sentEmailIds = $email === null
+        $sentEmailIds = $emailHash === null
             ? []
             : SentEmail::query()
-                ->whereRaw('LOWER(recipient_email) = ?', [$email])
+                ->where('recipient_email_hash', $emailHash)
                 ->pluck('id')
                 ->map(self::normalizeId(...))
                 ->filter(static fn (?int $identifier): bool => $identifier !== null)

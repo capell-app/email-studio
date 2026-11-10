@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
@@ -23,6 +24,7 @@ return new class extends Migration
         ];
 
         foreach ($tables as $table => $columns) {
+            $table = TableName::resolve($table);
             if (! Schema::hasTable($table)) {
                 continue;
             }
@@ -37,8 +39,10 @@ return new class extends Migration
                         if (! is_string($value) || $value === '' || $this->isEncrypted($value)) {
                             continue;
                         }
+
                         $updates[$column] = Crypt::encryptString($value);
                     }
+
                     if ($updates !== []) {
                         DB::table($table)->where('id', $row->id)->update($updates);
                     }
@@ -65,7 +69,8 @@ return new class extends Migration
 
     private function prepareEncryptedColumns(string $table): void
     {
-        if ($table === 'email_profiles') {
+        if ($table === TableName::resolve('email_profiles')) {
+            // capell-security-scan: dynamic-table the table is a method argument naming one of this migration's own email tables
             Schema::table($table, function (Blueprint $blueprint): void {
                 $blueprint->text('provider_settings')->nullable()->change();
                 $blueprint->text('from_email')->change();
@@ -75,7 +80,8 @@ return new class extends Migration
             });
         }
 
-        if ($table === 'email_messages') {
+        if ($table === TableName::resolve('email_messages')) {
+            // capell-security-scan: dynamic-table the table is a method argument naming one of this migration's own email tables
             Schema::table($table, function (Blueprint $blueprint): void {
                 $blueprint->text('subject')->change();
                 $blueprint->text('preview_text')->nullable()->change();
@@ -84,34 +90,41 @@ return new class extends Migration
             });
         }
 
-        if ($table === 'email_recipients') {
+        if ($table === TableName::resolve('email_recipients')) {
+            // capell-security-scan: dynamic-table the table is a method argument naming one of this migration's own email tables
             Schema::table($table, function (Blueprint $blueprint): void {
-                if (Schema::hasIndex('email_recipients', 'email_recipients_email_index')) {
-                    $blueprint->dropIndex('email_recipients_email_index');
+                if (Schema::hasIndex(TableName::resolve('email_recipients'), TableName::namedIndex('email_recipients', 'email_recipients_email_index'))) {
+                    $blueprint->dropIndex(TableName::namedIndex('email_recipients', 'email_recipients_email_index'));
                 }
-                if (Schema::hasIndex('email_recipients', 'email_recipients_normalized_email_index')) {
-                    $blueprint->dropIndex('email_recipients_normalized_email_index');
+
+                if (Schema::hasIndex(TableName::resolve('email_recipients'), TableName::namedIndex('email_recipients', 'email_recipients_normalized_email_index'))) {
+                    $blueprint->dropIndex(TableName::namedIndex('email_recipients', 'email_recipients_normalized_email_index'));
                 }
+
                 $blueprint->text('email')->change();
                 $blueprint->text('normalized_email')->change();
                 $blueprint->text('name')->nullable()->change();
             });
         }
 
-        if ($table === 'email_events') {
+        if ($table === TableName::resolve('email_events')) {
+            // capell-security-scan: dynamic-table the table is a method argument naming one of this migration's own email tables
             Schema::table($table, function (Blueprint $blueprint): void {
                 $blueprint->longText('provider_payload')->nullable()->change();
             });
         }
 
-        if ($table === 'email_replies') {
+        if ($table === TableName::resolve('email_replies')) {
+            // capell-security-scan: dynamic-table the table is a method argument naming one of this migration's own email tables
             Schema::table($table, function (Blueprint $blueprint): void {
-                if (Schema::hasIndex('email_replies', 'email_replies_from_email_index')) {
-                    $blueprint->dropIndex('email_replies_from_email_index');
+                if (Schema::hasIndex(TableName::resolve('email_replies'), TableName::namedIndex('email_replies', 'email_replies_from_email_index'))) {
+                    $blueprint->dropIndex(TableName::namedIndex('email_replies', 'email_replies_from_email_index'));
                 }
-                if (Schema::hasIndex('email_replies', 'email_replies_normalized_from_email_index')) {
-                    $blueprint->dropIndex('email_replies_normalized_from_email_index');
+
+                if (Schema::hasIndex(TableName::resolve('email_replies'), TableName::namedIndex('email_replies', 'email_replies_normalized_from_email_index'))) {
+                    $blueprint->dropIndex(TableName::namedIndex('email_replies', 'email_replies_normalized_from_email_index'));
                 }
+
                 $blueprint->text('from_email')->change();
                 $blueprint->text('normalized_from_email')->change();
                 $blueprint->text('from_name')->nullable()->change();
@@ -120,14 +133,17 @@ return new class extends Migration
             });
         }
 
-        if ($table === 'email_suppressions') {
+        if ($table === TableName::resolve('email_suppressions')) {
+            // capell-security-scan: dynamic-table the table is a method argument naming one of this migration's own email tables
             Schema::table($table, function (Blueprint $blueprint): void {
-                if (Schema::hasIndex('email_suppressions', 'email_suppressions_email_index')) {
-                    $blueprint->dropIndex('email_suppressions_email_index');
+                if (Schema::hasIndex(TableName::resolve('email_suppressions'), TableName::namedIndex('email_suppressions', 'email_suppressions_email_index'))) {
+                    $blueprint->dropIndex(TableName::namedIndex('email_suppressions', 'email_suppressions_email_index'));
                 }
-                if (Schema::hasIndex('email_suppressions', 'email_suppressions_normalized_email_index')) {
-                    $blueprint->dropIndex('email_suppressions_normalized_email_index');
+
+                if (Schema::hasIndex(TableName::resolve('email_suppressions'), TableName::namedIndex('email_suppressions', 'email_suppressions_normalized_email_index'))) {
+                    $blueprint->dropIndex(TableName::namedIndex('email_suppressions', 'email_suppressions_normalized_email_index'));
                 }
+
                 $blueprint->text('email')->change();
                 $blueprint->text('normalized_email')->change();
             });

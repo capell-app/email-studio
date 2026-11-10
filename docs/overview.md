@@ -18,7 +18,7 @@ For a site-scoped send, profile resolution prefers that scope and then `global`.
 
 Go to **Email Studio** in the admin:
 
-- **Email templates** is the package-registered catalogue. Definitions cannot be created or edited there. Use **Customize** to create a Draft database override for that registration's site scope.
+- **Email templates** is the package-registered catalogue. Definitions cannot be created or edited there. Use **Customise** to create a Draft database override for that registration's site scope.
 - **Template variants** contains the editable subject, preview text, HTML/text body, optional CC/BCC recipients, delivery profile, locale, and theme.
 - **Template themes** contains reusable branding. A default theme is selected per site-scope key.
 - **Sent emails** is the read-only MailTracker log, not a queue retry screen or a complete view of Email Studio message records.
@@ -39,7 +39,7 @@ Bounce and complaint provider events create active suppressions automatically. G
 
 ## Provider webhooks and tracking
 
-Provider events post to `/mail/provider-events/{token}` by default and are rate-limited. An integration must provision a raw endpoint token while storing only its SHA-256 hash on the profile. Non-Postmark profiles require an HMAC-SHA256 signature in `X-Capell-Email-Studio-Signature`; Postmark profiles require configured Basic-auth username/password credentials. Provider settings are encrypted at rest.
+Provider events post to `/mail/provider-events/{token}` by default and are rate-limited. An integration must provision a raw endpoint token while storing only its SHA-256 hash on the profile. Postmark profiles require configured Basic-auth credentials; Mailgun, SES (through SNS) and Resend profiles verify each provider's own signature; SMTP and custom profiles require `X-Capell-Email-Studio-Timestamp` and an HMAC-SHA256 signature of `timestamp.body` in `X-Capell-Email-Studio-Signature`. Signed requests older than `webhook_tolerance_seconds` are rejected, so a captured request cannot be replayed. Only permanent bounces and complaints suppress an address; an unsubscribe is recorded as an event and never blocks transactional mail. Provider settings are encrypted at rest.
 
 Events are stored idempotently per profile and can update recipient state or create a suppression. Correlation uses the provider message ID first. If it is absent or unknown, the action falls back to the latest recipient under that profile with the same email hash. Configure providers to return the message ID and include it in events; without it, repeated sends to one address can be matched to the wrong record. Inbound-reply normalisation and storage types exist, but this package does not expose an inbound-reply ingestion route.
 
@@ -58,7 +58,7 @@ Two daily jobs have different effects:
 - MailTracker rows and their click rows are deleted after the setting's retention period (60 days by default). Setting that period below one disables this purge.
 - Email Studio's rendered HTML/text bodies are cleared after `capell-email-studio.body_retention_days` (90 days by default). This deployment config is separate from the settings screen and is clamped to at least one day. The message row, subject, context snapshot, headers, attachment references, recipients, provider events, and delivery metadata remain.
 
-No scheduled job deletes Email Studio message, recipient, event, reply, profile, suppression, template, variant, theme, or tracking-token rows, and the package does not contribute a Privacy Center exporter or eraser. Include these records, MailTracker data, provider data, queue payloads, stored attachments, logs, and backups in the installation's subject-access and erasure process.
+No scheduled job deletes Email Studio message, recipient, event, reply, profile, suppression, template, variant, theme, or tracking-token rows, and the package does not contribute a Privacy Centre exporter or eraser. Include these records, MailTracker data, provider data, queue payloads, stored attachments, logs, and backups in the installation's subject-access and erasure process.
 
 The settings surface enables Email Studio replacements for verification and password-reset mail by default. Welcome, verified, login, lockout, and password-reset-success lifecycle messages are opt-in. Enable them only after testing the active templates and delivery profile, because they add mail to authentication events rather than merely changing presentation.
 

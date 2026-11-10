@@ -2,269 +2,59 @@
 
 <!-- prettier-ignore-start -->
 
-## What This Plugin Adds
-
-Email Studio is an **Available**, **Schema-owning** Capell package in the **Capell Marketing & Growth** product group. It ships as `capell-app/email-studio` and extends these surfaces: admin, frontend, console.
+## What It Does
 
 Email Studio provides registered transactional templates, site and locale variants, branded themes, provider delivery, suppression handling, and immutable send records.
 
-Administrators customize, preview, activate, and test templates, then inspect sent messages and provider outcomes when delivery needs investigation.
+- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/email-studio).
+- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/email-studio).
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.75`, `capell-app/frontend ^1.0`, `jdavidbakr/mail-tracker ^8.1`.
+- **Install:** `composer require capell-app/email-studio`.
 
-Status details:
+Administrators customise, preview, activate, and test templates, then inspect sent messages and provider outcomes when delivery needs investigation.
 
-- Status: Available
-- Tier: premium
-- Bundle: marketing-growth
-- Composer package: `capell-app/email-studio`
-- Namespace: `Capell\EmailStudio`
-- Theme key: not applicable
-
-## Why It Matters
+## Who It Is For
 
 **For developers:** Template and provider registries give packages stable extension points, while Actions isolate rendering, suppression checks, delivery, and webhook event recording.
 
 **For teams:** Teams can keep transactional email on brand, test changes before activation, and trace failed or suppressed delivery from the admin record.
 
-## Screens And Workflow
+## Quick Start
 
-Screenshot contract: `docs/screenshots.json`.
+1. Install the package: `composer require capell-app/email-studio`.
+2. For Email editors: Permission to customise templates, a registered template and a configured delivery profile for test mail.
+3. Open `/admin/email-studio/templates`. Use Customise on a template, edit and save its draft in Template Variants, then use Preview draft and Send draft test.
+4. Check the result: The preview and received test use the selected saved draft; ordinary sends retain the active version or static default. Next: Use Activate explicitly after checking the saved draft.
+
+## Configure
+
+- **Configuration files:** `config/capell-email-studio.php`.
+- **Admin settings:** `Capell\EmailStudio\Settings\EmailStudioSettings`, `Capell\EmailStudio\Manifest\EmailStudioSettingsContribution`.
+- **Commands:** `php artisan capell-email-studio:prune-bodies`, `php artisan capell-email-studio:purge-tracked-emails`, `php artisan capell-email-studio:reconcile-uncertain`.
+
+## Limits And Pitfalls
+
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.75`, `capell-app/frontend ^1.0`.
+- Run migrations before opening package resources or public routes.
+- Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
+- Keep the host Laravel scheduler running so package-registered schedules can execute: `capell-email-studio:purge-tracked-emails (daily; package registered)`.
+- Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
+- Custom write integrations must preserve invalidation for `email-studio` cache tags.
+
+## Screens And Workflow
 
 ![Sent emails admin index](docs/screenshots/sent-emails-index.png)
 
 ![Sent email detail view](docs/screenshots/sent-email-view.png)
 
-- Sent emails admin index (admin, required evidence).
-- Sent email detail view (admin, required evidence).
-- Registered email templates index (admin, supplementary evidence).
-- Email template themes (admin, supplementary evidence).
-- Email template variant editor (admin, supplementary evidence).
-- Email template preview and send test action (admin, supplementary evidence).
-- Email Studio settings (admin, supplementary evidence).
-- Sent emails admin index with admin sidebar menu open (admin, supplementary evidence).
-
-## Technical Shape
-
-### Service providers
-
-- `Capell\EmailStudio\Providers\AuthEmailServiceProvider`
-- `Capell\EmailStudio\Providers\EmailStudioServiceProvider`
-- `Capell\EmailStudio\Providers\AdminServiceProvider`
-- `Capell\EmailStudio\Providers\FrontendServiceProvider`
-
-### Config files
-
-- `packages/email-studio/config/capell-email-studio.php`
-
-### Migrations
-
-- `packages/email-studio/database/migrations/2026_05_10_190847_01_create_email_profiles_table.php`
-- `packages/email-studio/database/migrations/2026_05_10_190847_02_create_email_templates_table.php`
-- `packages/email-studio/database/migrations/2026_05_10_190847_03_create_email_template_variants_table.php`
-- `packages/email-studio/database/migrations/2026_05_10_190847_04_create_email_messages_table.php`
-- `packages/email-studio/database/migrations/2026_05_10_190847_05_create_email_recipients_table.php`
-- `packages/email-studio/database/migrations/2026_05_10_190847_06_create_email_events_table.php`
-- `packages/email-studio/database/migrations/2026_05_10_190847_07_create_email_replies_table.php`
-- `packages/email-studio/database/migrations/2026_05_10_190847_08_create_email_suppressions_table.php`
-- `packages/email-studio/database/migrations/2026_05_10_190847_09_create_email_template_registrations_table.php`
-- `packages/email-studio/database/migrations/2026_05_10_190847_10_create_email_tracking_tokens_table.php`
-- `packages/email-studio/database/migrations/2026_06_13_000001_add_email_template_authoring_tables.php`
-- `packages/email-studio/database/migrations/2026_07_12_000001_encrypt_email_studio_sensitive_data.php`
-- `packages/email-studio/database/migrations/2026_08_28_000002_change_encrypted_email_studio_columns_to_text.php`
-
-### Settings migrations
-
-- `packages/email-studio/database/settings/2026_06_05_000001_create_email_studio_settings.php`
-- `packages/email-studio/database/settings/2026_06_13_000001_add_email_template_authoring_settings.php`
-
-### Settings classes
-
-- `EmailStudioSettings`
-- `EmailStudioSettingsMigrationProvider`
-
-### Models
-
-- `EmailEvent`
-- `EmailMessage`
-- `EmailProfile`
-- `EmailRecipient`
-- `EmailReply`
-- `EmailSuppression`
-- `EmailTemplate`
-- `EmailTemplateRegistration`
-- `EmailTemplateTheme`
-- `EmailTemplateVariant`
-- `EmailTrackingToken`
-- `SentEmail`
-- `SentEmailUrlClicked`
-
-### Filament classes
-
-- `EmailMessageResource`
-- `ListEmailMessages`
-- `ViewEmailMessage`
-- `EmailMessageInfolist`
-- `EmailTemplateThemeResource`
-- `CreateEmailTemplateTheme`
-- `EditEmailTemplateTheme`
-- `ListEmailTemplateThemes`
-- `EmailTemplateVariantResource`
-- `EditEmailTemplateVariant`
-- `ListEmailTemplateVariants`
-- `EmailTemplateResource`
-- `ListEmailTemplates`
-- `ListSentEmails`
-- `ViewSentEmail`
-- `SentEmailInfolist`
-- `SentEmailResource`
-- `EmailStudioSettingsSchema`
-- `EmailTemplateTestActionFactory`
-
-### Route files
-
-- `packages/email-studio/routes/web.php`
-
-### Policies
-
-- `AbstractEmailStudioResourcePolicy`
-- `EmailMessagePolicy`
-- `EmailTemplateRegistrationPolicy`
-- `EmailTemplateThemePolicy`
-- `EmailTemplateVariantPolicy`
-- `SentEmailPolicy`
-
-### Extension contracts
-
-- `CapturesEmailTemplateThemeScreenshots`
-- `EmailProviderAdapter`
-
-### Actions
-
-- `ActivateEmailTemplateVariantAction`
-- `ApplyEmailTemplateThemeAction`
-- `ApplyMailTrackerSettingsAction`
-- `BuildAuthEmailMailMessageAction`
-- `BuildEmailStudioPrivacyExportAction`
-- `BuildEmailTemplatePreviewAction`
-- `BuildEmailTemplateTestResultAction`
-- `CaptureEmailTemplateThemeScreenshotAction`
-- `CheckEmailSuppressionAction`
-- `CreateDefaultEmailTemplateThemeAction`
-- `CreateEmailTemplateOverrideAction`
-- `DeliverEmailMessageAction`
-- `EraseEmailStudioPrivacyDataAction`
-- `MarkEmailMessageDeliveryFailedAction`
-- `MarkEmailMessageDeliveryInterruptedAction`
-- `PruneEmailBodiesAction`
-- `PurgeTrackedEmailsAction`
-- `ReconcileUncertainEmailDeliveryAction`
-- `RecordProviderEventAction`
-- `RegisterAuthEmailTemplatesAction`
-- `RegisterEmailTemplateAction`
-- `RenderEmailTemplateAction`
-- `RenderEmailTemplateDefinitionAction`
-- `RenderResolvedEmailTemplateAction`
-- `ResolveEmailStudioPrivacyRecordIdsAction`
-- `ResolveEmailTemplateTestVariantAction`
-- `ResolveEmailTemplateVariantAction`
-- `ResolveProviderWebhookProfileAction`
-- `SeedEmailStudioScreenshotFixtureAction`
-- `SendEmailAction`
-- `SendEmailTemplateTestAction`
-- `SuppressEmailAddressAction`
-- `ValidateProviderWebhookSignatureAction`
-
-### Data objects
-
-- `EmailAddressData`
-- `EmailAttachmentData`
-- `EmailBodyPruneResultData`
-- `EmailContextData`
-- `EmailHeaderData`
-- `EmailStudioPrivacyRecordIdsData`
-- `EmailTemplateDefinitionData`
-- `EmailTemplatePreviewData`
-- `EmailTemplateTestResultData`
-- `EmailTemplateVariableData`
-- `InboundEmailReplyData`
-- `ProviderSendResultData`
-- `ProviderWebhookEventData`
-- `RenderedEmailData`
-- `ResolvedEmailTemplateData`
-- `SendEmailData`
-- `TrackedEmailPurgeResultData`
-
-### Jobs
-
-- `SendEmailJob`
-
-### Command signatures
-
-- `Capell\EmailStudio\Console\Commands\PurgeTrackedEmailsCommand`
-- `capell-email-studio:prune-bodies`
-
-### Manifest action API
-
-- `activateTemplateVariant: Capell\EmailStudio\Actions\ActivateEmailTemplateVariantAction`
-- `applyMailTrackerSettings: Capell\EmailStudio\Actions\ApplyMailTrackerSettingsAction`
-- `captureTemplateThemeScreenshot: Capell\EmailStudio\Actions\CaptureEmailTemplateThemeScreenshotAction`
-- `createTemplateOverride: Capell\EmailStudio\Actions\CreateEmailTemplateOverrideAction`
-- `purgeTrackedEmails: Capell\EmailStudio\Actions\PurgeTrackedEmailsAction`
-- `recordProviderEvent: Capell\EmailStudio\Actions\RecordProviderEventAction`
-- `renderStaticTemplateDefinition: Capell\EmailStudio\Actions\RenderEmailTemplateDefinitionAction`
-- `sendTemplateTest: Capell\EmailStudio\Actions\SendEmailTemplateTestAction`
-- `validateProviderWebhookSignature: Capell\EmailStudio\Actions\ValidateProviderWebhookSignatureAction`
-
-### Scheduled commands
-
-- `capell-email-studio:purge-tracked-emails (daily; package registered)`
-
-### Console command classes
-
-- `PruneEmailBodiesCommand`
-- `PurgeTrackedEmailsCommand`
-- `SeedEmailStudioScreenshotFixtureCommand`
-
-### Manifest contributions
-
-- `admin-resource: Capell\EmailStudio\Manifest\EmailMessageResourceContribution`
-- `admin-resource: Capell\EmailStudio\Manifest\SentEmailResourceContribution`
-- `admin-resource: Capell\EmailStudio\Manifest\TemplateAuthoringResourceContribution`
-- `model: Capell\EmailStudio\Manifest\SentEmailModelContribution`
-- `scheduled-job: Capell\EmailStudio\Manifest\TrackedEmailPurgeScheduleContribution`
-- `setting: Capell\EmailStudio\Manifest\EmailStudioSettingsContribution`
-
-### Health checks
-
-- `Capell\EmailStudio\Health\EmailStudioHealthCheck`
-
-### Blade views
-
-- `packages/email-studio/resources/views/emails/auth-rendered.blade.php`
-- `packages/email-studio/resources/views/emails/auth/lockout.blade.php`
-- `packages/email-studio/resources/views/emails/auth/login.blade.php`
-- `packages/email-studio/resources/views/emails/auth/password-reset-success.blade.php`
-- `packages/email-studio/resources/views/emails/auth/reset-password.blade.php`
-- `packages/email-studio/resources/views/emails/auth/verified.blade.php`
-- `packages/email-studio/resources/views/emails/auth/verify-email.blade.php`
-- `packages/email-studio/resources/views/emails/auth/welcome.blade.php`
-- `packages/email-studio/resources/views/emails/themes/default.blade.php`
-- `packages/email-studio/resources/views/filament/email-templates/preview.blade.php`
-- `packages/email-studio/resources/views/filament/sent-emails/click-rows.blade.php`
-- `packages/email-studio/resources/views/filament/sent-emails/content-preview.blade.php`
-
-### Cache tags
-
-- `email-studio`
-
-
-## Data Model
-
-- Required tables: `email_events`, `email_messages`, `email_profiles`, `email_recipients`, `email_replies`, `email_suppressions`, `email_template_registrations`, `email_template_themes`, `email_template_variants`, `email_templates`, `email_tracking_tokens`, `sent_emails`, `sent_emails_url_clicked`.
-- Models: `EmailEvent`, `EmailMessage`, `EmailProfile`, `EmailRecipient`, `EmailReply`, `EmailSuppression`, `EmailTemplate`, `EmailTemplateRegistration`, `EmailTemplateTheme`, `EmailTemplateVariant`, `EmailTrackingToken`, `SentEmail`, `SentEmailUrlClicked`.
-- Core record references in migrations: `sites via site_id`.
-- Migration files: `2026_05_10_190847_01_create_email_profiles_table.php`, `2026_05_10_190847_02_create_email_templates_table.php`, `2026_05_10_190847_03_create_email_template_variants_table.php`, `2026_05_10_190847_04_create_email_messages_table.php`, `2026_05_10_190847_05_create_email_recipients_table.php`, `2026_05_10_190847_06_create_email_events_table.php`, `2026_05_10_190847_07_create_email_replies_table.php`, `2026_05_10_190847_08_create_email_suppressions_table.php`, `2026_05_10_190847_09_create_email_template_registrations_table.php`, `2026_05_10_190847_10_create_email_tracking_tokens_table.php`, `2026_06_13_000001_add_email_template_authoring_tables.php`, `2026_07_12_000001_encrypt_email_studio_sensitive_data.php`, `2026_08_28_000002_change_encrypted_email_studio_columns_to_text.php`.
-- Migration impact: run host migrations through the package install flow before opening package surfaces.
-- Deletion/retention behaviour: migrations declare cascade-on-delete relationships, null-on-delete relationships, and restricted-delete relationships; retention is scheduled through `capell-email-studio:purge-tracked-emails` (daily; registered by the package provider).
+- Sent emails admin index (admin).
+- Sent email detail view (admin).
+- Registered email templates index (admin).
+- Email template themes (admin).
+- Email template variant editor (admin).
+- Email template preview and send test action (admin).
+- Email Studio settings (admin).
+- Sent emails admin index with admin sidebar menu open (admin).
 
 ## Install Impact
 
@@ -278,17 +68,7 @@ Screenshot contract: `docs/screenshots.json`.
 - Settings: `Capell\EmailStudio\Settings\EmailStudioSettings`, `Capell\EmailStudio\Manifest\EmailStudioSettingsContribution`.
 - Queues or schedules: scheduled commands `capell-email-studio:purge-tracked-emails (daily; package registered)`; queue jobs `SendEmailJob`.
 - Cache tags: `email-studio`.
-- Commands: `Capell\EmailStudio\Console\Commands\PurgeTrackedEmailsCommand`, `capell-email-studio:prune-bodies`.
-
-## Common Pitfalls
-
-- Keep required Capell packages on compatible v4 releases: `capell-app/admin`, `capell-app/core`, `capell-app/frontend`.
-- Run migrations before opening package resources or public routes.
-- Review package configuration before production-like verification: `config/capell-email-studio.php`, `Capell\EmailStudio\Settings\EmailStudioSettings`, `Capell\EmailStudio\Manifest\EmailStudioSettingsContribution`.
-- Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
-- Keep the host Laravel scheduler running so package-registered schedules can execute: `capell-email-studio:purge-tracked-emails (daily; package registered)`.
-- Keep public Blade and cached HTML free of authoring markers, model IDs, permissions, signed editor URLs, and lazy database queries.
-- Custom write integrations must preserve invalidation for `email-studio` cache tags.
+- Commands: `capell-email-studio:prune-bodies`, `capell-email-studio:purge-tracked-emails`, `capell-email-studio:reconcile-uncertain`.
 
 ## Troubleshooting
 
@@ -300,18 +80,15 @@ Screenshot contract: `docs/screenshots.json`.
 | Background work does not run | Queue worker or declared schedule is not active | Check the jobs and scheduled commands listed in `Technical Shape` | Start the queue worker or host scheduler, then run the focused command or package test |
 | Public output leaks unexpected state | Render data, cache variation, or authoring boundary has regressed | Check public Blade, cache tags, and public-output safety tests | Move data loading out of Blade and rerun the package public-output tests |
 
-## Quick Start
-
-1. Install the package: `composer require capell-app/email-studio`.
-2. For Email editors: Permission to customise templates, a registered template and a configured delivery profile for test mail.
-3. Open `/admin/email-studio/templates`. Use Customize on a template, edit and save its draft in Template Variants, then use Preview draft and Send draft test.
-4. Check the result: The preview and received test use the selected saved draft; ordinary sends retain the active version or static default. Next: Use Activate explicitly after checking the saved draft.
-
 ## Upgrading
 
-No manual steps between minor versions.
-
 Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
+
+### Unreleased: Upgrade notes
+
+- The generic (SMTP and custom provider) webhook now needs a timestamp. Sign the string `timestamp.body` (the Unix timestamp, a full stop, then the raw request body) with HMAC-SHA256 and send the timestamp in `X-Capell-Email-Studio-Timestamp` and the signature in `X-Capell-Email-Studio-Signature`. Requests signed over the body alone, or sent without the timestamp header, now get a 401. Requests more than `webhook_tolerance_seconds` (300 by default) from the current time are rejected.
+- Amazon SNS notifications are accepted for `sns_tolerance_seconds` (24 hours by default) because SNS redelivers with the original publish time.
+- Replay protection for SES and Mailgun webhooks is kept in the application cache. Use a cache driver shared by every server (Redis, database or Memcached) so a replay is ignored whichever server receives it; with a per-server cache a replay is only ignored by the server that processed the original.
 
 ## Next Steps
 
@@ -323,7 +100,7 @@ Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 - [Database and schema reference](docs/email-studio-database.md)
 - Configuration files: [`config/capell-email-studio.php`](config/capell-email-studio.php).
 - [Troubleshooting](#troubleshooting)
-- [Screenshot contract](docs/screenshots.json)
+- [Developer reference](docs/reference.md)
 - [Marketplace assets](docs/assets/marketplace/)
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)

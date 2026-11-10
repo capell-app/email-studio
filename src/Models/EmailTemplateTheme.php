@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Models;
 
+use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Database\Factories\EmailTemplateThemeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -46,7 +47,7 @@ class EmailTemplateTheme extends Model
     {
         $tableName = config('capell-email-studio.tables.template_themes');
 
-        return is_string($tableName) ? $tableName : 'email_template_themes';
+        return TableName::resolve(is_string($tableName) ? $tableName : 'email_template_themes');
     }
 
     /**

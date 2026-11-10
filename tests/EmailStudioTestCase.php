@@ -12,7 +12,6 @@ use Capell\EmailStudio\Settings\EmailStudioSettingsMigrationProvider;
 use Capell\Frontend\Providers\FrontendServiceProvider;
 use Capell\Tests\AbstractTestCase;
 use Illuminate\Foundation\Application;
-use Illuminate\Support\Facades\Artisan;
 use jdavidbakr\MailTracker\MailTrackerServiceProvider;
 use Livewire\LivewireServiceProvider;
 use Override;
@@ -23,11 +22,6 @@ abstract class EmailStudioTestCase extends AbstractTestCase
     {
         parent::setUp();
 
-        Artisan::call('migrate', [
-            '--path' => dirname(__DIR__, 3) . '/vendor/jdavidbakr/mail-tracker/database/migrations',
-            '--realpath' => true,
-        ]);
-
         /** @var EmailStudioSettingsMigrationProvider $emailStudioSettingsMigrationProvider */
         $emailStudioSettingsMigrationProvider = resolve(EmailStudioSettingsMigrationProvider::class);
 
@@ -35,6 +29,21 @@ abstract class EmailStudioTestCase extends AbstractTestCase
             $emailStudioSettingsMigrationProvider->getSettingMigrations(),
             $emailStudioSettingsMigrationProvider->path(),
         );
+    }
+
+    /**
+     * Mail Tracker's tables are migrated with the package's own, in date order, as they are in
+     * an application, so the package migrations that change them find them in place.
+     *
+     * @return list<string>
+     */
+    #[Override]
+    protected function dependencyMigrationSourceFiles(): array
+    {
+        $files = glob(dirname(__DIR__, 3) . '/vendor/jdavidbakr/mail-tracker/database/migrations/*.php') ?: [];
+        sort($files);
+
+        return $files;
     }
 
     protected function getPackageServiceName(): string

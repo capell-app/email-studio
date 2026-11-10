@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -15,10 +16,10 @@ return new class extends Migration
         $messageTable = $this->tableName('capell-email-studio.tables.messages', 'email_messages');
         $registrationTable = $this->tableName('capell-email-studio.tables.template_registrations', 'email_template_registrations');
 
-        if (! Schema::hasTable($themeTable)) {
+        if (! TableName::externalExistsAndIsOwned($themeTable, basename(__FILE__, '.php'))) {
             Schema::create($themeTable, function (Blueprint $table): void {
                 $table->id();
-                $table->foreignId('site_id')->nullable()->constrained('sites')->nullOnDelete();
+                $table->foreignId('site_id')->nullable()->constrained(TableName::resolve('sites'))->nullOnDelete();
                 $table->string('site_scope_key')->default('global')->index();
                 $table->string('key')->index();
                 $table->string('name');
@@ -119,6 +120,6 @@ return new class extends Migration
     {
         $tableName = config($configKey, $fallback);
 
-        return is_string($tableName) && $tableName !== '' ? $tableName : $fallback;
+        return TableName::resolve(is_string($tableName) && $tableName !== '' ? $tableName : $fallback);
     }
 };

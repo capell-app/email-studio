@@ -10,6 +10,7 @@ use Capell\EmailStudio\Filament\Resources\SentEmails\Pages\ListSentEmails;
 use Capell\EmailStudio\Filament\Resources\SentEmails\Pages\ViewSentEmail;
 use Capell\EmailStudio\Models\SentEmail;
 use Capell\EmailStudio\Providers\EmailStudioServiceProvider;
+use Capell\EmailStudio\Support\EmailAddressNormalizer;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Resources\Resource;
@@ -36,6 +37,9 @@ final class SentEmailResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'subject';
 
+    // The subject is encrypted at rest, so global search could never match it.
+    protected static bool $isGloballySearchable = false;
+
     protected static ?int $navigationSort = 45;
 
     #[Override]
@@ -51,9 +55,9 @@ final class SentEmailResource extends Resource
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->withCount('clickRows'))
             ->defaultSort('created_at', 'desc')
             ->columns([
+                // Encrypted at rest, so it cannot be searched in the database.
                 TextColumn::make('subject')
                     ->label(__('capell-email-studio::mail_tracker.fields.subject'))
-                    ->searchable()
                     ->limit(60),
                 TextColumn::make('sender_email')
                     ->label(__('capell-email-studio::mail_tracker.fields.sender'))
@@ -61,7 +65,8 @@ final class SentEmailResource extends Resource
                     ->toggleable(),
                 TextColumn::make('recipient_email')
                     ->label(__('capell-email-studio::mail_tracker.fields.recipient'))
-                    ->searchable()
+                    // The address is encrypted, so search matches a whole address by its hash.
+                    ->searchable(query: static fn (Builder $query, string $search): Builder => $query->where('recipient_email_hash', (new EmailAddressNormalizer)->hash($search)))
                     ->toggleable(),
                 TextColumn::make('opens')
                     ->label(__('capell-email-studio::mail_tracker.fields.opens'))

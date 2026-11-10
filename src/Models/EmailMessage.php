@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Models;
 
+use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Database\Factories\EmailMessageFactory;
 use Capell\EmailStudio\Enums\EmailMessageStatus;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -34,6 +36,8 @@ use Override;
  * @property CarbonImmutable|null $sent_at
  * @property CarbonImmutable|null $failed_at
  * @property string|null $failure_reason
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
  * @property EmailProfile|null $profile
  */
 class EmailMessage extends Model
@@ -71,7 +75,7 @@ class EmailMessage extends Model
     {
         $tableName = config('capell-email-studio.tables.messages');
 
-        return is_string($tableName) ? $tableName : 'email_messages';
+        return TableName::resolve(is_string($tableName) ? $tableName : 'email_messages');
     }
 
     /**

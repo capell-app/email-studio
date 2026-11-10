@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -10,9 +11,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('email_template_registrations', function (Blueprint $table): void {
+        Schema::create(TableName::resolve('email_template_registrations'), function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('site_id')->nullable()->constrained('sites')->nullOnDelete();
+            $table->foreignId('site_id')->nullable()->constrained(TableName::resolve('sites'))->nullOnDelete();
             $table->string('site_scope_key')->default('global')->index();
             $table->string('template_key')->index();
             $table->string('package_name')->index();
@@ -22,13 +23,13 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(
                 ['site_scope_key', 'package_name', 'template_key'],
-                'email_template_regs_scope_package_key_unique',
+                TableName::namedIndex('email_template_registrations', 'email_template_regs_scope_package_key_unique'),
             );
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('email_template_registrations');
+        Schema::dropIfExists(TableName::resolve('email_template_registrations'));
     }
 };

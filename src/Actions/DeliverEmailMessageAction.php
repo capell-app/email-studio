@@ -7,7 +7,6 @@ namespace Capell\EmailStudio\Actions;
 use Capell\EmailStudio\Enums\EmailMessageStatus;
 use Capell\EmailStudio\Enums\EmailRecipientStatus;
 use Capell\EmailStudio\Enums\SuppressionReason;
-use Capell\EmailStudio\Exceptions\RetryableEmailDeliveryException;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Models\EmailRecipient;
@@ -58,13 +57,11 @@ class DeliverEmailMessageAction
                 return $this->suppressInactiveRecipients($emailMessage);
             }
 
+            // The provider may have sent it, so a retry could send it twice; and a retry cannot
+            // claim an uncertain message anyway. The scheduled reconciliation settles it instead.
             $this->markDeliveryUncertain($emailMessage, $throwable->getMessage());
 
-            if ($emailMessage->queued_at === null) {
-                return $emailMessage->fresh(['profile', 'recipients']) ?? $emailMessage;
-            }
-
-            throw RetryableEmailDeliveryException::provider($throwable);
+            return $emailMessage->fresh(['profile', 'recipients']) ?? $emailMessage;
         }
 
         if (! $providerResult->successful) {

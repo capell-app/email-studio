@@ -65,9 +65,17 @@ That lets Email Studio keep separate provider, complaint, bounce, unsubscribe, a
 
 Released suppressions keep their history by setting `released_at`. Suppression checks ignore released rows.
 
+A privacy erasure removes the address from a suppression but keeps its hash, reason and scope, so mail to an address that bounced or complained stays blocked.
+
 ## Provider Events And Replies
 
-The provider-event webhook is a shipped ingestion path. It normalizes a payload into `ProviderWebhookEventData`, stores it idempotently per email profile and event key, updates a matched recipient, and creates a suppression for bounce and complaint events.
+The provider-event webhook is a shipped ingestion path. It normalizes a payload into `ProviderWebhookEventData`, stores it idempotently per email profile and event key, updates a matched recipient, and creates a suppression for permanent bounces and complaints. An unsubscribe is recorded as an event only. Soft bounces are recorded as delayed delivery and never suppress.
+
+A message whose provider outcome is unknown (`uncertain`) is not retried, because the provider may already have sent it. Every fifteen minutes `capell-email-studio:reconcile-uncertain` settles it from provider events; one with no evidence after `uncertain_resolution_minutes` is marked failed so an administrator can check the provider before sending again.
+
+## Tracking And Stored Copies
+
+Mail Tracker's open pixel, link rewriting and stored copies are off by default. Email Studio messages are tracked only when their profile's `track_opens` or `track_clicks` is on, and auth mail (verification, password reset and other account emails) is never tracked or stored, because its links are credentials. Stored copies in `sent_emails` keep the recipient, subject, headers and body encrypted, with an address hash for privacy requests; search in the admin matches a whole recipient address.
 
 `email_replies` is ready for provider integrations to persist normalized inbound replies, but Email Studio does not currently expose an inbound-reply ingestion route or action. Do not assume a `replied` event payload creates an `email_replies` row; it records the recipient event state only.
 

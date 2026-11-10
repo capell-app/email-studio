@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Models;
 
+use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Database\Factories\EmailTemplateRegistrationFactory;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -48,7 +49,7 @@ class EmailTemplateRegistration extends Model
     {
         $tableName = config('capell-email-studio.tables.template_registrations');
 
-        return is_string($tableName) ? $tableName : 'email_template_registrations';
+        return TableName::resolve(is_string($tableName) ? $tableName : 'email_template_registrations');
     }
 
     /**

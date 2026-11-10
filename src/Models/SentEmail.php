@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Models;
 
+use Capell\EmailStudio\Support\EmailAddressNormalizer;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,6 +21,7 @@ use Override;
  * @property string|null $sender_email
  * @property string|null $recipient_name
  * @property string|null $recipient_email
+ * @property string|null $recipient_email_hash
  * @property string|null $subject
  * @property string|null $content
  * @property int|null $opens
@@ -66,10 +68,45 @@ class SentEmail extends VendorSentEmail
         return $this->hasMany(SentEmailUrlClicked::class, 'sent_email_id');
     }
 
+    /**
+     * The vendor accessor returns the raw column, which would hand back the ciphertext now that the
+     * copy is stored encrypted. A copy kept in a file instead of the column is read as before.
+     */
+    #[Override]
+    public function getContentAttribute(): ?string
+    {
+        $stored = $this->attributes['content'] ?? null;
+
+        if (is_string($stored) && $stored !== '') {
+            $content = $this->fromEncryptedString($stored);
+
+            return is_string($content) ? $content : null;
+        }
+
+        return parent::getContentAttribute();
+    }
+
+    #[Override]
+    protected static function booted(): void
+    {
+        // Lets privacy requests find a person's tracked mail without decrypting every row.
+        static::saving(static function (SentEmail $sentEmail): void {
+            $recipient = $sentEmail->recipient_email;
+            $sentEmail->recipient_email_hash = is_string($recipient) && $recipient !== ''
+                ? (new EmailAddressNormalizer)->hash($recipient)
+                : null;
+        });
+    }
+
     #[Override]
     protected function casts(): array
     {
         return [
+            'headers' => 'encrypted',
+            'subject' => 'encrypted',
+            'content' => 'encrypted',
+            'recipient_email' => 'encrypted',
+            'recipient_name' => 'encrypted',
             'meta' => 'collection',
             'opened_at' => 'immutable_datetime',
             'clicked_at' => 'immutable_datetime',

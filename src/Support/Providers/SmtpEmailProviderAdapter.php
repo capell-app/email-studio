@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Support\Providers;
 
+use Capell\EmailStudio\Actions\BuildAuthEmailMailMessageAction;
 use Capell\EmailStudio\Contracts\EmailProviderAdapter;
 use Capell\EmailStudio\Data\InboundEmailReplyData;
 use Capell\EmailStudio\Data\ProviderSendResultData;
@@ -15,6 +16,7 @@ use Capell\EmailStudio\Models\EmailRecipient;
 use Illuminate\Contracts\Mail\Mailer as MailerContract;
 use Illuminate\Mail\Message;
 use Illuminate\Mail\SentMessage;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Override;
@@ -39,52 +41,25 @@ class SmtpEmailProviderAdapter implements EmailProviderAdapter
                 return $status === EmailRecipientStatus::Queued;
             });
 
-        $sentMessage = $this->mailer($message)->send([], [], function (Message $mail) use ($message, $profile, $deliverableRecipients): void {
-            $mail->subject($message->subject);
-            $mail->from($profile->from_email, $profile->from_name);
+        // Tracking follows the profile. Mail Tracker reads its settings while the message is
+        // sent, so they are set for this send only and restored afterwards.
+        $trackOpens = (bool) $profile->track_opens;
+        $trackClicks = (bool) $profile->track_clicks;
+        $previousTracking = [config('mail-tracker.inject-pixel'), config('mail-tracker.track-links')];
+        config(['mail-tracker.inject-pixel' => $trackOpens, 'mail-tracker.track-links' => $trackClicks]);
 
-            if ($profile->reply_to_email !== null) {
-                $mail->replyTo($profile->reply_to_email, $profile->reply_to_name);
-            }
-
-            foreach ($deliverableRecipients as $recipient) {
-                if ($recipient->type === 'cc') {
-                    $mail->cc($recipient->email, $recipient->name);
-
-                    continue;
+        try {
+            $sentMessage = $this->mailer($message)->send([], [], function (Message $mail) use ($message, $profile, $deliverableRecipients, $trackOpens, $trackClicks): void {
+                if (! $trackOpens && ! $trackClicks) {
+                    $mail->getSymfonyMessage()->getHeaders()->addTextHeader(BuildAuthEmailMailMessageAction::NO_TRACK_HEADER, '1');
                 }
 
-                if ($recipient->type === 'bcc') {
-                    $mail->bcc($recipient->email, $recipient->name);
+                $this->compose($mail, $message, $profile, $deliverableRecipients);
+            });
+        } finally {
+            config(['mail-tracker.inject-pixel' => $previousTracking[0], 'mail-tracker.track-links' => $previousTracking[1]]);
+        }
 
-                    continue;
-                }
-
-                $mail->to($recipient->email, $recipient->name);
-            }
-
-            if ($message->rendered_html !== null) {
-                $mail->html($message->rendered_html);
-            }
-
-            if ($message->rendered_text !== null) {
-                $mail->text($message->rendered_text);
-            }
-
-            foreach ($this->attachments($message) as $attachment) {
-                $contents = Storage::disk($attachment['disk'])->get($attachment['path']);
-
-                if (! is_string($contents)) {
-                    continue;
-                }
-
-                $mail->attachData(
-                    $contents,
-                    $attachment['name'],
-                    ['mime' => $attachment['mime']],
-                );
-            }
-        });
         if ($sentMessage === null) {
             return new ProviderSendResultData(
                 successful: false,
@@ -147,6 +122,55 @@ class SmtpEmailProviderAdapter implements EmailProviderAdapter
     protected function providerKey(): string
     {
         return 'smtp';
+    }
+
+    /** @param  Collection<int, EmailRecipient>  $deliverableRecipients */
+    private function compose(Message $mail, EmailMessage $message, EmailProfile $profile, Collection $deliverableRecipients): void
+    {
+        $mail->subject($message->subject);
+        $mail->from($profile->from_email, $profile->from_name);
+
+        if ($profile->reply_to_email !== null) {
+            $mail->replyTo($profile->reply_to_email, $profile->reply_to_name);
+        }
+
+        foreach ($deliverableRecipients as $recipient) {
+            if ($recipient->type === 'cc') {
+                $mail->cc($recipient->email, $recipient->name);
+
+                continue;
+            }
+
+            if ($recipient->type === 'bcc') {
+                $mail->bcc($recipient->email, $recipient->name);
+
+                continue;
+            }
+
+            $mail->to($recipient->email, $recipient->name);
+        }
+
+        if ($message->rendered_html !== null) {
+            $mail->html($message->rendered_html);
+        }
+
+        if ($message->rendered_text !== null) {
+            $mail->text($message->rendered_text);
+        }
+
+        foreach ($this->attachments($message) as $attachment) {
+            $contents = Storage::disk($attachment['disk'])->get($attachment['path']);
+
+            if (! is_string($contents)) {
+                continue;
+            }
+
+            $mail->attachData(
+                $contents,
+                $attachment['name'],
+                ['mime' => $attachment['mime']],
+            );
+        }
     }
 
     /**

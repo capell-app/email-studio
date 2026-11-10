@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -10,13 +11,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('email_events', function (Blueprint $table): void {
+        Schema::create(TableName::resolve('email_events'), function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('site_id')->nullable()->constrained('sites')->nullOnDelete();
+            $table->foreignId('site_id')->nullable()->constrained(TableName::resolve('sites'))->nullOnDelete();
             $table->string('site_scope_key')->default('global')->index();
-            $table->foreignId('email_profile_id')->nullable()->constrained('email_profiles')->nullOnDelete();
-            $table->foreignId('email_message_id')->nullable()->constrained('email_messages')->cascadeOnDelete();
-            $table->foreignId('email_recipient_id')->nullable()->constrained('email_recipients')->cascadeOnDelete();
+            $table->foreignId('email_profile_id')->nullable()->constrained(TableName::resolve('email_profiles'))->nullOnDelete();
+            $table->foreignId('email_message_id')->nullable()->constrained(TableName::resolve('email_messages'))->cascadeOnDelete();
+            $table->foreignId('email_recipient_id')->nullable()->constrained(TableName::resolve('email_recipients'))->cascadeOnDelete();
             $table->string('type')->index();
             $table->string('provider_event_id')->nullable()->index();
             $table->string('idempotency_key');
@@ -29,6 +30,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('email_events');
+        Schema::dropIfExists(TableName::resolve('email_events'));
     }
 };

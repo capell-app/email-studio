@@ -26,9 +26,17 @@ final class RecordProviderEventAction
     use AsFake;
     use AsObject;
 
-    public function handle(EmailProfile $profile, ProviderWebhookEventData $eventData): EmailEvent
+    /**
+     * Records a provider event. Returns null for an event type Capell does not know, which is
+     * acknowledged but never guessed at: an unknown type must not mark mail as sent.
+     */
+    public function handle(EmailProfile $profile, ProviderWebhookEventData $eventData): ?EmailEvent
     {
-        $eventType = $this->eventType($eventData->eventType);
+        $eventType = $this->eventType($eventData);
+
+        if (! $eventType instanceof EmailEventType) {
+            return null;
+        }
         $recipient = $this->recipient($profile, $eventData);
         $message = $recipient?->message;
         $idempotencyKey = $eventData->idempotencyKey ?: $this->idempotencyKey($profile, $eventData);
@@ -56,25 +64,30 @@ final class RecordProviderEventAction
 
         if ($event->wasRecentlyCreated && $recipient instanceof EmailRecipient) {
             $this->applyRecipientStatus($recipient, $eventType);
-            $this->applySuppression($recipient, $eventType);
+            $this->applySuppression($recipient, $eventType, $eventData);
         }
 
         return $event;
     }
 
-    private function eventType(string $eventType): EmailEventType
+    private function eventType(ProviderWebhookEventData $eventData): ?EmailEventType
     {
-        $normalized = str_replace('_', '-', mb_strtolower($eventType));
+        $normalized = str_replace('_', '-', mb_strtolower($eventData->eventType));
 
         return match ($normalized) {
+            'sent', 'accepted', 'processed' => EmailEventType::Sent,
             'delivered', 'delivery' => EmailEventType::Delivered,
-            'bounced', 'bounce', 'hard-bounce', 'soft-bounce' => EmailEventType::Bounced,
+            // A soft or transient bounce is a delay, not a failure: the provider retries it.
+            'soft-bounce', 'deferred', 'delayed', 'delivery-delayed', 'transient-bounce' => EmailEventType::Deferred,
+            'bounced', 'bounce' => $eventData->permanentBounce === false ? EmailEventType::Deferred : EmailEventType::Bounced,
+            'hard-bounce' => EmailEventType::Bounced,
             'complained', 'complaint', 'spam-complaint' => EmailEventType::Complained,
+            'unsubscribed', 'unsubscribe' => EmailEventType::Unsubscribed,
             'opened', 'open' => EmailEventType::Opened,
             'clicked', 'click' => EmailEventType::Clicked,
             'replied', 'reply' => EmailEventType::Replied,
-            'failed', 'failure', 'dropped' => EmailEventType::Failed,
-            default => EmailEventType::Sent,
+            'failed', 'failure', 'dropped', 'rejected' => EmailEventType::Failed,
+            default => null,
         };
     }
 
@@ -106,6 +119,8 @@ final class RecordProviderEventAction
     private function applyRecipientStatus(EmailRecipient $recipient, EmailEventType $eventType): void
     {
         $status = match ($eventType) {
+            // Neither changes whether this message reached the recipient.
+            EmailEventType::Deferred, EmailEventType::Unsubscribed => null,
             EmailEventType::Delivered => EmailRecipientStatus::Delivered,
             EmailEventType::Bounced => EmailRecipientStatus::Bounced,
             EmailEventType::Complained => EmailRecipientStatus::Complained,
@@ -115,6 +130,10 @@ final class RecordProviderEventAction
             EmailEventType::Failed => EmailRecipientStatus::Failed,
             EmailEventType::Sent => EmailRecipientStatus::Sent,
         };
+
+        if (! $status instanceof EmailRecipientStatus) {
+            return;
+        }
 
         $currentStatus = $recipient->status instanceof EmailRecipientStatus
             ? $recipient->status
@@ -170,17 +189,25 @@ final class RecordProviderEventAction
         ]));
     }
 
-    private function applySuppression(EmailRecipient $recipient, EmailEventType $eventType): void
+    private function applySuppression(EmailRecipient $recipient, EmailEventType $eventType, ProviderWebhookEventData $eventData): void
     {
-        if (! in_array($eventType, [EmailEventType::Bounced, EmailEventType::Complained], true)) {
+        // Only a permanent bounce or a complaint stops future mail. A suppression applies to every
+        // Email Studio message, password resets and receipts included, so a temporary failure never
+        // causes one, and neither does an unsubscribe: a provider's unsubscribe is a choice about
+        // marketing mail, so it is kept as an event and never silences transactional mail.
+        $reason = match (true) {
+            $eventType === EmailEventType::Bounced && $eventData->permanentBounce !== false => SuppressionReason::Bounce,
+            $eventType === EmailEventType::Complained => SuppressionReason::Complaint,
+            default => null,
+        };
+
+        if (! $reason instanceof SuppressionReason) {
             return;
         }
 
         SuppressEmailAddressAction::run(
             email: $recipient->email,
-            reason: $eventType === EmailEventType::Bounced
-                ? SuppressionReason::Bounce
-                : SuppressionReason::Complaint,
+            reason: $reason,
             siteId: $recipient->site_id,
             siteScopeKey: $recipient->site_scope_key,
             source: 'provider-event',

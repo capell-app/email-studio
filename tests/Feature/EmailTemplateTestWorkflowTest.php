@@ -27,7 +27,6 @@ use Capell\EmailStudio\Enums\EmailProviderType;
 use Capell\EmailStudio\Enums\EmailRecipientStatus;
 use Capell\EmailStudio\Enums\EmailVariantStatus;
 use Capell\EmailStudio\Enums\SuppressionReason;
-use Capell\EmailStudio\Exceptions\RetryableEmailDeliveryException;
 use Capell\EmailStudio\Filament\Resources\EmailMessages\EmailMessageResource;
 use Capell\EmailStudio\Filament\Resources\EmailMessages\Pages\ListEmailMessages;
 use Capell\EmailStudio\Filament\Resources\EmailMessages\Pages\ViewEmailMessage;
@@ -232,7 +231,7 @@ final class EmailTemplateTestWorkflowTest extends EmailStudioTestCase
     }
 
     #[Test]
-    public function a_queued_post_handoff_exception_remains_uncertain_after_job_failure_and_retry(): void
+    public function a_queued_post_handoff_exception_remains_uncertain_and_is_not_retried(): void
     {
         $this->prepareWorkflow();
         Queue::fake();
@@ -242,12 +241,8 @@ final class EmailTemplateTestWorkflowTest extends EmailStudioTestCase
         });
         $message = $this->ordinarySend(queue: true);
         $job = new SendEmailJob($message->id);
-        try {
-            $job->handle();
-            $this->fail('An ambiguous queued handoff must raise a retryable exception.');
-        } catch (RetryableEmailDeliveryException $retryableEmailDeliveryException) {
-            $job->failed($retryableEmailDeliveryException);
-        }
+        // The provider may have sent it, so the job ends without a retry that could send it twice.
+        $job->handle();
 
         $this->assertCount(1, $transport->messages());
         $this->assertSame(EmailMessageStatus::Uncertain, $message->refresh()->status);

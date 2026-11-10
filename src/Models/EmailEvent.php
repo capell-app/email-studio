@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Models;
 
+use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Database\Factories\EmailEventFactory;
 use Capell\EmailStudio\Enums\EmailEventType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -49,7 +50,7 @@ class EmailEvent extends Model
     {
         $tableName = config('capell-email-studio.tables.events');
 
-        return is_string($tableName) ? $tableName : 'email_events';
+        return TableName::resolve(is_string($tableName) ? $tableName : 'email_events');
     }
 
     /**
