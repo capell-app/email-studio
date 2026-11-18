@@ -16,6 +16,7 @@ final class EmailStudioPrivacyRecordIdsData extends Data
      * @param  list<int>  $replyIds
      * @param  list<int>  $suppressionIds
      * @param  list<int>  $sentEmailIds
+     * @param  list<int>  $webhookEventIds  Core inbound webhook events received for Email Studio profiles
      */
     public function __construct(
         public array $directMessageIds,
@@ -25,5 +26,6 @@ final class EmailStudioPrivacyRecordIdsData extends Data
         public array $replyIds,
         public array $suppressionIds,
         public array $sentEmailIds,
+        public array $webhookEventIds = [],
     ) {}
 }

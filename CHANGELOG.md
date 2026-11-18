@@ -4,11 +4,29 @@ All notable changes to `capell-app/email-studio` will be documented in this file
 
 ## Unreleased
 
+### Security
+
+- Email template themes are now scoped by site. Site administrators see, edit and set as default only their own sites' themes, and choose the site from a list of the sites they manage instead of typing a scope. Themes that belong to no site (global themes), and creating them, are limited to global administrators. No migration is needed.
+
+### Added
+
+- Delivery profiles now have an admin resource (Email Studio, Delivery profiles) with the permissions `ViewAny`, `View`, `Create` and `Update` on `EmailProfile`. It sets the sender, provider, tracking and default flags, and the provider's webhook credentials (Postmark username and password, Mailgun signing key, Resend or SMTP webhook secret, SES topic ARN). Profiles belong to a site or are global: site administrators see and manage only their own sites' profiles, and global profiles (and creating them) are limited to global administrators. Existing roles do not have the new `EmailProfile` permissions, so grant `ViewAny:EmailProfile`, `View:EmailProfile`, `Create:EmailProfile` and `Update:EmailProfile` to the roles that should manage delivery profiles. Credentials are encrypted at rest, never loaded back into the form and never serialised; leave a field blank to keep the stored value, or enter a new one to replace it. Changing the provider discards credentials the new provider does not use. Each stored credential has a confirmed Remove action. A Resend webhook secret must start with `whsec_`. Issuing a provider-event URL shows it once in a modal with a copy control and invalidates the previous one. No migration is needed.
+
+### Changed
+
+- Provider events are now received by Core's inbound webhook receiver. The URL (`/mail/provider-events/{token}`) and route name are unchanged, and each profile's provider signature is checked as before. Each delivery is stored once in Core's `capell_inbound_webhook_events` table, keyed by the profile and the provider's own event id (the SNS message id, Resend's `svix-id`, Mailgun's event id, or a hash of a Postmark body), and handled on the queue, so a provider retry or replay has no second effect. Failed events can be retried from Developer > Webhook Events or with `php artisan capell:webhooks:replay {event}`. Amazon SNS posts are accepted with their `text/plain` content type. A subscription confirmation is now confirmed on the queue, and a failed confirmation is retried. Privacy exports include a person's stored provider events, and erasure deletes those that have been processed; events still waiting for or retrying their handler are kept until they are processed.
+- A provider event, the recipient's status change and any suppression it causes are now saved together, so a failure part-way leaves nothing behind and the retry applies all of it.
+- One SES notification about several recipients now updates each recipient, matched by the provider message id and address, instead of the first recipient of that message.
+
 ### Upgrade notes
 
-- The generic (SMTP and custom provider) webhook now needs a timestamp. Sign the string `timestamp.body` (the Unix timestamp, a full stop, then the raw request body) with HMAC-SHA256 and send the timestamp in `X-Capell-Email-Studio-Timestamp` and the signature in `X-Capell-Email-Studio-Signature`. Requests signed over the body alone, or sent without the timestamp header, now get a 401. Requests more than `webhook_tolerance_seconds` (300 by default) from the current time are rejected.
+- Run Core's migrations so `capell_inbound_webhook_events` exists, and run a queue worker: provider events are now applied by a queued job.
+- A provider event with a missing or wrong signature now gets 400 instead of 401; an unknown endpoint token still gets 404. Accepted events get 202, and a redelivery of a stored event gets 200.
+- `webhook_rate_limit` now applies per sending address across every profile, instead of per profile and address.
+- `ValidateProviderWebhookSignatureAction` and `ProviderWebhookController` are removed. `TracksProcessedProviderWebhooks` is deprecated and no longer consulted; Core deduplicates every delivery.
+- Postmark signs nothing and sends no timestamp, so its webhooks have no replay window. A replay is stopped by Core's dedupe on a hash of the body and, after Core prunes an event 30 days after processing, by the unique idempotency key on each email event.
+- The generic (SMTP and custom provider) webhook now needs a timestamp. Sign the string `timestamp.body` (the Unix timestamp, a full stop, then the raw request body) with HMAC-SHA256 and send the timestamp in `X-Capell-Email-Studio-Timestamp` and the signature in `X-Capell-Email-Studio-Signature`. Requests signed over the body alone, or sent without the timestamp header, are rejected. Requests more than `webhook_tolerance_seconds` (300 by default) from the current time are rejected.
 - Amazon SNS notifications are accepted for `sns_tolerance_seconds` (24 hours by default) because SNS redelivers with the original publish time.
-- Replay protection for SES and Mailgun webhooks is kept in the application cache. Use a cache driver shared by every server (Redis, database or Memcached) so a replay is ignored whichever server receives it; with a per-server cache a replay is only ignored by the server that processed the original.
 
 ### Changed - 2026-06-07
 

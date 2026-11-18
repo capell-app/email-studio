@@ -428,19 +428,3 @@ function runSendTemplateTest(string $templateKey, string $recipientEmail, ?strin
     return \Capell\EmailStudio\Actions\SendEmailTemplateTestAction::run($templateKey, $recipientEmail, $recipientName, $variables, $siteId, $siteScopeKey, $locale, $emailProfileId, $variantId);
 }
 ```
-
-## Action `validateProviderWebhookSignature`
-
-<!-- example: action validateProviderWebhookSignature -->
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace App\CapellExamples\EmailStudio;
-
-function runValidateProviderWebhookSignature(\Capell\EmailStudio\Models\EmailProfile $profile, string $payload, array $headers): bool
-{
-    return \Capell\EmailStudio\Actions\ValidateProviderWebhookSignatureAction::run($profile, $payload, $headers);
-}
-```

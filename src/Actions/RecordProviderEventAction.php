@@ -15,16 +15,23 @@ use Capell\EmailStudio\Models\EmailRecipient;
 use Capell\EmailStudio\Support\EmailAddressNormalizer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
- * @method static EmailEvent run(EmailProfile $profile, ProviderWebhookEventData $eventData)
+ * @method static EmailEvent|null run(EmailProfile $profile, ProviderWebhookEventData $eventData)
  */
 final class RecordProviderEventAction
 {
     use AsFake;
     use AsObject;
+
+    /** Whether a normalised provider event type is one Capell records; anything else is ignored. */
+    public static function recognises(string $eventType): bool
+    {
+        return self::eventTypeFor($eventType, null) instanceof EmailEventType;
+    }
 
     /**
      * Records a provider event. Returns null for an event type Capell does not know, which is
@@ -47,39 +54,44 @@ final class RecordProviderEventAction
         $siteScopeKey ??= $message instanceof EmailMessage ? $message->site_scope_key : null;
         $siteScopeKey ??= $profile->site_scope_key;
 
-        /** @var EmailEvent $event */
-        $event = EmailEvent::query()->firstOrCreate([
-            'email_profile_id' => $this->modelKey($profile),
-            'idempotency_key' => $idempotencyKey,
-        ], [
-            'site_id' => $siteId,
-            'site_scope_key' => $siteScopeKey,
-            'email_message_id' => $this->nullableModelKey($message),
-            'email_recipient_id' => $this->nullableModelKey($recipient),
-            'type' => $eventType,
-            'provider_event_id' => $eventData->idempotencyKey,
-            'provider_payload' => $eventData->payload,
-            'occurred_at' => now(),
-        ]);
+        // The event, the recipient's status and any suppression commit together. Once the event
+        // exists its effects have been applied, so a second run (a queue retry or a replay)
+        // changes nothing, and a run that fails part-way leaves nothing behind to skip.
+        return DB::transaction(function () use ($profile, $eventData, $eventType, $recipient, $message, $idempotencyKey, $siteId, $siteScopeKey): EmailEvent {
+            /** @var EmailEvent $event */
+            $event = EmailEvent::query()->firstOrCreate([
+                'email_profile_id' => $this->modelKey($profile),
+                'idempotency_key' => $idempotencyKey,
+            ], [
+                'site_id' => $siteId,
+                'site_scope_key' => $siteScopeKey,
+                'email_message_id' => $this->nullableModelKey($message),
+                'email_recipient_id' => $this->nullableModelKey($recipient),
+                'type' => $eventType,
+                'provider_event_id' => $eventData->idempotencyKey,
+                'provider_payload' => $eventData->payload,
+                'occurred_at' => now(),
+            ]);
 
-        if ($event->wasRecentlyCreated && $recipient instanceof EmailRecipient) {
-            $this->applyRecipientStatus($recipient, $eventType);
-            $this->applySuppression($recipient, $eventType, $eventData);
-        }
+            if ($event->wasRecentlyCreated && $recipient instanceof EmailRecipient) {
+                $this->applyRecipientStatus($recipient, $eventType);
+                $this->applySuppression($recipient, $eventType, $eventData);
+            }
 
-        return $event;
+            return $event;
+        });
     }
 
-    private function eventType(ProviderWebhookEventData $eventData): ?EmailEventType
+    private static function eventTypeFor(string $eventType, ?bool $permanentBounce): ?EmailEventType
     {
-        $normalized = str_replace('_', '-', mb_strtolower($eventData->eventType));
+        $normalized = str_replace('_', '-', mb_strtolower($eventType));
 
         return match ($normalized) {
             'sent', 'accepted', 'processed' => EmailEventType::Sent,
             'delivered', 'delivery' => EmailEventType::Delivered,
             // A soft or transient bounce is a delay, not a failure: the provider retries it.
             'soft-bounce', 'deferred', 'delayed', 'delivery-delayed', 'transient-bounce' => EmailEventType::Deferred,
-            'bounced', 'bounce' => $eventData->permanentBounce === false ? EmailEventType::Deferred : EmailEventType::Bounced,
+            'bounced', 'bounce' => $permanentBounce === false ? EmailEventType::Deferred : EmailEventType::Bounced,
             'hard-bounce' => EmailEventType::Bounced,
             'complained', 'complaint', 'spam-complaint' => EmailEventType::Complained,
             'unsubscribed', 'unsubscribe' => EmailEventType::Unsubscribed,
@@ -91,27 +103,39 @@ final class RecordProviderEventAction
         };
     }
 
+    private function eventType(ProviderWebhookEventData $eventData): ?EmailEventType
+    {
+        return self::eventTypeFor($eventData->eventType, $eventData->permanentBounce);
+    }
+
     private function recipient(EmailProfile $profile, ProviderWebhookEventData $eventData): ?EmailRecipient
     {
         $query = EmailRecipient::query()
             ->whereHas('message', fn (Builder $messageQuery): Builder => $messageQuery->where('email_profile_id', $profile->getKey()));
 
+        $emailHash = $eventData->recipientEmail === null || $eventData->recipientEmail === ''
+            ? null
+            : (new EmailAddressNormalizer)->hash($eventData->recipientEmail);
+
         if ($eventData->providerMessageId !== null && $eventData->providerMessageId !== '') {
-            $recipient = (clone $query)->where('provider_message_id', $eventData->providerMessageId)->first();
+            // One provider message can reach several recipients (an SES batch reports each of
+            // them), so the address picks the right one when the provider names it.
+            $recipient = (clone $query)
+                ->where('provider_message_id', $eventData->providerMessageId)
+                ->when($emailHash !== null, static fn (Builder $recipientQuery): Builder => $recipientQuery->where('email_hash', $emailHash))
+                ->first();
 
             if ($recipient instanceof EmailRecipient) {
                 return $recipient;
             }
         }
 
-        if ($eventData->recipientEmail === null || $eventData->recipientEmail === '') {
+        if ($emailHash === null) {
             return null;
         }
 
-        $normalizer = new EmailAddressNormalizer;
-
         return $query
-            ->where('email_hash', $normalizer->hash($eventData->recipientEmail))
+            ->where('email_hash', $emailHash)
             ->latest('id')
             ->first();
     }

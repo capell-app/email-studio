@@ -6,10 +6,10 @@ Developer reference for `capell-app/email-studio`. Start with the [README](../RE
 
 ## Package Details
 
-Email Studio is an **Available**, **Schema-owning** Capell package in the **Capell Marketing & Growth** product group. It ships as `capell-app/email-studio` and extends these surfaces: admin, frontend, console.
+Email Studio is an **Available** Capell package in the **Capell Marketing & Growth** product group. It ships as `capell-app/email-studio` and extends these surfaces: admin, frontend, console.
 
 - Status: Available
-- Tier: premium
+- Tier: paid
 - Bundle: marketing-growth
 - Composer package: `capell-app/email-studio`
 - Namespace: `Capell\EmailStudio`
@@ -75,10 +75,16 @@ Email Studio is an **Available**, **Schema-owning** Capell package in the **Cape
 
 ### Filament classes
 
+- `EmailStudioCluster`
 - `EmailMessageResource`
 - `ListEmailMessages`
 - `ViewEmailMessage`
 - `EmailMessageInfolist`
+- `EmailProfileResource`
+- `CreateEmailProfile`
+- `EditEmailProfile`
+- `ListEmailProfiles`
+- `EmailProfileFormState`
 - `EmailTemplateThemeResource`
 - `CreateEmailTemplateTheme`
 - `EditEmailTemplateTheme`
@@ -103,6 +109,7 @@ Email Studio is an **Available**, **Schema-owning** Capell package in the **Cape
 
 - `AbstractEmailStudioResourcePolicy`
 - `EmailMessagePolicy`
+- `EmailProfilePolicy`
 - `EmailTemplateRegistrationPolicy`
 - `EmailTemplateThemePolicy`
 - `EmailTemplateVariantPolicy`
@@ -121,6 +128,7 @@ Email Studio is an **Available**, **Schema-owning** Capell package in the **Cape
 - `ActivateEmailTemplateVariantAction`
 - `ApplyEmailTemplateThemeAction`
 - `ApplyMailTrackerSettingsAction`
+- `AuthorizeEmailProfileSiteAction`
 - `BuildAuthEmailMailMessageAction`
 - `BuildEmailStudioPrivacyExportAction`
 - `BuildEmailTemplatePreviewAction`
@@ -140,6 +148,7 @@ Email Studio is an **Available**, **Schema-owning** Capell package in the **Cape
 - `RecordProviderEventAction`
 - `RegisterAuthEmailTemplatesAction`
 - `RegisterEmailTemplateAction`
+- `RemoveEmailProfileWebhookCredentialAction`
 - `RenderEmailTemplateAction`
 - `RenderEmailTemplateDefinitionAction`
 - `RenderResolvedEmailTemplateAction`
@@ -147,11 +156,12 @@ Email Studio is an **Available**, **Schema-owning** Capell package in the **Cape
 - `ResolveEmailTemplateTestVariantAction`
 - `ResolveEmailTemplateVariantAction`
 - `ResolveProviderWebhookProfileAction`
+- `RotateEmailProfileWebhookEndpointAction`
+- `SaveEmailProfileAction`
 - `SeedEmailStudioScreenshotFixtureAction`
 - `SendEmailAction`
 - `SendEmailTemplateTestAction`
 - `SuppressEmailAddressAction`
-- `ValidateProviderWebhookSignatureAction`
 
 ### Data objects
 
@@ -160,6 +170,8 @@ Email Studio is an **Available**, **Schema-owning** Capell package in the **Cape
 - `EmailBodyPruneResultData`
 - `EmailContextData`
 - `EmailHeaderData`
+- `EmailProfileData`
+- `EmailProfileWebhookEndpointData`
 - `EmailStudioPrivacyRecordIdsData`
 - `EmailTemplateDefinitionData`
 - `EmailTemplatePreviewData`
@@ -193,7 +205,6 @@ Email Studio is an **Available**, **Schema-owning** Capell package in the **Cape
 - `recordProviderEvent: Capell\EmailStudio\Actions\RecordProviderEventAction`
 - `renderStaticTemplateDefinition: Capell\EmailStudio\Actions\RenderEmailTemplateDefinitionAction`
 - `sendTemplateTest: Capell\EmailStudio\Actions\SendEmailTemplateTestAction`
-- `validateProviderWebhookSignature: Capell\EmailStudio\Actions\ValidateProviderWebhookSignatureAction`
 
 ### Scheduled commands
 
@@ -208,7 +219,9 @@ Email Studio is an **Available**, **Schema-owning** Capell package in the **Cape
 
 ### Manifest contributions
 
+- `admin-page: Capell\EmailStudio\Manifest\EmailStudioClusterContribution`
 - `admin-resource: Capell\EmailStudio\Manifest\EmailMessageResourceContribution`
+- `admin-resource: Capell\EmailStudio\Manifest\EmailProfileResourceContribution`
 - `admin-resource: Capell\EmailStudio\Manifest\SentEmailResourceContribution`
 - `admin-resource: Capell\EmailStudio\Manifest\TemplateAuthoringResourceContribution`
 - `model: Capell\EmailStudio\Manifest\SentEmailModelContribution`
@@ -230,6 +243,7 @@ Email Studio is an **Available**, **Schema-owning** Capell package in the **Cape
 - `packages/email-studio/resources/views/emails/auth/verify-email.blade.php`
 - `packages/email-studio/resources/views/emails/auth/welcome.blade.php`
 - `packages/email-studio/resources/views/emails/themes/default.blade.php`
+- `packages/email-studio/resources/views/filament/email-profiles/endpoint-url.blade.php`
 - `packages/email-studio/resources/views/filament/email-templates/preview.blade.php`
 - `packages/email-studio/resources/views/filament/sent-emails/click-rows.blade.php`
 - `packages/email-studio/resources/views/filament/sent-emails/content-preview.blade.php`

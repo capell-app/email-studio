@@ -4,12 +4,12 @@
     "scenarios": {
         "default": {
             "source": {
-                "ref": "c92ce184be4d91c372f35ca125ea25f6c1308599",
-                "commit": "c92ce184be4d91c372f35ca125ea25f6c1308599",
+                "ref": "HEAD",
+                "commit": "68e6ccd4f6be239b465f42eb490db7972a301529",
                 "providers": {
-                    "Providers/AdminServiceProvider.php": "894d29bdeea2c5f32aa2b362e46a6b782f3e980c0ecb7e70d1ca2d91fc05aced",
-                    "Providers/AuthEmailServiceProvider.php": "49d511921488245f0aa19d52ab009e3ee6a2d0e45f1b84e4becef971ec8133bb",
-                    "Providers/EmailStudioServiceProvider.php": "75e17f3dba43b9202342434bb78ddb5a8aec9859074b84af5b1c17dd1e05435a",
+                    "Providers/AdminServiceProvider.php": "59744baa66eef3b97decef091c9d41f65df9fae0a621d0871d6993b226819903",
+                    "Providers/AuthEmailServiceProvider.php": "dd2133cd2172709088eacfe426f9ee07ebf2301341df950cf4a9ca5d2d7c703e",
+                    "Providers/EmailStudioServiceProvider.php": "57a078e9b0d4d8903809c523cca538d3eb0ecd435ff93967bda017f9370b599e",
                     "Providers/FrontendServiceProvider.php": "d3f41a089f4f1efb263c98f3438f1b73c7a4b3993095382a6a11cadfc0d8afce",
                     "Providers/MigrationMetadataServiceProvider.php": "6e9036e0bbb39a0a55908c95d52044c419c893ef83c7262df7fbe6ed725e9854"
                 },
@@ -18,6 +18,18 @@
             "disabledContributions": [],
             "surfaces": {
                 "admin": [
+                    [
+                        "Capell\\Admin\\Data\\AdminSurfaceContributionData",
+                        {
+                            "class": "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                            "group": null,
+                            "key": "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                            "name": "default",
+                            "position": null,
+                            "tag": null,
+                            "type": "page"
+                        }
+                    ],
                     [
                         "Capell\\Admin\\Data\\AdminSurfaceContributionData",
                         {
@@ -61,6 +73,18 @@
                             "group": "EmailStudio",
                             "key": "resource:EmailStudio:message",
                             "name": "message",
+                            "position": null,
+                            "tag": null,
+                            "type": "resource"
+                        }
+                    ],
+                    [
+                        "Capell\\Admin\\Data\\AdminSurfaceContributionData",
+                        {
+                            "class": "Capell\\EmailStudio\\Filament\\Resources\\EmailProfiles\\EmailProfileResource",
+                            "group": "EmailStudio",
+                            "key": "resource:EmailStudio:profile",
+                            "name": "profile",
                             "position": null,
                             "tag": null,
                             "type": "resource"
@@ -294,6 +318,20 @@
                                 []
                             ]
                         }
+                    ],
+                    "Illuminate\\Auth\\Events\\PasswordReset": [
+                        {
+                            "after": null,
+                            "before": [
+                                "Capell\\Admin\\Listeners\\RevokePendingInvitation",
+                                "handlePasswordReset"
+                            ],
+                            "entry": [
+                                "<package>/src/Providers/AuthEmailServiceProvider.php",
+                                "Capell\\EmailStudio\\Providers\\AuthEmailServiceProvider(Illuminate\\Auth\\Events\\PasswordReset $event):null bound=Capell\\EmailStudio\\Providers\\AuthEmailServiceProvider source=53660474c477e01ba6fc21f53b0a2095",
+                                []
+                            ]
+                        }
                     ]
                 },
                 "manifest-health": [
@@ -363,6 +401,7 @@
                 },
                 "policies": {
                     "Capell\\EmailStudio\\Models\\EmailMessage": "Capell\\EmailStudio\\Policies\\EmailMessagePolicy",
+                    "Capell\\EmailStudio\\Models\\EmailProfile": "Capell\\EmailStudio\\Policies\\EmailProfilePolicy",
                     "Capell\\EmailStudio\\Models\\EmailTemplateRegistration": "Capell\\EmailStudio\\Policies\\EmailTemplateRegistrationPolicy",
                     "Capell\\EmailStudio\\Models\\EmailTemplateTheme": "Capell\\EmailStudio\\Policies\\EmailTemplateThemePolicy",
                     "Capell\\EmailStudio\\Models\\EmailTemplateVariant": "Capell\\EmailStudio\\Policies\\EmailTemplateVariantPolicy",
@@ -505,9 +544,25 @@
                         "context"
                     ],
                     [
+                        "admin-page",
+                        "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                        "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
+                    ],
+                    [
                         "admin-resource",
                         "resource:EmailStudio:template",
                         "Capell\\EmailStudio\\Filament\\Resources\\EmailTemplates\\EmailTemplateResource",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
+                    ],
+                    [
+                        "admin-page",
+                        "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                        "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
                         "Capell\\Admin\\Support\\CapellAdminManager",
                         "admin",
                         "context"
@@ -521,6 +576,14 @@
                         "context"
                     ],
                     [
+                        "admin-page",
+                        "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                        "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
+                    ],
+                    [
                         "admin-resource",
                         "resource:EmailStudio:theme",
                         "Capell\\EmailStudio\\Filament\\Resources\\EmailTemplateThemes\\EmailTemplateThemeResource",
@@ -529,9 +592,41 @@
                         "context"
                     ],
                     [
+                        "admin-page",
+                        "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                        "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
+                    ],
+                    [
                         "admin-resource",
                         "resource:EmailStudio:message",
                         "Capell\\EmailStudio\\Filament\\Resources\\EmailMessages\\EmailMessageResource",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
+                    ],
+                    [
+                        "admin-page",
+                        "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                        "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
+                    ],
+                    [
+                        "admin-resource",
+                        "resource:EmailStudio:profile",
+                        "Capell\\EmailStudio\\Filament\\Resources\\EmailProfiles\\EmailProfileResource",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
+                    ],
+                    [
+                        "admin-page",
+                        "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                        "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
                         "Capell\\Admin\\Support\\CapellAdminManager",
                         "admin",
                         "context"
@@ -555,6 +650,11 @@
                 ],
                 "receipts": {
                     "admin-page": [
+                        [
+                            "admin-page",
+                            "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                            "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster"
+                        ],
                         [
                             "admin-page",
                             "extension-management-surface:capell-app/email-studio:settings:email_studio",
@@ -581,6 +681,11 @@
                             "admin-resource",
                             "resource:EmailStudio:message",
                             "Capell\\EmailStudio\\Filament\\Resources\\EmailMessages\\EmailMessageResource"
+                        ],
+                        [
+                            "admin-resource",
+                            "resource:EmailStudio:profile",
+                            "Capell\\EmailStudio\\Filament\\Resources\\EmailProfiles\\EmailProfileResource"
                         ],
                         [
                             "admin-resource",
@@ -676,6 +781,20 @@
                 "registries": {
                     "Capell\\Admin\\Support\\AdminSurfaceContributionRegistry": {
                         "contributions": {
+                            "page": {
+                                "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster": [
+                                    "Capell\\Admin\\Data\\AdminSurfaceContributionData",
+                                    {
+                                        "class": "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                                        "group": null,
+                                        "key": "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                                        "name": "default",
+                                        "position": null,
+                                        "tag": null,
+                                        "type": "page"
+                                    }
+                                ]
+                            },
                             "resource": {
                                 "resource:EmailStudio:message": [
                                     "Capell\\Admin\\Data\\AdminSurfaceContributionData",
@@ -684,6 +803,18 @@
                                         "group": "EmailStudio",
                                         "key": "resource:EmailStudio:message",
                                         "name": "message",
+                                        "position": null,
+                                        "tag": null,
+                                        "type": "resource"
+                                    }
+                                ],
+                                "resource:EmailStudio:profile": [
+                                    "Capell\\Admin\\Data\\AdminSurfaceContributionData",
+                                    {
+                                        "class": "Capell\\EmailStudio\\Filament\\Resources\\EmailProfiles\\EmailProfileResource",
+                                        "group": "EmailStudio",
+                                        "key": "resource:EmailStudio:profile",
+                                        "name": "profile",
                                         "position": null,
                                         "tag": null,
                                         "type": "resource"
@@ -803,7 +934,7 @@
                                     "group": "email_studio",
                                     "icon": "o-envelope",
                                     "label": "capell-email-studio::settings.title",
-                                    "navigationGroup": "capell-admin::navigation.group_system",
+                                    "navigationGroup": "settings",
                                     "navigationSort": 94,
                                     "packageName": "capell-app/email-studio"
                                 }
@@ -1446,8 +1577,8 @@
                         "capell-email-studio.provider-events",
                         "mail/provider-events/{token}",
                         ["POST"],
-                        ["throttle:capell-email-studio-provider-events"],
-                        "Capell\\EmailStudio\\Http\\Controllers\\ProviderWebhookController",
+                        ["throttle:120,1,capell-webhook-042052bdba3ab4d1:"],
+                        "Capell\\Core\\Http\\Controllers\\Webhooks\\ReceiveInboundWebhookController",
                         {
                             "as": "capell-email-studio.provider-events",
                             "domain": null,
@@ -1479,10 +1610,26 @@
                         null
                     ]
                 ],
+                "tagged-consumers": {
+                    "capell.privacy.subject-eraser": [
+                        "Capell\\EmailStudio\\Support\\Privacy\\EmailStudioPrivacyContributor"
+                    ],
+                    "capell.privacy.subject-exporter": [
+                        "Capell\\EmailStudio\\Support\\Privacy\\EmailStudioPrivacyContributor"
+                    ]
+                },
+                "tags": {
+                    "capell.privacy.subject-eraser": [
+                        "Capell\\EmailStudio\\Support\\Privacy\\EmailStudioPrivacyContributor"
+                    ],
+                    "capell.privacy.subject-exporter": [
+                        "Capell\\EmailStudio\\Support\\Privacy\\EmailStudioPrivacyContributor"
+                    ]
+                },
                 "views": {
                     "capell-email-studio": [
                         "<package>/resources/views",
-                        "<package>/src/Providers/../../resources/views"
+                        "<package>/resources/views"
                     ]
                 }
             },
@@ -1689,8 +1836,8 @@
                         "capell-email-studio.provider-events",
                         "mail/provider-events/{token}",
                         ["POST"],
-                        ["throttle:capell-email-studio-provider-events"],
-                        "Capell\\EmailStudio\\Http\\Controllers\\ProviderWebhookController",
+                        ["throttle:120,1,capell-webhook-042052bdba3ab4d1:"],
+                        "Capell\\Core\\Http\\Controllers\\Webhooks\\ReceiveInboundWebhookController",
                         {
                             "as": "capell-email-studio.provider-events",
                             "domain": null,
@@ -1702,7 +1849,7 @@
                 "views": {
                     "capell-email-studio": [
                         "<package>/resources/views",
-                        "<package>/src/Providers/../../resources/views"
+                        "<package>/resources/views"
                     ]
                 }
             },

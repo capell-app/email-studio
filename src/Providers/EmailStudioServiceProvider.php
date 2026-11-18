@@ -7,12 +7,11 @@ namespace Capell\EmailStudio\Providers;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Packages\RouteGroupIsolation;
+use Capell\Core\Support\Privacy\PrivacySubjectRegistry;
 use Capell\Core\Support\Settings\SettingsGroupMetadata;
 use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Actions\ApplyMailTrackerSettingsAction;
-use Capell\EmailStudio\Actions\BuildEmailStudioPrivacyExportAction;
 use Capell\EmailStudio\Actions\CreateDefaultEmailTemplateThemeAction;
-use Capell\EmailStudio\Actions\EraseEmailStudioPrivacyDataAction;
 use Capell\EmailStudio\Actions\RegisterAuthEmailTemplatesAction;
 use Capell\EmailStudio\Console\Commands\PruneEmailBodiesCommand;
 use Capell\EmailStudio\Console\Commands\PurgeTrackedEmailsCommand;
@@ -37,6 +36,7 @@ use Capell\EmailStudio\Settings\EmailStudioSettings;
 use Capell\EmailStudio\Settings\EmailStudioSettingsMigrationProvider;
 use Capell\EmailStudio\Support\EmailProviderRegistry;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
+use Capell\EmailStudio\Support\Privacy\EmailStudioPrivacyContributor;
 use Capell\EmailStudio\Support\Providers\FakeEmailProviderAdapter;
 use Capell\EmailStudio\Support\Providers\MailgunEmailProviderAdapter;
 use Capell\EmailStudio\Support\Providers\PostmarkEmailProviderAdapter;
@@ -46,7 +46,6 @@ use Capell\EmailStudio\Support\Providers\SmtpEmailProviderAdapter;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -95,7 +94,6 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
                 '2026_05_10_190847_08_create_email_suppressions_table',
                 '2026_05_10_190847_09_create_email_template_registrations_table',
                 '2026_05_10_190847_10_create_email_tracking_tokens_table',
-                '2026_05_21_000001_add_site_foreign_keys_to_email_studio_tables',
                 '2026_06_13_000001_add_email_template_authoring_tables',
                 '2026_07_12_000001_encrypt_email_studio_sensitive_data',
                 '2026_08_28_000002_change_encrypted_email_studio_columns_to_text',
@@ -168,7 +166,7 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
             ->registerSettings()
             ->registerDefaultTemplateDefinitions()
             ->registerDefaultTheme()
-            ->registerPrivacyCenterContributors()
+            ->registerPrivacyContributors()
             ->registerProtectedTables();
 
         $this->registerSchedule(static function (Schedule $schedule): void {
@@ -217,7 +215,7 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
             group: EmailStudioSettings::group(),
             label: 'capell-email-studio::settings.title',
             icon: Heroicon::OutlinedEnvelope,
-            navigationGroup: 'capell-admin::navigation.group_system',
+            navigationGroup: 'settings',
             navigationSort: 94,
             packageName: self::$packageName,
         ));
@@ -260,32 +258,10 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
         return $this;
     }
 
-    private function registerPrivacyCenterContributors(): self
+    private function registerPrivacyContributors(): self
     {
-        $eraserRegistryClass = implode('\\', ['Capell', 'PrivacyCenter', 'Support', 'PrivacySubjectEraserRegistry']);
-        $exporterRegistryClass = implode('\\', ['Capell', 'PrivacyCenter', 'Support', 'PrivacySubjectExporterRegistry']);
-
-        if (class_exists($eraserRegistryClass) && $this->app->bound($eraserRegistryClass)) {
-            $eraserRegistry = $this->app->make($eraserRegistryClass);
-
-            if (is_object($eraserRegistry) && method_exists($eraserRegistry, 'register')) {
-                $eraserRegistry->register(
-                    'email-studio',
-                    static fn (Model $subject): int => EraseEmailStudioPrivacyDataAction::run($subject),
-                );
-            }
-        }
-
-        if (class_exists($exporterRegistryClass) && $this->app->bound($exporterRegistryClass)) {
-            $exporterRegistry = $this->app->make($exporterRegistryClass);
-
-            if (is_object($exporterRegistry) && method_exists($exporterRegistry, 'register')) {
-                $exporterRegistry->register(
-                    'email-studio',
-                    static fn (Model $subject): array => BuildEmailStudioPrivacyExportAction::run($subject),
-                );
-            }
-        }
+        $this->app->tag([EmailStudioPrivacyContributor::class], PrivacySubjectRegistry::EXPORTER_TAG);
+        $this->app->tag([EmailStudioPrivacyContributor::class], PrivacySubjectRegistry::ERASER_TAG);
 
         return $this;
     }
@@ -347,13 +323,6 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
             }
 
             return Limit::perMinute($perMinute)->by((string) $request->ip());
-        });
-
-        RateLimiter::for('capell-email-studio-provider-events', static function (Request $request): Limit {
-            $perMinute = config('capell-email-studio.webhook_rate_limit', 120);
-
-            return Limit::perMinute(is_numeric($perMinute) ? max(1, (int) $perMinute) : 120)
-                ->by(hash('sha256', $request->route('token') . '|' . $request->ip()));
         });
 
         return $this;

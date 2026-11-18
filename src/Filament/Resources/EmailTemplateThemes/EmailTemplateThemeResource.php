@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace Capell\EmailStudio\Filament\Resources\EmailTemplateThemes;
 
 use BackedEnum;
+use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
+use Capell\Core\Models\Site;
+use Capell\Core\Support\Permissions\SiteAccess;
+use Capell\EmailStudio\Actions\AuthorizeEmailProfileSiteAction;
 use Capell\EmailStudio\Actions\CaptureEmailTemplateThemeScreenshotAction;
 use Capell\EmailStudio\Actions\CreateDefaultEmailTemplateThemeAction;
 use Capell\EmailStudio\Contracts\CapturesEmailTemplateThemeScreenshots;
+use Capell\EmailStudio\Filament\Clusters\EmailStudioCluster;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateThemes\Pages\CreateEmailTemplateTheme;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateThemes\Pages\EditEmailTemplateTheme;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateThemes\Pages\ListEmailTemplateThemes;
@@ -17,6 +22,7 @@ use Capell\EmailStudio\Providers\EmailStudioServiceProvider;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -26,11 +32,14 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Override;
 
 final class EmailTemplateThemeResource extends Resource
 {
-    protected static ?string $slug = 'email-studio/template-themes';
+    protected static ?string $cluster = EmailStudioCluster::class;
+
+    protected static ?string $slug = 'template-themes';
 
     protected static ?string $model = EmailTemplateTheme::class;
 
@@ -44,11 +53,14 @@ final class EmailTemplateThemeResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('site_scope_key')
+            Select::make('site_id')
                 ->label(__('capell-email-studio::templates.fields.site_scope'))
-                ->default('global')
-                ->required()
-                ->maxLength(255),
+                ->helperText(__('capell-email-studio::templates.helpers.site_scope'))
+                ->options(fn (): array => self::siteOptions())
+                ->placeholder(__('capell-email-studio::templates.fields.global_site'))
+                ->selectablePlaceholder(fn (): bool => self::actorIsGlobal())
+                ->required(fn (): bool => ! self::actorIsGlobal())
+                ->searchable(),
             TextInput::make('key')
                 ->label(__('capell-email-studio::templates.fields.key'))
                 ->required()
@@ -129,8 +141,10 @@ final class EmailTemplateThemeResource extends Resource
                 Action::make('make_default')
                     ->label(__('capell-email-studio::templates.actions.make_default'))
                     ->icon('heroicon-o-star')
-                    ->visible(fn (EmailTemplateTheme $record): bool => ! $record->is_default)
+                    ->visible(fn (EmailTemplateTheme $record): bool => ! $record->is_default && self::canEdit($record))
                     ->action(function (EmailTemplateTheme $record): void {
+                        AuthorizeEmailProfileSiteAction::run($record->site_id);
+
                         CreateDefaultEmailTemplateThemeAction::run(
                             siteId: $record->site_id,
                             siteScopeKey: $record->site_scope_key,
@@ -150,6 +164,8 @@ final class EmailTemplateThemeResource extends Resource
                     ->icon('heroicon-o-camera')
                     ->visible(fn (): bool => self::hasScreenshotAdapter())
                     ->action(function (EmailTemplateTheme $record): void {
+                        AuthorizeEmailProfileSiteAction::run($record->site_id);
+
                         CaptureEmailTemplateThemeScreenshotAction::run($record);
 
                         Notification::make('email-template-theme-screenshot-captured')
@@ -161,16 +177,44 @@ final class EmailTemplateThemeResource extends Resource
             ]);
     }
 
+    /**
+     * Rows follow the signed-in administrator's sites; a global theme is visible to global administrators only.
+     */
+    #[Override]
+    public static function getEloquentQuery(): Builder
+    {
+        return SiteScope::applyForCurrentActor(parent::getEloquentQuery(), denyWhenMissingActor: true);
+    }
+
+    /**
+     * The scope key follows the chosen site. A global theme keeps a custom scope key set by an integration.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withSiteScope(array $data, ?EmailTemplateTheme $record = null): array
+    {
+        $siteId = is_numeric($data['site_id'] ?? null) ? (int) $data['site_id'] : null;
+
+        if ($record instanceof EmailTemplateTheme) {
+            AuthorizeEmailProfileSiteAction::run($record->site_id);
+        }
+
+        AuthorizeEmailProfileSiteAction::run($siteId);
+
+        $existing = $record?->site_scope_key;
+        $keepsCustomKey = $record instanceof EmailTemplateTheme && $record->site_id === null && is_string($existing) && $existing !== '';
+
+        $data['site_id'] = $siteId;
+        $data['site_scope_key'] = $siteId !== null ? 'site:' . $siteId : ($keepsCustomKey ? $existing : 'global');
+
+        return $data;
+    }
+
     #[Override]
     public static function getNavigationLabel(): string
     {
         return (string) __('capell-email-studio::templates.navigation.themes');
-    }
-
-    #[Override]
-    public static function getNavigationGroup(): string
-    {
-        return (string) __('capell-email-studio::generic.email_studio');
     }
 
     #[Override]
@@ -202,6 +246,23 @@ final class EmailTemplateThemeResource extends Resource
             'create' => CreateEmailTemplateTheme::route('/create'),
             'edit' => EditEmailTemplateTheme::route('/{record}/edit'),
         ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function siteOptions(): array
+    {
+        return SiteAccess::current()->query(Site::class)->ordered()->get()
+            ->mapWithKeys(static fn (Site $site): array => [$site->id => (string) $site->name])
+            ->all();
+    }
+
+    private static function actorIsGlobal(): bool
+    {
+        $actor = auth()->user();
+
+        return $actor !== null && SiteAccess::forActor($actor)->isGlobal();
     }
 
     private static function hasScreenshotAdapter(): bool

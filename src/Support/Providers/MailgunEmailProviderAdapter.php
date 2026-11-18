@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Support\Providers;
 
-use Capell\EmailStudio\Contracts\TracksProcessedProviderWebhooks;
 use Capell\EmailStudio\Contracts\VerifiesProviderWebhooks;
 use Capell\EmailStudio\Data\ProviderWebhookEventData;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
-use Illuminate\Support\Facades\Cache;
 use Override;
 
 /** Sends through Laravel's Mailgun mailer and reads Mailgun's signed event webhooks. */
-class MailgunEmailProviderAdapter extends SmtpEmailProviderAdapter implements TracksProcessedProviderWebhooks, VerifiesProviderWebhooks
+class MailgunEmailProviderAdapter extends SmtpEmailProviderAdapter implements VerifiesProviderWebhooks
 {
     public function verifyWebhook(EmailProfile $profile, string $payload, array $headers): bool
     {
@@ -30,22 +28,6 @@ class MailgunEmailProviderAdapter extends SmtpEmailProviderAdapter implements Tr
         }
 
         return hash_equals(hash_hmac('sha256', $timestamp . $token, $signingKey), $expected);
-    }
-
-    public function hasProcessedWebhook(array $payload): bool
-    {
-        $key = $this->nonceKey($payload);
-
-        return $key !== null && Cache::has($key);
-    }
-
-    public function markWebhookProcessed(array $payload): void
-    {
-        $key = $this->nonceKey($payload);
-
-        if ($key !== null) {
-            Cache::put($key, true, now()->addSeconds(ProviderWebhookTimestamp::toleranceSeconds()));
-        }
     }
 
     #[Override]
@@ -90,13 +72,5 @@ class MailgunEmailProviderAdapter extends SmtpEmailProviderAdapter implements Tr
     protected function providerKey(): string
     {
         return 'mailgun';
-    }
-
-    /** @param array<string, mixed> $payload */
-    private function nonceKey(array $payload): ?string
-    {
-        $token = data_get($payload, 'signature.token');
-
-        return is_string($token) && $token !== '' ? 'capell-email-studio:mailgun-token:' . hash('sha256', $token) : null;
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Providers;
 
+use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\RegistersInstalledRuntime;
 use Capell\EmailStudio\Actions\BuildAuthEmailMailMessageAction;
 use Capell\EmailStudio\Actions\RegisterAuthEmailTemplatesAction;
@@ -231,6 +232,10 @@ class AuthEmailServiceProvider extends ServiceProvider
 
     private function enabled(string $setting): bool
     {
+        if (! CapellCore::isPackageEnabled(EmailStudioServiceProvider::$packageName)) {
+            return false;
+        }
+
         try {
             if ($this->app->bound(EmailStudioSettings::class)) {
                 /** @var EmailStudioSettings $settings */

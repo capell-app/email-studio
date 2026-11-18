@@ -16,7 +16,10 @@ use Override;
  * @property int $id
  * @property int|null $site_id
  * @property string|null $site_scope_key
+ * @property string $name
+ * @property bool $is_default
  * @property EmailProviderType $provider
+ * @property string|null $webhook_endpoint_token_hash
  * @property string $from_email
  * @property string|null $from_name
  * @property string|null $reply_to_email
@@ -47,6 +50,16 @@ class EmailProfile extends Model
         'provider_settings',
     ];
 
+    /**
+     * Credentials and the endpoint token hash must never reach serialised output.
+     *
+     * @var list<string>
+     */
+    protected $hidden = [
+        'webhook_endpoint_token_hash',
+        'provider_settings',
+    ];
+
     protected static string $factory = EmailProfileFactory::class;
 
     #[Override]
@@ -55,6 +68,29 @@ class EmailProfile extends Model
         $tableName = config('capell-email-studio.tables.profiles');
 
         return TableName::resolve(is_string($tableName) ? $tableName : 'email_profiles');
+    }
+
+    public function hasWebhookCredentials(): bool
+    {
+        $provider = $this->provider;
+        $settings = is_array($this->provider_settings) ? $this->provider_settings : [];
+
+        foreach ($provider->webhookSecretKeys() as $key) {
+            if (! is_string($settings[$key] ?? null) || $settings[$key] === '') {
+                return false;
+            }
+        }
+
+        if ($provider === EmailProviderType::Ses) {
+            return is_string($settings['sns_topic_arn'] ?? null) && $settings['sns_topic_arn'] !== '';
+        }
+
+        return $provider !== EmailProviderType::Fake;
+    }
+
+    public function hasWebhookEndpoint(): bool
+    {
+        return is_string($this->webhook_endpoint_token_hash) && $this->webhook_endpoint_token_hash !== '';
     }
 
     /**

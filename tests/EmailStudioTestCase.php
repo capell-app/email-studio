@@ -22,6 +22,10 @@ abstract class EmailStudioTestCase extends AbstractTestCase
     {
         parent::setUp();
 
+        // Record the enabled lifecycle state an installed application holds; forcing the
+        // install flag alone leaves runtime package-state checks reporting it disabled.
+        CapellCore::markPackageInstalled(EmailStudioServiceProvider::$packageName);
+
         /** @var EmailStudioSettingsMigrationProvider $emailStudioSettingsMigrationProvider */
         $emailStudioSettingsMigrationProvider = resolve(EmailStudioSettingsMigrationProvider::class);
 

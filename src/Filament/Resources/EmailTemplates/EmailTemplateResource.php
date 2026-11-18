@@ -8,6 +8,7 @@ use BackedEnum;
 use Capell\Core\Facades\CapellCore;
 use Capell\EmailStudio\Actions\CreateEmailTemplateOverrideAction;
 use Capell\EmailStudio\Enums\EmailVariantStatus;
+use Capell\EmailStudio\Filament\Clusters\EmailStudioCluster;
 use Capell\EmailStudio\Filament\Resources\EmailTemplates\Pages\ListEmailTemplates;
 use Capell\EmailStudio\Filament\Support\EmailTemplateTestActionFactory;
 use Capell\EmailStudio\Models\EmailTemplate;
@@ -27,7 +28,9 @@ use Override;
 
 final class EmailTemplateResource extends Resource
 {
-    protected static ?string $slug = 'email-studio/templates';
+    protected static ?string $cluster = EmailStudioCluster::class;
+
+    protected static ?string $slug = 'templates';
 
     protected static ?string $model = EmailTemplateRegistration::class;
 
@@ -137,12 +140,6 @@ final class EmailTemplateResource extends Resource
     public static function getNavigationLabel(): string
     {
         return (string) __('capell-email-studio::templates.navigation.templates');
-    }
-
-    #[Override]
-    public static function getNavigationGroup(): string
-    {
-        return (string) __('capell-email-studio::generic.email_studio');
     }
 
     #[Override]

@@ -1,10 +1,10 @@
 # Templates And Providers
 
-Email Studio separates template registration, message creation, provider delivery, and provider adapter normalization. Package code should call Actions and registries rather than creating message rows by hand.
+Email Studio separates template registration, message creation, provider delivery, and provider adapter normalisation. Package code should call Actions and registries rather than creating message rows by hand.
 
 ## Register a Template
 
-Use `EmailTemplateRegistry::registerDefinition()` from a service provider when another package needs a static fallback template available to editors. Static definitions should point at package-owned Blade views or literal bodies; database template rows are customizations, not the source of truth.
+Use `EmailTemplateRegistry::registerDefinition()` from a service provider when another package needs a static fallback template available to editors. Static definitions should point at package-owned Blade views or literal bodies; database template rows are customisations, not the source of truth.
 
 ```php
 use Capell\EmailStudio\Data\EmailTemplateDefinitionData;
@@ -88,7 +88,7 @@ Test notifications report provider acceptance, partial acceptance, failure, supp
 
 ## Register a Provider Adapter
 
-Email Studio ships adapters for SMTP, Postmark, Mailgun, Amazon SES and Resend. Each sends through the matching Laravel mailer (set `provider_settings.mailer` to use another name) and reads that provider's own webhook format:
+Email Studio ships adapters for SMTP, Postmark, Mailgun, Amazon SES and Resend. Each sends through the matching Laravel mailer (set `provider_settings.mailer` to use another name) and reads that provider's own webhook format. Set the credentials in the delivery profile form; the keys below are where they are stored:
 
 | Provider        | Webhook verification (`provider_settings`)                                                                                                             | Notes                                                                                                                                                                                                                               |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -102,7 +102,7 @@ Only a permanent bounce or a complaint creates a suppression, because a suppress
 
 Upgrading: the generic webhook signature is now the hex HMAC-SHA256 of `timestamp.body`, with the timestamp in `X-Capell-Email-Studio-Timestamp` (Unix seconds). An integration that signs only the body, or omits the header, receives a 401, and so does a request more than `webhook_tolerance_seconds` from the current time. Replay protection for SES and Mailgun is kept in the application cache, so production needs a cache driver shared by every server (Redis, database or Memcached); a per-server cache only ignores replays that reach the server that processed the original.
 
-Provider adapters implement `EmailProviderAdapter`. They handle outbound delivery and normalize provider webhook payloads. An adapter with its own signature scheme also implements `VerifiesProviderWebhooks`, and one whose webhook can report several recipients implements `NormalizesProviderWebhookBatches`. Email Studio exposes a throttled provider-event endpoint for each configured delivery profile; it resolves the profile token, validates the provider credential, records the normalized event idempotently, updates the matching recipient status, and suppresses bounced or complained addresses. Inbound-reply normalizers and storage are available for provider integrations, but this package does not expose an inbound-reply ingestion route.
+Provider adapters implement `EmailProviderAdapter`. They handle outbound delivery and normalise provider webhook payloads. An adapter with its own signature scheme also implements `VerifiesProviderWebhooks`, and one whose webhook can report several recipients implements `NormalizesProviderWebhookBatches`. Email Studio exposes a throttled provider-event endpoint for each configured delivery profile; it resolves the profile token, validates the provider credential, records the normalised event idempotently, updates the matching recipient status, and suppresses bounced or complained addresses. Inbound-reply normalisers and storage are available for provider integrations, but this package does not expose an inbound-reply ingestion route.
 
 ```php
 use Capell\EmailStudio\Contracts\EmailProviderAdapter;
@@ -151,7 +151,7 @@ $this->app->afterResolving(EmailProviderRegistry::class, static function (EmailP
 });
 ```
 
-Use a new `EmailProviderType` case before registering a real provider. The `Fake` case is for local/test behavior.
+Use a new `EmailProviderType` case before registering a real provider. The `Fake` case is for local/test behaviour.
 
 ## Config Keys
 
@@ -170,4 +170,4 @@ Use a new `EmailProviderType` case before registering a real provider. The `Fake
 | `capell-email-studio.tracking_rate_limit`          | Open-pixel requests allowed per minute for each message from one address (one address may make 20 times that across all messages). Click redirects are limited only at a ceiling far above ordinary use (20 times that per link and address), so a replayed link is stopped without a recipient ever seeing a 429. Can be set with `CAPELL_EMAIL_STUDIO_TRACKING_RATE_LIMIT`. |
 | `capell-email-studio.uncertain_resolution_minutes` | How long a message whose provider outcome is unknown waits for provider events before the scheduled `capell-email-studio:reconcile-uncertain` marks it failed.                                                                                                                                                                                                                |
 
-Table-name keys are part of install and migration behavior. Document them in migration notes rather than setup prose unless a host app needs custom table names.
+Table-name keys are part of install and migration behaviour. Document them in migration notes rather than setup prose unless a host app needs custom table names.

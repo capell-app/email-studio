@@ -6,7 +6,7 @@ return [
     'commands' => [
         'positive_integer' => 'The :option option must be a positive integer.',
         'reconcile_uncertain' => [
-            'summary' => 'Settled :reconciled message(s) from provider events and marked :failed message(s) with no provider evidence as failed.',
+            'summary' => 'Messages settled from provider events: :reconciled. Messages marked as failed because they have no provider evidence: :failed.',
         ],
         'prune_bodies' => [
             'dry_run' => 'Dry run only. No rendered email bodies were changed.',
@@ -71,6 +71,6 @@ return [
         ],
     ],
     'delivery' => [
-        'uncertain_expired' => 'The provider never confirmed whether this message was sent. Check the provider\'s activity log before sending it again, so the recipient does not get it twice.',
+        'uncertain_expired' => "The provider never confirmed whether this message was sent. Check the provider's activity log before sending it again, so the recipient does not get it twice.",
     ],
 ];

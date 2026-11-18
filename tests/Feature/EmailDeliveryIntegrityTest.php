@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Models\InboundWebhookEvent;
 use Capell\EmailStudio\Actions\BuildAuthEmailMailMessageAction;
 use Capell\EmailStudio\Actions\CheckEmailSuppressionAction;
 use Capell\EmailStudio\Actions\EraseEmailStudioPrivacyDataAction;
@@ -19,12 +20,14 @@ use Capell\EmailStudio\Models\EmailRecipient;
 use Capell\EmailStudio\Models\EmailSuppression;
 use Capell\EmailStudio\Models\SentEmail;
 use Capell\EmailStudio\Support\EmailProviderRegistry;
+use Capell\EmailStudio\Webhooks\EmailStudioWebhookHandler;
 use Capell\Tests\AbstractTestCase;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mime\Email;
@@ -67,6 +70,16 @@ function postDeliveryIntegrityWebhook(AbstractTestCase $testCase, string $body, 
 }
 
 /**
+ * Amazon SNS posts its JSON labelled text/plain.
+ *
+ * @return TestResponse<Response>
+ */
+function postSnsDeliveryIntegrityWebhook(AbstractTestCase $testCase, string $body): TestResponse
+{
+    return postDeliveryIntegrityWebhook($testCase, $body, ['CONTENT_TYPE' => 'text/plain; charset=UTF-8']);
+}
+
+/**
  * @param  array<string, mixed>  $payload
  * @return TestResponse<Response>
  */
@@ -83,7 +96,7 @@ it('suppresses an address only for a permanent Postmark bounce, never for a soft
     foreach (['SoftBounce', 'Transient', 'DnsError'] as $type) {
         postmarkDeliveryIntegrityWebhook($this, [
             'RecordType' => 'Bounce', 'Type' => $type, 'Inactive' => false, 'MessageID' => 'message-1', 'Email' => 'reader@example.test', 'ID' => $type,
-        ])->assertOk();
+        ])->assertSuccessful();
     }
 
     expect(EmailSuppression::query()->count())->toBe(0)
@@ -92,7 +105,7 @@ it('suppresses an address only for a permanent Postmark bounce, never for a soft
 
     postmarkDeliveryIntegrityWebhook($this, [
         'RecordType' => 'Bounce', 'Type' => 'HardBounce', 'Inactive' => true, 'MessageID' => 'message-1', 'Email' => 'reader@example.test', 'ID' => 'hard',
-    ])->assertOk();
+    ])->assertSuccessful();
 
     expect(EmailSuppression::query()->sole()->reason)->toBe(SuppressionReason::Bounce)
         ->and($recipient->refresh()->status)->toBe(EmailRecipientStatus::Bounced);
@@ -102,14 +115,14 @@ it('records unsubscribes and ignores event types it does not know instead of cal
     [, $recipient] = deliveryIntegrityRecipient(EmailProviderType::Postmark, ['webhook_username' => 'hook', 'webhook_password' => 'secret']);
     $recipient->forceFill(['status' => EmailRecipientStatus::Queued])->save();
 
-    postmarkDeliveryIntegrityWebhook($this, ['RecordType' => 'SomethingNew', 'MessageID' => 'message-1', 'Recipient' => 'reader@example.test'])->assertOk();
+    postmarkDeliveryIntegrityWebhook($this, ['RecordType' => 'SomethingNew', 'MessageID' => 'message-1', 'Recipient' => 'reader@example.test'])->assertSuccessful();
 
     expect(EmailEvent::query()->count())->toBe(0)
         ->and($recipient->refresh()->status)->toBe(EmailRecipientStatus::Queued);
 
     postmarkDeliveryIntegrityWebhook($this, [
         'RecordType' => 'SubscriptionChange', 'SuppressSending' => true, 'MessageID' => 'message-1', 'Recipient' => 'reader@example.test',
-    ])->assertOk();
+    ])->assertSuccessful();
 
     // An unsubscribe is a choice about marketing mail: it is kept as an event and must not silence
     // receipts, form notifications or password resets, which the suppression list would.
@@ -123,13 +136,13 @@ it('still suppresses an address after a complaint while an unsubscribe leaves tr
 
     postmarkDeliveryIntegrityWebhook($this, [
         'RecordType' => 'SubscriptionChange', 'SuppressSending' => true, 'MessageID' => 'message-1', 'Recipient' => $recipient->email,
-    ])->assertOk();
+    ])->assertSuccessful();
 
     expect(CheckEmailSuppressionAction::run($recipient->email))->toBeFalse();
 
     postmarkDeliveryIntegrityWebhook($this, [
         'RecordType' => 'SpamComplaint', 'MessageID' => 'message-1', 'Recipient' => $recipient->email,
-    ])->assertOk();
+    ])->assertSuccessful();
 
     expect(CheckEmailSuppressionAction::run($recipient->email))->toBeTrue();
 });
@@ -139,17 +152,17 @@ it('rejects a stale or untimestamped Capell webhook signature', function (): voi
     $body = json_encode(['id' => 'evt', 'event' => 'delivered', 'message_id' => 'message-1'], JSON_THROW_ON_ERROR);
     $stale = now()->subMinutes(10)->getTimestamp();
 
-    postDeliveryIntegrityWebhook($this, $body, ['HTTP_X_CAPELL_EMAIL_STUDIO_SIGNATURE' => hash_hmac('sha256', $body, 'shared')])->assertUnauthorized();
+    postDeliveryIntegrityWebhook($this, $body, ['HTTP_X_CAPELL_EMAIL_STUDIO_SIGNATURE' => hash_hmac('sha256', $body, 'shared')])->assertStatus(400);
     postDeliveryIntegrityWebhook($this, $body, [
         'HTTP_X_CAPELL_EMAIL_STUDIO_TIMESTAMP' => (string) $stale,
         'HTTP_X_CAPELL_EMAIL_STUDIO_SIGNATURE' => hash_hmac('sha256', $stale . '.' . $body, 'shared'),
-    ])->assertUnauthorized();
+    ])->assertStatus(400);
 
     $now = now()->getTimestamp();
     postDeliveryIntegrityWebhook($this, $body, [
         'HTTP_X_CAPELL_EMAIL_STUDIO_TIMESTAMP' => (string) $now,
         'HTTP_X_CAPELL_EMAIL_STUDIO_SIGNATURE' => hash_hmac('sha256', $now . '.' . $body, 'shared'),
-    ])->assertOk();
+    ])->assertSuccessful();
 
     expect(EmailEvent::query()->sole()->type)->toBe(EmailEventType::Delivered);
 });
@@ -172,11 +185,11 @@ it('verifies Mailgun signatures and treats a temporary failure as a delay', func
         ], JSON_THROW_ON_ERROR);
     };
 
-    postDeliveryIntegrityWebhook($this, $signed(['id' => 'forged', 'event' => 'delivered', 'recipient' => 'reader@example.test'], 'wrong-key'), [])->assertUnauthorized();
+    postDeliveryIntegrityWebhook($this, $signed(['id' => 'forged', 'event' => 'delivered', 'recipient' => 'reader@example.test'], 'wrong-key'), [])->assertStatus(400);
     postDeliveryIntegrityWebhook($this, $signed([
         'id' => 'temp', 'event' => 'failed', 'severity' => 'temporary', 'recipient' => 'reader@example.test',
         'message' => ['headers' => ['message-id' => 'message-1']],
-    ]), [])->assertOk();
+    ]), [])->assertSuccessful();
 
     expect(EmailSuppression::query()->count())->toBe(0)
         ->and(EmailEvent::query()->sole()->type)->toBe(EmailEventType::Deferred);
@@ -184,7 +197,7 @@ it('verifies Mailgun signatures and treats a temporary failure as a delay', func
     postDeliveryIntegrityWebhook($this, $signed([
         'id' => 'perm', 'event' => 'failed', 'severity' => 'permanent', 'recipient' => 'reader@example.test',
         'message' => ['headers' => ['message-id' => 'message-1']],
-    ]), [])->assertOk();
+    ]), [])->assertSuccessful();
 
     expect(EmailSuppression::query()->sole()->reason)->toBe(SuppressionReason::Bounce)
         ->and($recipient->refresh()->status)->toBe(EmailRecipientStatus::Bounced);
@@ -205,13 +218,13 @@ it('verifies Resend Svix signatures and treats a transient bounce as a delay', f
     };
     $bounce = static fn (string $type): array => ['type' => 'email.bounced', 'data' => ['email_id' => 'message-1', 'to' => ['reader@example.test'], 'bounce' => ['type' => $type]]];
 
-    $send($bounce('Permanent'), 'other-key')->assertUnauthorized();
-    $send($bounce('Permanent'), timestamp: now()->subHour()->getTimestamp())->assertUnauthorized();
-    $send($bounce('Transient'))->assertOk();
+    $send($bounce('Permanent'), 'other-key')->assertStatus(400);
+    $send($bounce('Permanent'), timestamp: now()->subHour()->getTimestamp())->assertStatus(400);
+    $send($bounce('Transient'))->assertSuccessful();
 
     expect(EmailSuppression::query()->count())->toBe(0);
 
-    $send($bounce('Permanent'))->assertOk();
+    $send($bounce('Permanent'))->assertSuccessful();
 
     expect(EmailSuppression::query()->sole()->reason)->toBe(SuppressionReason::Bounce);
 });
@@ -226,9 +239,9 @@ it('rejects SES notifications that are not signed by Amazon for the configured t
 
     Http::fake(['*' => Http::response('not a certificate')]);
 
-    postDeliveryIntegrityWebhook($this, $notification('arn:aws:sns:eu-west-1:999:other', 'https://sns.eu-west-1.amazonaws.com/cert.pem'), [])->assertUnauthorized();
-    postDeliveryIntegrityWebhook($this, $notification('arn:aws:sns:eu-west-1:123:ses-events', 'https://attacker.example/cert.pem'), [])->assertUnauthorized();
-    postDeliveryIntegrityWebhook($this, $notification('arn:aws:sns:eu-west-1:123:ses-events', 'https://sns.eu-west-1.amazonaws.com/cert.pem'), [])->assertUnauthorized();
+    postSnsDeliveryIntegrityWebhook($this, $notification('arn:aws:sns:eu-west-1:999:other', 'https://sns.eu-west-1.amazonaws.com/cert.pem'))->assertStatus(400);
+    postSnsDeliveryIntegrityWebhook($this, $notification('arn:aws:sns:eu-west-1:123:ses-events', 'https://attacker.example/cert.pem'))->assertStatus(400);
+    postSnsDeliveryIntegrityWebhook($this, $notification('arn:aws:sns:eu-west-1:123:ses-events', 'https://sns.eu-west-1.amazonaws.com/cert.pem'))->assertStatus(400);
 
     Http::assertNotSent(static fn ($request): bool => str_contains($request->url(), 'attacker.example'));
     expect(EmailSuppression::query()->count())->toBe(0);
@@ -374,13 +387,13 @@ it('accepts a validly signed SES notification and records its event', function (
     Http::fake([$url => Http::response($signer['certificate'])]);
     $message = snsTestNotification($signer['sign'], 'sns-happy', now()->getTimestamp(), $url);
 
-    postDeliveryIntegrityWebhook($this, json_encode($message, JSON_THROW_ON_ERROR), [])->assertOk();
+    postSnsDeliveryIntegrityWebhook($this, json_encode($message, JSON_THROW_ON_ERROR))->assertSuccessful();
 
     expect(EmailEvent::query()->sole()->type)->toBe(EmailEventType::Delivered);
 
     // A tampered body no longer matches the string that was signed.
     $tampered = [...$message, 'MessageId' => 'sns-tampered'];
-    postDeliveryIntegrityWebhook($this, json_encode($tampered, JSON_THROW_ON_ERROR), [])->assertUnauthorized();
+    postSnsDeliveryIntegrityWebhook($this, json_encode($tampered, JSON_THROW_ON_ERROR))->assertStatus(400);
 });
 
 it('accepts a late SNS retry inside the SNS window once, ignores a replay and rejects an expired one', function (): void {
@@ -390,16 +403,16 @@ it('accepts a late SNS retry inside the SNS window once, ignores a replay and re
     Http::fake([$url => Http::response($signer['certificate'])]);
     $late = json_encode(snsTestNotification($signer['sign'], 'sns-late', now()->subMinutes(10)->getTimestamp(), $url), JSON_THROW_ON_ERROR);
 
-    postDeliveryIntegrityWebhook($this, $late, [])->assertOk();
+    postSnsDeliveryIntegrityWebhook($this, $late)->assertSuccessful();
     expect(EmailEvent::query()->count())->toBe(1);
 
     // The same MessageId again is acknowledged but not processed, even with the stored event gone.
     EmailEvent::query()->delete();
-    postDeliveryIntegrityWebhook($this, $late, [])->assertOk();
+    postSnsDeliveryIntegrityWebhook($this, $late)->assertSuccessful();
     expect(EmailEvent::query()->count())->toBe(0);
 
     $expired = json_encode(snsTestNotification($signer['sign'], 'sns-expired', now()->subDays(2)->getTimestamp(), $url), JSON_THROW_ON_ERROR);
-    postDeliveryIntegrityWebhook($this, $expired, [])->assertUnauthorized();
+    postSnsDeliveryIntegrityWebhook($this, $expired)->assertStatus(400);
 });
 
 it('rejects a stale Mailgun webhook and ignores a replay of a processed one', function (): void {
@@ -410,15 +423,15 @@ it('rejects a stale Mailgun webhook and ignores a replay of a processed one', fu
     ], JSON_THROW_ON_ERROR);
 
     // Signed correctly but ten minutes old: outside the five-minute window.
-    postDeliveryIntegrityWebhook($this, $signed('stale-token', now()->subMinutes(10)->getTimestamp()), [])->assertUnauthorized();
+    postDeliveryIntegrityWebhook($this, $signed('stale-token', now()->subMinutes(10)->getTimestamp()), [])->assertStatus(400);
     expect(EmailEvent::query()->count())->toBe(0);
 
     $fresh = $signed('fresh-token', now()->getTimestamp());
-    postDeliveryIntegrityWebhook($this, $fresh, [])->assertOk();
+    postDeliveryIntegrityWebhook($this, $fresh, [])->assertSuccessful();
     expect(EmailEvent::query()->count())->toBe(1);
 
     EmailEvent::query()->delete();
-    postDeliveryIntegrityWebhook($this, $fresh, [])->assertOk();
+    postDeliveryIntegrityWebhook($this, $fresh, [])->assertSuccessful();
     expect(EmailEvent::query()->count())->toBe(0);
 });
 
@@ -436,44 +449,54 @@ function failFirstProviderEventStore(): void
     });
 }
 
-it('stores an SES event exactly once when the provider retries after a storage failure', function (): void {
+it('stores an SES event exactly once when its handler fails once and is run again', function (): void {
     deliveryIntegrityRecipient(EmailProviderType::Ses, ['sns_topic_arn' => 'arn:aws:sns:eu-west-1:123:ses-events']);
     $signer = snsTestSigner();
     $url = 'https://sns.eu-west-1.amazonaws.com/failure.pem';
     Http::fake([$url => Http::response($signer['certificate'])]);
     $body = json_encode(snsTestNotification($signer['sign'], 'sns-failure', now()->getTimestamp(), $url), JSON_THROW_ON_ERROR);
+    Queue::fake();
+
+    postSnsDeliveryIntegrityWebhook($this, $body)->assertStatus(Response::HTTP_ACCEPTED);
+    $webhookEvent = InboundWebhookEvent::query()->sole();
     failFirstProviderEventStore();
 
-    postDeliveryIntegrityWebhook($this, $body, [])->assertStatus(500);
-    expect(EmailEvent::query()->count())->toBe(0);
+    expect(static fn () => (new EmailStudioWebhookHandler)->handle($webhookEvent))->toThrow(RuntimeException::class)
+        ->and(EmailEvent::query()->count())->toBe(0);
 
-    postDeliveryIntegrityWebhook($this, $body, [])->assertOk();
+    (new EmailStudioWebhookHandler)->handle($webhookEvent);
     expect(EmailEvent::query()->count())->toBe(1);
 
-    // Now that it is stored, a replay is acknowledged and ignored.
-    EmailEvent::query()->delete();
-    postDeliveryIntegrityWebhook($this, $body, [])->assertOk();
-    expect(EmailEvent::query()->count())->toBe(0);
+    // Core ignores a redelivery of a stored event, and running the handler again changes nothing.
+    postSnsDeliveryIntegrityWebhook($this, $body)->assertSuccessful();
+    (new EmailStudioWebhookHandler)->handle($webhookEvent);
+    expect(EmailEvent::query()->count())->toBe(1)
+        ->and(InboundWebhookEvent::query()->count())->toBe(1);
 });
 
-it('stores a Mailgun event exactly once when the provider retries after a storage failure', function (): void {
+it('stores a Mailgun event exactly once when its handler fails once and is run again', function (): void {
     deliveryIntegrityRecipient(EmailProviderType::Mailgun, ['webhook_signing_key' => 'mg-key']);
     $timestamp = now()->getTimestamp();
     $body = json_encode([
         'signature' => ['timestamp' => (string) $timestamp, 'token' => 'failure-token', 'signature' => hash_hmac('sha256', $timestamp . 'failure-token', 'mg-key')],
         'event-data' => ['id' => 'evt-failure', 'event' => 'delivered', 'recipient' => 'reader@example.test', 'message' => ['headers' => ['message-id' => 'message-1']]],
     ], JSON_THROW_ON_ERROR);
+    Queue::fake();
+
+    postDeliveryIntegrityWebhook($this, $body, [])->assertStatus(Response::HTTP_ACCEPTED);
+    $webhookEvent = InboundWebhookEvent::query()->sole();
     failFirstProviderEventStore();
 
-    postDeliveryIntegrityWebhook($this, $body, [])->assertStatus(500);
-    expect(EmailEvent::query()->count())->toBe(0);
+    expect(static fn () => (new EmailStudioWebhookHandler)->handle($webhookEvent))->toThrow(RuntimeException::class)
+        ->and(EmailEvent::query()->count())->toBe(0);
 
-    postDeliveryIntegrityWebhook($this, $body, [])->assertOk();
+    (new EmailStudioWebhookHandler)->handle($webhookEvent);
     expect(EmailEvent::query()->count())->toBe(1);
 
-    EmailEvent::query()->delete();
-    postDeliveryIntegrityWebhook($this, $body, [])->assertOk();
-    expect(EmailEvent::query()->count())->toBe(0);
+    postDeliveryIntegrityWebhook($this, $body, [])->assertSuccessful();
+    (new EmailStudioWebhookHandler)->handle($webhookEvent);
+    expect(EmailEvent::query()->count())->toBe(1)
+        ->and(InboundWebhookEvent::query()->count())->toBe(1);
 });
 
 it('confirms an SES subscription only at an Amazon address and never follows a redirect', function (): void {
@@ -504,13 +527,13 @@ it('confirms an SES subscription only at an Amazon address and never follows a r
         return json_encode($message, JSON_THROW_ON_ERROR);
     };
 
-    postDeliveryIntegrityWebhook($this, $confirmation('confirm-valid', $amazon), [])->assertOk();
+    postSnsDeliveryIntegrityWebhook($this, $confirmation('confirm-valid', $amazon))->assertSuccessful();
     Http::assertSent(static fn ($request): bool => $request->url() === $amazon);
 
-    postDeliveryIntegrityWebhook($this, $confirmation('confirm-foreign', 'https://attacker.example/confirm'), [])->assertOk();
+    postSnsDeliveryIntegrityWebhook($this, $confirmation('confirm-foreign', 'https://attacker.example/confirm'))->assertSuccessful();
     Http::assertNotSent(static fn ($request): bool => str_contains($request->url(), 'attacker.example'));
 
-    postDeliveryIntegrityWebhook($this, $confirmation('confirm-redirect', $redirecting), [])->assertOk();
+    postSnsDeliveryIntegrityWebhook($this, $confirmation('confirm-redirect', $redirecting))->assertSuccessful();
     Http::assertSent(static fn ($request): bool => $request->url() === $redirecting);
     Http::assertNotSent(static fn ($request): bool => str_contains($request->url(), 'attacker.example'));
     expect(EmailEvent::query()->count())->toBe(0);

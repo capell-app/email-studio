@@ -1,6 +1,6 @@
 {
     "name": "capell-app/email-studio",
-    "description": "Email Studio is Capell's transactional-email engine: site-scoped reusable templates with safe placeholder rendering, pluggable delivery profiles and provider adapters, suppression enforcement, and a queued, auditable per-recipient send pipeline.",
+    "description": "System email templates for each language, with a delivery log and bounce handling for Capell sites.",
     "keywords": [
         "capell",
         "email",
@@ -21,9 +21,12 @@
     "require": {
         "php": "^8.4",
         "capell-app/admin": "^1.0.66",
-        "capell-app/core": "^1.0.75",
+        "capell-app/core": "^1.0.78",
         "capell-app/frontend": "^1.0",
         "jdavidbakr/mail-tracker": "^8.1"
+    },
+    "conflict": {
+        "capell-app/privacy-center": "<1.1.10"
     },
     "require-dev": {
         "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",

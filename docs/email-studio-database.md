@@ -13,7 +13,7 @@ Email Studio owns its own schema. The tables are designed for auditability first
 | `email_recipients`             | Per-recipient lifecycle state, provider message IDs, failure reasons, and event timestamps.             |
 | `email_events`                 | Provider lifecycle events such as delivered, bounced, complained, opened, clicked, replied, and failed. |
 | `email_replies`                | Inbound reply records linked to messages and recipients.                                                |
-| `email_suppressions`           | Active or released suppressions by normalized email hash and site scope.                                |
+| `email_suppressions`           | Active or released suppressions by normalised email hash and site scope.                                |
 | `email_template_registrations` | Package-owned template definitions and variable contracts.                                              |
 | `email_tracking_tokens`        | Opaque public tokens for open and click tracking.                                                       |
 
@@ -49,11 +49,11 @@ The `capell-email-studio:prune-bodies` command clears rendered HTML and plain-te
 - `sent` when the provider accepts the send;
 - `failed` when provider delivery fails.
 
-The provider-event webhook can subsequently move a matching recipient into `delivered`, `bounced`, `complained`, `opened`, `clicked`, or `replied`. Events are matched by provider message ID first, then the recipient's normalized email within the delivery profile.
+The provider-event webhook can subsequently move a matching recipient into `delivered`, `bounced`, `complained`, `opened`, `clicked`, or `replied`. Events are matched by provider message ID and the recipient's address first (one provider message can reach several recipients), then by the recipient's normalised email within the delivery profile.
 
 ## Suppressions
 
-Suppressions store the original email, normalized email, and a SHA-256 hash of the normalized email.
+Suppressions store the original email, normalised email, and a SHA-256 hash of the normalised email.
 
 The unique key is:
 
@@ -69,7 +69,7 @@ A privacy erasure removes the address from a suppression but keeps its hash, rea
 
 ## Provider Events And Replies
 
-The provider-event webhook is a shipped ingestion path. It normalizes a payload into `ProviderWebhookEventData`, stores it idempotently per email profile and event key, updates a matched recipient, and creates a suppression for permanent bounces and complaints. An unsubscribe is recorded as an event only. Soft bounces are recorded as delayed delivery and never suppress.
+The provider-event webhook is a shipped ingestion path. Core's inbound webhook receiver stores each verified delivery once in `capell_inbound_webhook_events` (encrypted, pruned 30 days after processing) and queues it; Email Studio's handler then normalises a payload into `ProviderWebhookEventData`, stores it idempotently per email profile and event key, updates a matched recipient, and creates a suppression for permanent bounces and complaints, all in one transaction. The unique (profile, idempotency key) on `email_events` keeps a replay harmless after Core has pruned its copy. An unsubscribe is recorded as an event only. Soft bounces are recorded as delayed delivery and never suppress.
 
 A message whose provider outcome is unknown (`uncertain`) is not retried, because the provider may already have sent it. Every fifteen minutes `capell-email-studio:reconcile-uncertain` settles it from provider events; one with no evidence after `uncertain_resolution_minutes` is marked failed so an administrator can check the provider before sending again.
 
@@ -77,7 +77,7 @@ A message whose provider outcome is unknown (`uncertain`) is not retried, becaus
 
 Mail Tracker's open pixel, link rewriting and stored copies are off by default. Email Studio messages are tracked only when their profile's `track_opens` or `track_clicks` is on, and auth mail (verification, password reset and other account emails) is never tracked or stored, because its links are credentials. Stored copies in `sent_emails` keep the recipient, subject, headers and body encrypted, with an address hash for privacy requests; search in the admin matches a whole recipient address.
 
-`email_replies` is ready for provider integrations to persist normalized inbound replies, but Email Studio does not currently expose an inbound-reply ingestion route or action. Do not assume a `replied` event payload creates an `email_replies` row; it records the recipient event state only.
+`email_replies` is ready for provider integrations to persist normalised inbound replies, but Email Studio does not currently expose an inbound-reply ingestion route or action. Do not assume a `replied` event payload creates an `email_replies` row; it records the recipient event state only.
 
 ## Tracking Tokens
 

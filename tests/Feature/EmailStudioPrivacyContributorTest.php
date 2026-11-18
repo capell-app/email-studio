@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Data\Privacy\PrivacySubject;
+use Capell\Core\Enums\PrivacyErasureMode;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\InstalledRuntimeLifecycle;
+use Capell\Core\Support\Privacy\PrivacySubjectRegistry;
 use Capell\EmailStudio\Models\EmailEvent;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
@@ -12,17 +15,13 @@ use Capell\EmailStudio\Models\EmailReply;
 use Capell\EmailStudio\Models\EmailSuppression;
 use Capell\EmailStudio\Models\SentEmail;
 use Capell\EmailStudio\Providers\EmailStudioServiceProvider;
-use Capell\PrivacyCenter\Support\PrivacySubjectEraserRegistry;
-use Capell\PrivacyCenter\Support\PrivacySubjectExporterRegistry;
 use Capell\Tests\Fixtures\Models\User;
 use Illuminate\Support\Facades\DB;
 
-it('exports decrypted and erases subject email records through the privacy registries', function (): void {
-    app()->singleton(PrivacySubjectEraserRegistry::class);
-    app()->singleton(PrivacySubjectExporterRegistry::class);
-
+it('exports decrypted and erases subject email records through Core\'s privacy registry', function (): void {
     CapellCore::forcePackageInstalled(EmailStudioServiceProvider::$packageName);
     app()->instance(InstalledRuntimeLifecycle::class, new InstalledRuntimeLifecycle(app()));
+    app()->forgetInstance(PrivacySubjectRegistry::class);
     app()->register(EmailStudioServiceProvider::class, force: true);
 
     $subject = User::factory()->create(['email' => 'Subject@Example.test']);
@@ -74,21 +73,28 @@ it('exports decrypted and erases subject email records through the privacy regis
     ]);
 
     $storedRecipientEmail = DB::table('email_recipients')->where('id', $recipient->getKey())->value('email');
-    $exportRegistry = app(PrivacySubjectExporterRegistry::class);
-    $eraserRegistry = app(PrivacySubjectEraserRegistry::class);
-    $export = $exportRegistry->export($subject);
+    $registry = resolve(PrivacySubjectRegistry::class);
+    $privacySubject = PrivacySubject::forModel($subject);
+    $export = $registry->export($privacySubject)['email-studio']->data;
+    $result = $registry->erase($privacySubject, PrivacyErasureMode::Delete);
 
     expect($storedRecipientEmail)->not->toBe('Subject@Example.test')
-        ->and($exportRegistry->registeredKeys())->toBe(['email-studio'])
-        ->and($eraserRegistry->registeredKeys())->toBe(['email-studio'])
-        ->and(data_get($export, 'email-studio.messages'))->toHaveCount(2)
-        ->and(data_get($export, 'email-studio.recipients.0.email'))->toBe('Subject@Example.test')
-        ->and(data_get($export, 'email-studio.recipients.0'))->not->toHaveKey('email_hash')
-        ->and(data_get($export, 'email-studio.events.0.provider_payload.recipient'))->toBe('subject@example.test')
-        ->and(data_get($export, 'email-studio.replies.0.body'))->toBe('Private reply body')
-        ->and(data_get($export, 'email-studio.suppressions'))->toHaveCount(1)
-        ->and(data_get($export, 'email-studio.tracked_emails.0.content'))->toBe('Tracked private content')
-        ->and($eraserRegistry->anonymize($subject))->toBe(6)
+        ->and(array_keys($registry->exporters()))->toContain('email-studio')
+        ->and(array_keys($registry->erasers()))->toContain('email-studio')
+        ->and(data_get($export, 'messages'))->toHaveCount(2)
+        ->and(data_get($export, 'recipients.0.email'))->toBe('Subject@Example.test')
+        ->and(data_get($export, 'recipients.0'))->not->toHaveKey('email_hash')
+        ->and(data_get($export, 'events.0.provider_payload.recipient'))->toBe('subject@example.test')
+        ->and(data_get($export, 'replies.0.body'))->toBe('Private reply body')
+        ->and(data_get($export, 'suppressions'))->toHaveCount(1)
+        ->and(data_get($export, 'tracked_emails.0.content'))->toBe('Tracked private content')
+        ->and($result->failures)->toBe([])
+        ->and($result->receipts)->toHaveCount(1)
+        ->and($result->receipts[0]->contributor)->toBe('email-studio')
+        ->and($result->receipts[0]->mode)->toBe(PrivacyErasureMode::Anonymize)
+        ->and($result->receipts[0]->affectedRecords)->toBe(6)
+        ->and($result->receipts[0]->suppressionMarkerRetained)->toBeTrue()
+        ->and($registry->suppressionMarkerContributors($privacySubject))->toContain('email-studio')
         ->and(EmailMessage::query()->whereKey($directMessage->getKey())->exists())->toBeFalse()
         ->and(EmailMessage::query()->whereKey($relatedMessage->getKey())->exists())->toBeTrue()
         ->and(EmailRecipient::query()->whereKey($recipient->getKey())->exists())->toBeFalse()

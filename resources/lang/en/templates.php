@@ -29,6 +29,7 @@ return [
         'default_locale' => 'Default language',
         'default_theme' => 'Default',
         'email' => 'Email address',
+        'global_site' => 'All sites (global)',
         'header_bg_color' => 'Header background',
         'html_body' => 'HTML body',
         'key' => 'Key',
@@ -51,6 +52,9 @@ return [
         'updated_at' => 'Updated',
         'variables' => 'Variables',
         'version' => 'Version',
+    ],
+    'helpers' => [
+        'site_scope' => 'A global theme serves every site and can be managed only by global administrators.',
     ],
     'messages' => [
         'missing_variables' => 'Preview still contains unresolved variables: :variables.',

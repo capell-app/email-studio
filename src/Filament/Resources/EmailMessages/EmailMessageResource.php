@@ -8,6 +8,7 @@ use BackedEnum;
 use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
 use Capell\EmailStudio\Enums\EmailMessageStatus;
+use Capell\EmailStudio\Filament\Clusters\EmailStudioCluster;
 use Capell\EmailStudio\Filament\Resources\EmailMessages\Pages\ListEmailMessages;
 use Capell\EmailStudio\Filament\Resources\EmailMessages\Pages\ViewEmailMessage;
 use Capell\EmailStudio\Models\EmailMessage;
@@ -28,7 +29,9 @@ use Override;
 
 final class EmailMessageResource extends Resource
 {
-    protected static ?string $slug = 'email-studio/delivery-messages';
+    protected static ?string $cluster = EmailStudioCluster::class;
+
+    protected static ?string $slug = 'delivery-messages';
 
     protected static ?string $model = EmailMessage::class;
 
@@ -154,12 +157,6 @@ final class EmailMessageResource extends Resource
     public static function getNavigationLabel(): string
     {
         return (string) __('capell-email-studio::delivery.navigation.delivery_messages');
-    }
-
-    #[Override]
-    public static function getNavigationGroup(): string
-    {
-        return (string) __('capell-email-studio::generic.email_studio');
     }
 
     #[Override]

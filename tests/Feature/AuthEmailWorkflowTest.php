@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Tests\Feature;
 
+use Capell\Core\Facades\CapellCore;
 use Capell\EmailStudio\Actions\BuildAuthEmailMailMessageAction;
 use Capell\EmailStudio\Enums\EmailMessageStatus;
 use Capell\EmailStudio\Enums\EmailProviderType;
@@ -11,6 +12,7 @@ use Capell\EmailStudio\Jobs\SendEmailJob;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Providers\AuthEmailServiceProvider;
+use Capell\EmailStudio\Providers\EmailStudioServiceProvider;
 use Capell\EmailStudio\Settings\EmailStudioSettings;
 use Capell\EmailStudio\Tests\EmailStudioTestCase;
 use Capell\Tests\Fixtures\Models\User;
@@ -37,7 +39,7 @@ use RuntimeException;
 
 final class AuthEmailWorkflowTest extends EmailStudioTestCase
 {
-    /** @var array{(Closure(mixed, string): MailMessage)|Mailable|null, Closure|null, (Closure(mixed, string): MailMessage)|Mailable|null, (Closure(mixed, string): string)|null} */
+    /** @var array{(Closure(mixed, string): (MailMessage|Mailable))|null, Closure|null, (Closure(mixed, string): (MailMessage|Mailable))|null, (Closure(mixed, string): string)|null} */
     private array $originalCallbacks;
 
     #[Test]
@@ -47,6 +49,8 @@ final class AuthEmailWorkflowTest extends EmailStudioTestCase
         $verification = (new VerifyEmail)->toMail($user);
         $reset = new ResetPassword('token-sentinel')->toMail($user);
 
+        $this->assertInstanceOf(MailMessage::class, $verification);
+        $this->assertInstanceOf(MailMessage::class, $reset);
         $this->assertSame('Verify your email address for Workflow site', $verification->subject);
         $this->assertStringContainsString('Morgan', (string) $verification->viewData['html']);
         $this->assertStringContainsString('https://example.test/verify/signed', (string) $verification->viewData['html']);
@@ -68,6 +72,8 @@ final class AuthEmailWorkflowTest extends EmailStudioTestCase
         $verification = (new VerifyEmail)->toMail($user);
         $reset = new ResetPassword('disabled-token')->toMail($user);
 
+        $this->assertInstanceOf(MailMessage::class, $verification);
+        $this->assertInstanceOf(MailMessage::class, $reset);
         $this->assertSame('https://example.test/verify/signed', $verification->actionUrl);
         $this->assertSame('https://example.test/reset/disabled-token', $reset->actionUrl);
         $this->assertSame('Verify Email Address', $verification->subject);
@@ -80,8 +86,12 @@ final class AuthEmailWorkflowTest extends EmailStudioTestCase
         BuildAuthEmailMailMessageAction::mock()->shouldReceive('handle')->twice()->andThrow(new RuntimeException('Template unavailable.'));
         $user = new User(['email' => 'morgan@example.test']);
 
-        $this->assertSame('https://example.test/verify/signed', (new VerifyEmail)->toMail($user)->actionUrl);
-        $this->assertSame('https://example.test/reset/fallback-token', new ResetPassword('fallback-token')->toMail($user)->actionUrl);
+        $verification = (new VerifyEmail)->toMail($user);
+        $reset = new ResetPassword('fallback-token')->toMail($user);
+        $this->assertInstanceOf(MailMessage::class, $verification);
+        $this->assertInstanceOf(MailMessage::class, $reset);
+        $this->assertSame('https://example.test/verify/signed', $verification->actionUrl);
+        $this->assertSame('https://example.test/reset/fallback-token', $reset->actionUrl);
     }
 
     #[Test]
@@ -120,6 +130,30 @@ final class AuthEmailWorkflowTest extends EmailStudioTestCase
         }
 
         Queue::assertPushed(SendEmailJob::class, 5);
+    }
+
+    #[Test]
+    public function auth_events_queue_no_mail_while_email_studio_is_disabled_and_resume_once_re_enabled(): void
+    {
+        Queue::fake();
+        EmailProfile::factory()->create(['provider' => EmailProviderType::Fake, 'is_default' => true]);
+        $settings = resolve(EmailStudioSettings::class);
+        $settings->auth_send_welcome = true;
+        $settings->save();
+
+        $user = User::factory()->create(['email' => 'morgan@example.test']);
+
+        CapellCore::markPackageDisabled(EmailStudioServiceProvider::$packageName);
+        Event::dispatch(new Registered($user));
+
+        $this->assertSame(0, EmailMessage::query()->count());
+        Queue::assertNothingPushed();
+
+        CapellCore::markPackageInstalled(EmailStudioServiceProvider::$packageName);
+        Event::dispatch(new Registered($user));
+
+        $this->assertSame(1, EmailMessage::query()->count());
+        Queue::assertPushed(SendEmailJob::class, 1);
     }
 
     #[Test]

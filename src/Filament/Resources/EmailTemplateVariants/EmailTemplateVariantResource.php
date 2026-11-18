@@ -10,6 +10,7 @@ use Capell\Admin\Filament\Components\Forms\Editor\TinyEditor;
 use Capell\Core\Facades\CapellCore;
 use Capell\EmailStudio\Actions\ActivateEmailTemplateVariantAction;
 use Capell\EmailStudio\Enums\EmailVariantStatus;
+use Capell\EmailStudio\Filament\Clusters\EmailStudioCluster;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateVariants\Pages\EditEmailTemplateVariant;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateVariants\Pages\ListEmailTemplateVariants;
 use Capell\EmailStudio\Models\EmailTemplateVariant;
@@ -32,7 +33,9 @@ use Override;
 
 final class EmailTemplateVariantResource extends Resource
 {
-    protected static ?string $slug = 'email-studio/template-variants';
+    protected static ?string $cluster = EmailStudioCluster::class;
+
+    protected static ?string $slug = 'template-variants';
 
     protected static ?string $model = EmailTemplateVariant::class;
 
@@ -180,12 +183,6 @@ final class EmailTemplateVariantResource extends Resource
     public static function getNavigationLabel(): string
     {
         return (string) __('capell-email-studio::templates.navigation.variants');
-    }
-
-    #[Override]
-    public static function getNavigationGroup(): string
-    {
-        return (string) __('capell-email-studio::generic.email_studio');
     }
 
     #[Override]

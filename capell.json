@@ -6,7 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
-    "description": "Manage transactional email templates, site and locale variants, branded themes and provider delivery. Preview and test changes, apply suppression rules and inspect immutable send records and delivery outcomes.",
+    "description": "Branded system email templates for each language, plus a log of test sends and optional account emails, with bounce handling.",
     "product": {
         "group": "Capell Marketing & Growth",
         "tier": "premium",
@@ -66,6 +66,11 @@
             "resourceClass": "Capell\\EmailStudio\\Filament\\Resources\\EmailTemplateThemes\\EmailTemplateThemeResource"
         },
         {
+            "type": "admin-resource",
+            "class": "Capell\\EmailStudio\\Manifest\\EmailProfileResourceContribution",
+            "resourceClass": "Capell\\EmailStudio\\Filament\\Resources\\EmailProfiles\\EmailProfileResource"
+        },
+        {
             "type": "model",
             "class": "Capell\\EmailStudio\\Manifest\\SentEmailModelContribution",
             "modelClass": "Capell\\EmailStudio\\Models\\SentEmail"
@@ -81,6 +86,12 @@
             "class": "Capell\\EmailStudio\\Manifest\\TrackedEmailPurgeScheduleContribution",
             "command": "capell-email-studio:purge-tracked-emails",
             "frequency": "daily"
+        },
+        {
+            "type": "admin-page",
+            "class": "Capell\\EmailStudio\\Manifest\\EmailStudioClusterContribution",
+            "pageClass": "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+            "labelKey": "capell-email-studio::cluster.label"
         }
     ],
     "database": {
@@ -115,7 +126,6 @@
         "applyMailTrackerSettings": "Capell\\EmailStudio\\Actions\\ApplyMailTrackerSettingsAction",
         "purgeTrackedEmails": "Capell\\EmailStudio\\Actions\\PurgeTrackedEmailsAction",
         "recordProviderEvent": "Capell\\EmailStudio\\Actions\\RecordProviderEventAction",
-        "validateProviderWebhookSignature": "Capell\\EmailStudio\\Actions\\ValidateProviderWebhookSignatureAction",
         "createTemplateOverride": "Capell\\EmailStudio\\Actions\\CreateEmailTemplateOverrideAction",
         "activateTemplateVariant": "Capell\\EmailStudio\\Actions\\ActivateEmailTemplateVariantAction",
         "captureTemplateThemeScreenshot": "Capell\\EmailStudio\\Actions\\CaptureEmailTemplateThemeScreenshotAction",
@@ -139,25 +149,16 @@
         "ViewAny:EmailTemplateTheme",
         "View:EmailTemplateTheme",
         "Create:EmailTemplateTheme",
-        "Update:EmailTemplateTheme"
+        "Update:EmailTemplateTheme",
+        "ViewAny:EmailProfile",
+        "View:EmailProfile",
+        "Create:EmailProfile",
+        "Update:EmailProfile"
     ],
     "capabilities": [
         "delivery-audit",
-        "delivery-message-admin",
-        "mail-tracker-admin",
-        "mail-tracker-open-click-tracking",
-        "mail-tracker-retention",
-        "provider-event-ingestion",
-        "provider-normalization-foundation",
         "provider-adapters",
-        "auth-email-overrides",
-        "package-template-registration",
-        "static-template-fallback",
         "suppressions",
-        "template-authoring-admin",
-        "template-preview-test-send",
-        "template-theme-screenshot-capture",
-        "template-theme-editor",
         "template-rendering",
         "transactional-email"
     ],
@@ -253,7 +254,11 @@
                 "ViewAny:EmailTemplateTheme",
                 "View:EmailTemplateTheme",
                 "Create:EmailTemplateTheme",
-                "Update:EmailTemplateTheme"
+                "Update:EmailTemplateTheme",
+                "ViewAny:EmailProfile",
+                "View:EmailProfile",
+                "Create:EmailProfile",
+                "Update:EmailProfile"
             ]
         },
         "manual": {
@@ -319,53 +324,62 @@
         "privateDocsRequested": true
     },
     "marketplace": {
-        "summary": "Email Studio is Capell's transactional-email engine and template authoring surface: package-registered static defaults, safe {{ variable }} rendering, editable site and locale overrides, auth email replacements, branded themes, preview/test-send, delivery profiles, suppressions, and a queued audit trail.",
-        "problem": "Our team cannot easily check which transactional emails were sent or suppressed.",
-        "outcome": "The site has branded transactional emails with a delivery history.",
+        "summary": "Reset and verification emails look like your site in each language you publish, with a preview and a test send before you switch a template on.",
+        "description": "Give your password reset and email verification emails their own look in each language you publish, with a preview and a test send before you activate them. A log called Delivery messages records test sends and the optional welcome and sign-in emails with a status and failure reason, and later logged emails skip addresses that bounced or complained.",
+        "problem": "The password reset email my customers get looks generic, with nothing of my site's look in it.",
+        "outcome": "Customers get reset and verification emails that carry your look, and you check each one first with a preview and a test send.",
         "faq": [
             {
-                "question": "Can templates vary by site?",
-                "answer": "Transactional templates support site and locale variants and branded themes."
+                "question": "Can I use Email Studio to send a newsletter or email a list?",
+                "answer": "No. It handles the automatic emails your site sends to people with accounts. There are no mailing lists or broadcasts."
             },
             {
-                "question": "How can administrators check changes?",
-                "answer": "Administrators can preview and send test messages before activating templates."
+                "question": "Which emails use my templates as soon as I install it?",
+                "answer": "Password reset and verification emails, and they go out through your site's normal mailer. Welcome and sign-in notices stay off until you switch them on in settings, and they need a default delivery profile for all sites."
             },
             {
-                "question": "Where can delivery problems be investigated?",
-                "answer": "Sent message records and provider outcomes can be inspected in the admin, including suppressed delivery."
+                "question": "Can I check a template before customers see it?",
+                "answer": "Yes. Edit each language, look at the preview, press Send draft test, then activate the template. Test sends show up in the Delivery messages log."
+            },
+            {
+                "question": "Who can see the Delivery messages log?",
+                "answer": "Staff with permission to view it see the sends for the sites they work on. Welcome and sign-in notices go through the default profile for all sites, so only a Super Admin sees those entries. Password reset and verification emails are not listed there."
+            },
+            {
+                "question": "What happens when an address bounces or reports a complaint?",
+                "answer": "When your mail service reports a hard bounce or a complaint, later logged sends skip that address. Search Delivery messages for the address to see whether a send failed and why."
             }
         ],
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",
-                "alt": "Email Studio sent email index captured from the Capell screenshot runner",
-                "caption": "Runner-captured sent email activity in Capell admin"
+                "alt": "Marketplace card titled Email Studio showing a sent emails list in light and dark beside a three-step diagram",
+                "caption": "The card that represents Email Studio on its Marketplace listing."
             },
             {
                 "path": "docs/screenshots/sent-emails-index.png",
-                "alt": "Email Studio sent emails table with MailTracker opens and clicks",
-                "caption": "Sent email activity table"
+                "alt": "Sent Emails table with three messages, showing sender, recipient, open and click counts and a stored-content tick",
+                "caption": "With tracking switched on, see each sent message and how often it was opened or clicked."
             },
             {
                 "path": "docs/screenshots/sent-emails-index-dark.png",
-                "alt": "Email Studio sent emails table with MailTracker opens and clicks in dark mode",
-                "caption": "Sent email activity table in dark mode"
+                "alt": "Sent Emails table in the dark admin theme with three messages, their open and click counts and a stored-content tick",
+                "caption": "The same list of sent messages when the admin is set to dark mode."
             },
             {
                 "path": "docs/screenshots/sent-email-view.png",
-                "alt": "Email Studio sent email detail page with headers and sandboxed HTML preview",
-                "caption": "Sent email detail view"
+                "alt": "A sent email opened in the admin, with subject, sender, recipient, open and click details beside a stored HTML preview",
+                "caption": "Open one message to see its details and the exact email that was sent."
             },
             {
                 "path": "docs/screenshots/sent-email-view-dark.png",
-                "alt": "Email Studio sent email detail page with headers and sandboxed HTML preview in dark mode",
-                "caption": "Sent email detail view in dark mode"
+                "alt": "Sent email detail page in the dark admin theme, with message details beside a white stored HTML preview",
+                "caption": "The same message view in dark mode."
             },
             {
                 "path": "docs/assets/marketplace/hero-desktop.jpg",
-                "alt": "Email Studio template authoring and theme editing marketplace hero",
-                "caption": "Template authoring and branded email themes"
+                "alt": "Email Templates list in the admin showing template names, keys, owning packages and a default language of en",
+                "caption": "Browse the email templates your site and its packages use, and the package each one belongs to."
             }
         ],
         "categories": ["admin", "communications", "console", "frontend"]

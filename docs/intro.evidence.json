@@ -1,0 +1,113 @@
+[
+    {
+        "claim": "A customer asks for a password reset, and the email that arrives looks like your site, in the language they read.",
+        "evidence": [
+            "src/Providers/AuthEmailServiceProvider.php",
+            "src/Actions/BuildAuthEmailMailMessageAction.php",
+            "src/Actions/RenderResolvedEmailTemplateAction.php",
+            "src/Actions/ResolveEmailTemplateVariantAction.php"
+        ]
+    },
+    {
+        "claim": "Each automatic email your site sends to people with accounts has one branded template shared by all your sites.",
+        "evidence": [
+            "src/Actions/RegisterEmailTemplateAction.php",
+            "src/Actions/RegisterAuthEmailTemplatesAction.php",
+            "src/Filament/Resources/EmailTemplates/EmailTemplateResource.php",
+            "src/Filament/Resources/EmailTemplateVariants/EmailTemplateVariantResource.php"
+        ]
+    },
+    {
+        "claim": "You edit it per language, check it with a preview and a Send draft test button, then activate it.",
+        "evidence": [
+            "resources/lang/en/templates.php",
+            "src/Filament/Support/EmailTemplateTestActionFactory.php",
+            "src/Filament/Resources/EmailTemplateVariants/EmailTemplateVariantResource.php",
+            "src/Actions/ActivateEmailTemplateVariantAction.php"
+        ]
+    },
+    {
+        "claim": "Password reset and verification emails use these templates from the day you install, and go out through your site's normal mailer.",
+        "evidence": [
+            "src/Providers/AuthEmailServiceProvider.php",
+            "src/Actions/BuildAuthEmailMailMessageAction.php",
+            "database/settings/2026_06_05_000001_create_email_studio_settings.php",
+            "src/Actions/RegisterAuthEmailTemplatesAction.php"
+        ]
+    },
+    {
+        "claim": "The log, called Delivery messages, does not list them.",
+        "evidence": [
+            "resources/lang/en/delivery.php",
+            "src/Filament/Resources/EmailMessages/EmailMessageResource.php",
+            "src/Actions/BuildAuthEmailMailMessageAction.php",
+            "src/Actions/SendEmailAction.php"
+        ]
+    },
+    {
+        "claim": "It records test sends and the other account emails, such as welcome and sign-in notices.",
+        "evidence": [
+            "src/Providers/AuthEmailServiceProvider.php",
+            "src/Actions/SendEmailTemplateTestAction.php",
+            "src/Actions/SendEmailAction.php"
+        ]
+    },
+    {
+        "claim": "These stay off until you switch them on in settings, and go out as background jobs running on your server.",
+        "evidence": [
+            "database/settings/2026_06_05_000001_create_email_studio_settings.php",
+            "src/Providers/AuthEmailServiceProvider.php",
+            "src/Actions/SendEmailAction.php"
+        ]
+    },
+    {
+        "claim": "Those sends need a default delivery profile for all sites, the mail settings Email Studio sends through.",
+        "evidence": [
+            "src/Support/EmailProfileResolver.php",
+            "src/Actions/SendEmailAction.php",
+            "src/Filament/Resources/EmailProfiles/EmailProfileResource.php",
+            "src/Providers/AuthEmailServiceProvider.php"
+        ]
+    },
+    {
+        "claim": "Only a Super Admin can create that profile or see those emails in the log.",
+        "evidence": [
+            "src/Policies/EmailProfilePolicy.php",
+            "src/Actions/AuthorizeEmailProfileSiteAction.php",
+            "src/Filament/Resources/EmailMessages/EmailMessageResource.php"
+        ]
+    },
+    {
+        "claim": "There are no mailing lists or broadcasts.",
+        "evidence": [
+            "src/Actions/SendEmailAction.php",
+            "src/Filament/Resources/EmailMessages/EmailMessageResource.php"
+        ]
+    },
+    {
+        "claim": "A separate Sent emails list, for administrators who see every site, shows opens and clicks on tracked mail.",
+        "evidence": [
+            "src/Filament/Resources/SentEmails/SentEmailResource.php",
+            "src/Policies/SentEmailPolicy.php",
+            "config/capell-email-studio.php",
+            "resources/lang/en/mail_tracker.php"
+        ]
+    },
+    {
+        "claim": "When your mail service reports a hard bounce or a complaint, later logged sends skip that address.",
+        "evidence": [
+            "src/Actions/RecordProviderEventAction.php",
+            "src/Actions/SuppressEmailAddressAction.php",
+            "src/Actions/CheckEmailSuppressionAction.php",
+            "src/Actions/SendEmailAction.php"
+        ]
+    },
+    {
+        "claim": "Search Delivery messages for a customer's address and you see whether their welcome or sign-in notice was sent or failed, and why.",
+        "evidence": [
+            "src/Filament/Resources/EmailMessages/EmailMessageResource.php",
+            "src/Filament/Resources/EmailMessages/Schemas/EmailMessageInfolist.php",
+            "src/Providers/AuthEmailServiceProvider.php"
+        ]
+    }
+]

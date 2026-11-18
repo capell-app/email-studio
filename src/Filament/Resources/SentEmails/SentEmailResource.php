@@ -6,6 +6,7 @@ namespace Capell\EmailStudio\Filament\Resources\SentEmails;
 
 use BackedEnum;
 use Capell\Core\Facades\CapellCore;
+use Capell\EmailStudio\Filament\Clusters\EmailStudioCluster;
 use Capell\EmailStudio\Filament\Resources\SentEmails\Pages\ListSentEmails;
 use Capell\EmailStudio\Filament\Resources\SentEmails\Pages\ViewSentEmail;
 use Capell\EmailStudio\Models\SentEmail;
@@ -27,7 +28,9 @@ use Override;
 
 final class SentEmailResource extends Resource
 {
-    protected static ?string $slug = 'email-studio/sent-emails';
+    protected static ?string $cluster = EmailStudioCluster::class;
+
+    protected static ?string $slug = 'sent-emails';
 
     protected static ?string $model = SentEmail::class;
 
@@ -171,12 +174,6 @@ final class SentEmailResource extends Resource
     public static function getNavigationLabel(): string
     {
         return (string) __('capell-email-studio::mail_tracker.navigation.sent_emails');
-    }
-
-    #[Override]
-    public static function getNavigationGroup(): string
-    {
-        return (string) __('capell-email-studio::generic.email_studio');
     }
 
     #[Override]

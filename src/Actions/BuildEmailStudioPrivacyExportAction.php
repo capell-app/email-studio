@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Actions;
 
+use Capell\Core\Data\Privacy\PrivacySubject;
+use Capell\Core\Models\InboundWebhookEvent;
 use Capell\EmailStudio\Models\EmailEvent;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailRecipient;
@@ -16,7 +18,7 @@ use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
- * @method static array<string, mixed> run(Model $subject)
+ * @method static array<string, mixed> run(Model|PrivacySubject $subject)
  */
 final class BuildEmailStudioPrivacyExportAction
 {
@@ -26,7 +28,7 @@ final class BuildEmailStudioPrivacyExportAction
     /**
      * @return array<string, mixed>
      */
-    public function handle(Model $subject): array
+    public function handle(Model|PrivacySubject $subject): array
     {
         $recordIds = ResolveEmailStudioPrivacyRecordIdsAction::run($subject);
 
@@ -55,6 +57,11 @@ final class BuildEmailStudioPrivacyExportAction
             'tracked_emails' => SentEmail::query()->whereKey($recordIds->sentEmailIds)->oldest('id')->get()
                 ->map(static fn (SentEmail $sentEmail): array => Arr::except($sentEmail->toArray(), [
                     'id', 'hash', 'headers', 'message_id', 'meta',
+                ]))->values()->all(),
+            // Core hides webhook payloads from serialisation; the data subject is owed them.
+            'webhook_events' => InboundWebhookEvent::query()->whereKey($recordIds->webhookEventIds)->oldest('id')->get()
+                ->map(static fn (InboundWebhookEvent $webhookEvent): array => Arr::except($webhookEvent->makeVisible('payload')->toArray(), [
+                    'id', 'payload_hash', 'handler',
                 ]))->values()->all(),
         ], static fn (array $records): bool => $records !== []);
     }

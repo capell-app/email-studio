@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use BezhanSalleh\FilamentShield\FilamentShieldServiceProvider;
 use Capell\EmailStudio\Models\EmailMessage;
+use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Models\EmailTemplateRegistration;
 use Capell\EmailStudio\Models\EmailTemplateTheme;
 use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Models\SentEmail;
 use Capell\EmailStudio\Policies\AbstractEmailStudioResourcePolicy;
 use Capell\EmailStudio\Policies\EmailMessagePolicy;
+use Capell\EmailStudio\Policies\EmailProfilePolicy;
 use Capell\EmailStudio\Policies\EmailTemplateRegistrationPolicy;
 use Capell\EmailStudio\Policies\EmailTemplateThemePolicy;
 use Capell\EmailStudio\Policies\EmailTemplateVariantPolicy;
@@ -58,7 +60,7 @@ it('allows email studio resource access with matching shield permissions', funct
         ->and($themePolicy->viewAny($user))->toBeTrue()
         ->and($themePolicy->create($user))->toBeTrue()
         ->and((new EmailMessagePolicy)->viewAny($user))->toBeTrue()
-        ->and((new SentEmailPolicy)->viewAny($user))->toBeTrue();
+        ->and((new SentEmailPolicy)->viewAny($user))->toBeFalse();
 });
 
 it('blocks email studio record access outside assigned sites', function (): void {
@@ -160,3 +162,62 @@ function emailStudioPolicyPermission(string $ability, string $subject): string
         }
     })->permissionName();
 }
+
+it('gates email profiles behind their own shield permissions', function (): void {
+    $user = emailStudioPolicyActor([emailStudioPolicyPermission('view_any', 'EmailProfile')]);
+    $policy = new EmailProfilePolicy;
+
+    expect($policy->viewAny($user))->toBeTrue()
+        ->and($policy->create($user))->toBeFalse()
+        ->and($policy->viewAny(emailStudioPolicyActor()))->toBeFalse();
+});
+
+it('limits global email profiles to global actors', function (): void {
+    $policy = new EmailProfilePolicy;
+    $permissions = [emailStudioPolicyPermission('update', 'EmailProfile')];
+    $scoped = emailStudioPolicyActor($permissions, assignedSiteIds: collect([10]));
+    $global = emailStudioPolicyActor($permissions, roles: ['super_admin'], assignedSiteIds: collect());
+
+    expect($policy->update($scoped, new EmailProfile(['site_id' => null])))->toBeFalse()
+        ->and($policy->update($scoped, new EmailProfile(['site_id' => 11])))->toBeFalse()
+        ->and($policy->update($scoped, new EmailProfile(['site_id' => 10])))->toBeTrue()
+        ->and($policy->update($global, new EmailProfile(['site_id' => null])))->toBeTrue();
+});
+
+it('keeps tracked sent emails, which carry no site, away from site-scoped users', function (): void {
+    $permissions = [
+        emailStudioPolicyPermission('view_any', 'SentEmail'),
+        emailStudioPolicyPermission('view', 'SentEmail'),
+    ];
+    $scoped = emailStudioPolicyActor($permissions, assignedSiteIds: collect([10]));
+    $record = new SentEmail;
+
+    $global = emailStudioPolicyActor($permissions, roles: ['super_admin'], assignedSiteIds: collect());
+
+    expect((new SentEmailPolicy)->viewAny($scoped))->toBeFalse()
+        ->and((new SentEmailPolicy)->view($scoped, $record))->toBeFalse()
+        ->and((new SentEmailPolicy)->viewAny($global))->toBeTrue()
+        ->and((new SentEmailPolicy)->view($global, $record))->toBeTrue();
+});
+
+it('refuses site-scoped users every destructive ability on tracked sent emails', function (): void {
+    $permissions = array_map(
+        static fn (string $ability): mixed => emailStudioPolicyPermission($ability, 'SentEmail'),
+        ['view_any', 'view', 'update', 'delete', 'delete_any', 'force_delete', 'force_delete_any'],
+    );
+    $scoped = emailStudioPolicyActor($permissions, assignedSiteIds: collect([10]));
+    $global = emailStudioPolicyActor($permissions, roles: ['super_admin'], assignedSiteIds: collect());
+    $policy = new SentEmailPolicy;
+    $record = new SentEmail;
+
+    foreach ([
+        fn ($actor): bool => $policy->update($actor, $record),
+        fn ($actor): bool => $policy->delete($actor, $record),
+        fn ($actor): bool => $policy->deleteAny($actor),
+        fn ($actor): bool => $policy->forceDelete($actor, $record),
+        fn ($actor): bool => $policy->forceDeleteAny($actor),
+    ] as $ability) {
+        expect($ability($scoped))->toBeFalse()
+            ->and($ability($global))->toBeTrue();
+    }
+});

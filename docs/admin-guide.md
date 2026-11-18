@@ -15,7 +15,7 @@ This guide is for editors who brand the emails customers receive and owners deci
 
 The list shows each template's **Package**, **Coverage**, and **Status**, so you can see at a glance which emails are still on the **Static default** and which you have customised.
 
-![An admin reviews package-provided templates and starts customization from a static default.](screenshots/email-templates-index.png)
+![An admin reviews package-provided templates and starts customisation from a static default.](screenshots/email-templates-index.png)
 
 ### How to brand all your emails at once
 
@@ -53,7 +53,7 @@ The list shows each template's **Package**, **Coverage**, and **Status**, so you
 | Delivery uncertain           | The provider may already have accepted the message. Ask an authorised administrator to reconcile the existing attempt with the provider before any retry, to avoid duplicates.                                                  |
 | Sent                         | The provider accepted the message; this does not prove inbox delivery. Confirm the address, check spam and provider delivery/bounce information before considering another send. Zero opens alone is not a delivery failure.    |
 
-3. Then use **Email Studio > Sent emails** for stored content and engagement history where available, matching recipient, subject and time. Mail Tracker coverage depends on the host mail configuration: sends outside the tracked Laravel mail transport may have no matching row. Content storage and tracking settings also affect the evidence available.
+3. Then use **Email Studio > Sent emails**, which only global administrators can open, for stored content and engagement history where available, matching recipient, subject and time. Mail Tracker coverage depends on the host mail configuration: sends outside the tracked Laravel mail transport may have no matching row. Content storage and tracking settings also affect the evidence available.
 4. An open or click signal does not establish inbox delivery, and absent engagement does not prove failure. Escalate provider reconciliation to an authorised administrator if your role cannot inspect delivery records or diagnostics.
 
 ### How to review sent emails

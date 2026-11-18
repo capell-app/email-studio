@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Capell\EmailStudio\Contracts;
 
 /**
- * A provider whose signed webhook can be replayed within its freshness window. The controller asks
- * before recording and marks a delivery only after its events are stored, so a provider retry after
- * a failure is still processed while a replay of a processed delivery is ignored.
+ * @deprecated Email Studio no longer consults this contract. Provider webhooks are received by
+ * Core's inbound webhook receiver, which stores each delivery once per provider event id and
+ * ignores a redelivery or replay. The interface remains so an adapter that implements it still
+ * loads; remove the implementation, and this interface goes in the next major release.
  */
 interface TracksProcessedProviderWebhooks
 {

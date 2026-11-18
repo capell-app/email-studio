@@ -31,7 +31,7 @@ return [
     'sns_tolerance_seconds' => 86400,
     'public_route_prefix' => Env::get('CAPELL_EMAIL_STUDIO_PUBLIC_PREFIX', 'mail'),
     'tracking_token_ttl_days' => 180,
-    // Provider webhook requests allowed per minute for each endpoint token and address.
+    // Provider webhook requests allowed per minute from each sending address, across every profile.
     'webhook_rate_limit' => Env::get('CAPELL_EMAIL_STUDIO_WEBHOOK_RATE_LIMIT', 120),
     // Open-pixel and click-redirect requests allowed per minute for each address.
     'tracking_rate_limit' => Env::get('CAPELL_EMAIL_STUDIO_TRACKING_RATE_LIMIT', 300),

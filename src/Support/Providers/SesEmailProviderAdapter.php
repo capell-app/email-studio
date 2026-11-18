@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Capell\EmailStudio\Support\Providers;
 
 use Capell\EmailStudio\Contracts\NormalizesProviderWebhookBatches;
-use Capell\EmailStudio\Contracts\TracksProcessedProviderWebhooks;
 use Capell\EmailStudio\Contracts\VerifiesProviderWebhooks;
 use Capell\EmailStudio\Data\ProviderWebhookEventData;
 use Capell\EmailStudio\Models\EmailMessage;
@@ -18,7 +17,7 @@ use Override;
  * Sends through Laravel's SES mailer and reads SES events delivered by Amazon SNS. Each
  * SNS message is verified against Amazon's signing certificate and the configured topic.
  */
-class SesEmailProviderAdapter extends SmtpEmailProviderAdapter implements NormalizesProviderWebhookBatches, TracksProcessedProviderWebhooks, VerifiesProviderWebhooks
+class SesEmailProviderAdapter extends SmtpEmailProviderAdapter implements NormalizesProviderWebhookBatches, VerifiesProviderWebhooks
 {
     private const array SIGNED_NOTIFICATION_KEYS = ['Message', 'MessageId', 'Subject', 'Timestamp', 'TopicArn', 'Type'];
 
@@ -50,19 +49,19 @@ class SesEmailProviderAdapter extends SmtpEmailProviderAdapter implements Normal
         return rescue(fn (): bool => openssl_verify($this->stringToSign($message), $signature, $certificate, $algorithm) === 1, false, report: false);
     }
 
-    public function hasProcessedWebhook(array $payload): bool
+    /**
+     * Confirms an SNS subscription by visiting its subscribe URL. It runs only after the
+     * message's signature and topic were verified, and only for an Amazon SNS host; visiting
+     * the URL twice is harmless.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function confirmSubscription(array $payload): void
     {
-        $key = $this->messageKey($payload);
+        $subscribeUrl = $payload['SubscribeURL'] ?? null;
 
-        return $key !== null && Cache::has($key);
-    }
-
-    public function markWebhookProcessed(array $payload): void
-    {
-        $key = $this->messageKey($payload);
-
-        if ($key !== null) {
-            Cache::put($key, true, now()->addSeconds(ProviderWebhookTimestamp::snsToleranceSeconds()));
+        if (($payload['Type'] ?? null) === 'SubscriptionConfirmation' && is_string($subscribeUrl) && $this->isAmazonUrl($subscribeUrl)) {
+            Http::timeout(10)->withoutRedirecting()->get($subscribeUrl)->throw();
         }
     }
 
@@ -75,14 +74,8 @@ class SesEmailProviderAdapter extends SmtpEmailProviderAdapter implements Normal
 
     public function normalizeWebhookEvents(array $payload, array $headers = []): array
     {
-        if (($payload['Type'] ?? null) === 'SubscriptionConfirmation') {
-            // The signature and topic were verified before this point, so confirming is safe.
-            $subscribeUrl = $payload['SubscribeURL'] ?? null;
-
-            if (is_string($subscribeUrl) && $this->isAmazonUrl($subscribeUrl)) {
-                Http::timeout(10)->withoutRedirecting()->get($subscribeUrl);
-            }
-
+        // Only a notification carries events; a subscription confirmation is handled by confirmSubscription().
+        if (($payload['Type'] ?? null) !== 'Notification') {
             return [];
         }
 
@@ -183,14 +176,6 @@ class SesEmailProviderAdapter extends SmtpEmailProviderAdapter implements Normal
         Cache::put($key, $certificate, now()->addDay());
 
         return $certificate;
-    }
-
-    /** @param array<string, mixed> $payload */
-    private function messageKey(array $payload): ?string
-    {
-        $id = $payload['MessageId'] ?? null;
-
-        return is_string($id) && $id !== '' ? 'capell-email-studio:sns-message:' . hash('sha256', $id) : null;
     }
 
     /** @return list<mixed> */

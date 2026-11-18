@@ -1,22 +1,4 @@
 {
-    "whatThisPluginAdds": {
-        "text": "Email Studio provides registered transactional templates, site and locale variants, branded themes, provider delivery, suppression handling, and immutable send records.",
-        "evidence": [
-            "capell.json",
-            "src/Support/EmailTemplateRegistry.php",
-            "src/Support/EmailProviderRegistry.php",
-            "src/Actions/SendEmailAction.php"
-        ]
-    },
-    "surfaceOutcome": {
-        "text": "Administrators customise, preview, activate, and test templates, then inspect sent messages and provider outcomes when delivery needs investigation.",
-        "evidence": [
-            "docs/overview.admin.md",
-            "docs/screenshots.json",
-            "src/Filament/Resources/EmailTemplates/EmailTemplateResource.php",
-            "src/Filament/Resources/SentEmails/SentEmailResource.php"
-        ]
-    },
     "whyItMatters": {
         "developers": {
             "text": "Template and provider registries give packages stable extension points, while Actions isolate rendering, suppression checks, delivery, and webhook event recording.",
@@ -25,15 +7,6 @@
                 "src/Actions/CheckEmailSuppressionAction.php",
                 "src/Actions/DeliverEmailMessageAction.php",
                 "tests/Integration/Actions/SendEmailActionTest.php"
-            ]
-        },
-        "teams": {
-            "text": "Teams can keep transactional email on brand, test changes before activation, and trace failed or suppressed delivery from the admin record.",
-            "evidence": [
-                "docs/admin-guide.md",
-                "src/Actions/BuildEmailTemplatePreviewAction.php",
-                "src/Actions/SendEmailTemplateTestAction.php",
-                "tests/Feature/ProviderWebhookControllerTest.php"
             ]
         }
     }
