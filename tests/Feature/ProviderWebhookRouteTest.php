@@ -180,16 +180,19 @@ it('rolls a part-applied event back so the retry applies its suppression', funct
     postSignedEmailStudioWebhook($this, 'route-token', webhookRouteJson(['id' => 'retry-bounce', 'event' => 'bounce', 'message_id' => 'message-1']), 'provider-secret')
         ->assertStatus(Response::HTTP_ACCEPTED);
     $event = InboundWebhookEvent::query()->sole();
+    $suppression = new EmailSuppression;
+    $connection = $suppression->getConnection();
+    $table = $connection->getQueryGrammar()->wrapTable($suppression->getTable());
     $failed = false;
-    EmailSuppression::creating(static function () use (&$failed): void {
-        if (! $failed) {
+    $connection->beforeExecuting(static function (string $sql) use ($table, &$failed): void {
+        if (! $failed && str_starts_with($sql, 'insert into ' . $table . ' ')) {
             $failed = true;
 
             throw new RuntimeException('Storage unavailable');
         }
     });
 
-    expect(static fn () => (new EmailStudioWebhookHandler)->handle($event))->toThrow(RuntimeException::class)
+    expect(static fn () => (new EmailStudioWebhookHandler)->handle($event))->toThrow(RuntimeException::class, 'Storage unavailable')
         ->and(EmailEvent::query()->count())->toBe(0)
         ->and($recipient->refresh()->status)->toBe(EmailRecipientStatus::Sent);
 

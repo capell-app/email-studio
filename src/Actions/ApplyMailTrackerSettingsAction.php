@@ -20,9 +20,13 @@ final class ApplyMailTrackerSettingsAction
     use AsFake;
     use AsObject;
 
-    public function handle(): void
+    /**
+     * @param  bool  $readStoredSettings  False applies the configured defaults without touching
+     *                                    the database, which is all a provider may do while booting.
+     */
+    public function handle(bool $readStoredSettings = true): void
     {
-        $settings = $this->settingsValues();
+        $settings = $readStoredSettings ? $this->settingsValues() : $this->defaultSettingsValues();
 
         Config::set('mail-tracker.inject-pixel', $settings['inject_pixel']);
         Config::set('mail-tracker.track-links', $settings['track_links']);

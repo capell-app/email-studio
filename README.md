@@ -8,14 +8,14 @@ Password reset and verification emails use these templates from the day you inst
 
 When your mail service reports a hard bounce or a complaint, later logged sends skip that address. Search Delivery messages for a customer's address and you see whether their welcome or sign-in notice was sent or failed, and why.
 
-- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/email-studio).
-- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/email-studio).
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.78`, `capell-app/frontend ^1.0`, `jdavidbakr/mail-tracker ^8.1`.
+- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/email-studio).
+- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/email-studio).
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.78`, `capell-app/core ^1.0.78`, `capell-app/frontend ^1.0`, `jdavidbakr/mail-tracker ^8.1`.
 - **Install:** `composer require capell-app/email-studio`.
 
 ## Quick Start
 
-1. Install the package: `composer require capell-app/email-studio`.
+1. Install the package: `composer require capell-app/email-studio`. Run the package setup: `php artisan capell-email-studio:install`.
 2. For Email editors: Permission to customise templates, a registered template and a configured delivery profile for test mail.
 3. Open `/admin/email-studio/templates`. Use Customise on a template, edit and save its draft in Template Variants, then use Preview draft and Send draft test.
 4. Check the result: The preview and received test use the selected saved draft; ordinary sends retain the active version or static default. Next: Use Activate explicitly after checking the saved draft.
@@ -28,11 +28,11 @@ Template and provider registries give packages stable extension points, while Ac
 
 - **Configuration files:** `config/capell-email-studio.php`.
 - **Admin settings:** `Capell\EmailStudio\Settings\EmailStudioSettings`, `Capell\EmailStudio\Manifest\EmailStudioSettingsContribution`.
-- **Commands:** `php artisan capell-email-studio:prune-bodies`, `php artisan capell-email-studio:purge-tracked-emails`, `php artisan capell-email-studio:reconcile-uncertain`.
+- **Commands:** `php artisan capell-email-studio:install`, `php artisan capell-email-studio:prune-bodies`, `php artisan capell-email-studio:purge-tracked-emails`, `php artisan capell-email-studio:reconcile-uncertain`.
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.66`, `capell-app/core ^1.0.78`, `capell-app/frontend ^1.0`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.78`, `capell-app/core ^1.0.78`, `capell-app/frontend ^1.0`.
 - Run migrations before opening package resources or public routes.
 - Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
 - Keep the host Laravel scheduler running so package-registered schedules can execute: `capell-email-studio:purge-tracked-emails (daily; package registered)`.
@@ -57,16 +57,16 @@ Template and provider registries give packages stable extension points, while Ac
 ## Install Impact
 
 - Required packages: `capell-app/admin`, `capell-app/core`, `capell-app/frontend`.
-- Admin navigation: declares `admin-page: EmailStudioClusterContribution`, `admin-resource: EmailMessageResourceContribution`, `admin-resource: EmailProfileResourceContribution`, `admin-resource: SentEmailResourceContribution`, `admin-resource: TemplateAuthoringResourceContribution`; each Filament page or resource controls its own navigation visibility.
+- Admin navigation: declares `admin-page: EmailStudioClusterContribution`, `admin-resource: EmailMessageResourceContribution`, `admin-resource: EmailProfileResourceContribution`, `admin-resource: EmailSuppressionResourceContribution`, `admin-resource: SentEmailResourceContribution`, `admin-resource: TemplateAuthoringResourceContribution`; each Filament page or resource controls its own navigation visibility.
 - Admin/editor extensions: none declared.
-- Permissions: `ViewAny:SentEmail`, `View:SentEmail`, `ViewAny:EmailMessage`, `View:EmailMessage`, `ViewAny:EmailTemplateRegistration`, `View:EmailTemplateRegistration`, `ViewAny:EmailTemplateVariant`, `View:EmailTemplateVariant`, `Update:EmailTemplateVariant`, `ViewAny:EmailTemplateTheme`, `View:EmailTemplateTheme`, `Create:EmailTemplateTheme`, `Update:EmailTemplateTheme`, `ViewAny:EmailProfile`, `View:EmailProfile`, `Create:EmailProfile`, `Update:EmailProfile`; access also governed by package policies: `AbstractEmailStudioResourcePolicy`, `EmailMessagePolicy`, `EmailProfilePolicy`, `EmailTemplateRegistrationPolicy`, `EmailTemplateThemePolicy`, `EmailTemplateVariantPolicy`, `SentEmailPolicy`.
+- Permissions: `ViewAny:SentEmail`, `View:SentEmail`, `ViewAny:EmailMessage`, `View:EmailMessage`, `ViewAny:EmailTemplateRegistration`, `View:EmailTemplateRegistration`, `ViewAny:EmailTemplateVariant`, `View:EmailTemplateVariant`, `Update:EmailTemplateVariant`, `ViewAny:EmailTemplateTheme`, `View:EmailTemplateTheme`, `Create:EmailTemplateTheme`, `Update:EmailTemplateTheme`, `ViewAny:EmailProfile`, `View:EmailProfile`, `Create:EmailProfile`, `Update:EmailProfile`, `ViewAny:EmailSuppression`, `View:EmailSuppression`, `Create:EmailSuppression`, `Update:EmailSuppression`; access also governed by package policies: `AbstractEmailStudioResourcePolicy`, `EmailMessagePolicy`, `EmailProfilePolicy`, `EmailSuppressionPolicy`, `EmailTemplateRegistrationPolicy`, `EmailTemplateThemePolicy`, `EmailTemplateVariantPolicy`, `SentEmailPolicy`.
 - Public routes: loads `routes/web.php`.
 - Database changes: package migrations are declared.
 - Config: `config/capell-email-studio.php`.
 - Settings: `Capell\EmailStudio\Settings\EmailStudioSettings`, `Capell\EmailStudio\Manifest\EmailStudioSettingsContribution`.
 - Queues or schedules: scheduled commands `capell-email-studio:purge-tracked-emails (daily; package registered)`; queue jobs `SendEmailJob`.
 - Cache tags: `email-studio`.
-- Commands: `capell-email-studio:prune-bodies`, `capell-email-studio:purge-tracked-emails`, `capell-email-studio:reconcile-uncertain`.
+- Commands: `capell-email-studio:install`, `capell-email-studio:prune-bodies`, `capell-email-studio:purge-tracked-emails`, `capell-email-studio:reconcile-uncertain`.
 
 ## Troubleshooting
 

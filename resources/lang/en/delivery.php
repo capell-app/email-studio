@@ -41,7 +41,7 @@ return [
         'recipients' => 'Recipients',
     ],
     'subheading' => [
-        'delivery_messages' => 'Trace queued, sent, failed, and uncertain Email Studio deliveries without exposing message bodies or credentials.',
+        'delivery_messages' => 'Trace queued, sent, failed, and uncertain Email Studio deliveries without exposing message bodies or credentials. Password reset and verification emails go out through your normal mailer and are not listed here.',
     ],
     'triggered_by' => [
         'auth' => 'Authentication',

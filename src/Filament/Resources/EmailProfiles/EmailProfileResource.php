@@ -139,8 +139,9 @@ final class EmailProfileResource extends Resource
                     ->label(__('capell-email-studio::profiles.fields.provider'))
                     ->badge()
                     ->sortable(),
-                TextColumn::make('site_scope_key')
+                TextColumn::make('site.name')
                     ->label(__('capell-email-studio::profiles.fields.site'))
+                    ->placeholder(__('capell-email-studio::profiles.fields.global_site'))
                     ->sortable(),
                 IconColumn::make('is_default')
                     ->label(__('capell-email-studio::profiles.fields.is_default'))

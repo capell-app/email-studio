@@ -88,6 +88,10 @@ class CreateEmailTemplateOverrideAction
             return null;
         }
 
+        if ($definition->defaultThemeKey === 'default') {
+            EnsureDefaultEmailTemplateThemeAction::run();
+        }
+
         $theme = EmailTemplateTheme::query()
             ->where('key', $definition->defaultThemeKey)
             ->whereIn('site_scope_key', [$siteScopeKey, 'global'])

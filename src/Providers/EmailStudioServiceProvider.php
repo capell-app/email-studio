@@ -11,8 +11,8 @@ use Capell\Core\Support\Privacy\PrivacySubjectRegistry;
 use Capell\Core\Support\Settings\SettingsGroupMetadata;
 use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Actions\ApplyMailTrackerSettingsAction;
-use Capell\EmailStudio\Actions\CreateDefaultEmailTemplateThemeAction;
 use Capell\EmailStudio\Actions\RegisterAuthEmailTemplatesAction;
+use Capell\EmailStudio\Console\Commands\InstallEmailStudioCommand;
 use Capell\EmailStudio\Console\Commands\PruneEmailBodiesCommand;
 use Capell\EmailStudio\Console\Commands\PurgeTrackedEmailsCommand;
 use Capell\EmailStudio\Console\Commands\ReconcileUncertainEmailDeliveriesCommand;
@@ -50,7 +50,6 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Schema;
 use Override;
 use Spatie\LaravelPackageTools\Package;
 
@@ -99,8 +98,11 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
                 '2026_08_28_000002_change_encrypted_email_studio_columns_to_text',
                 '2026_11_03_000001_encrypt_tracked_email_copies',
                 '2026_11_03_000002_allow_erased_email_suppressions',
+                '2026_11_19_000001_add_revision_to_email_suppressions',
+                '2026_11_19_000002_create_email_suppression_releases_table',
             ])
             ->hasCommands([
+                InstallEmailStudioCommand::class,
                 PruneEmailBodiesCommand::class,
                 PurgeTrackedEmailsCommand::class,
                 ReconcileUncertainEmailDeliveriesCommand::class,
@@ -140,7 +142,12 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
     #[Override]
     public function packageBooted(): void
     {
-        ApplyMailTrackerSettingsAction::run();
+        // Defaults only while booting; the stored settings are read when the mailer is first
+        // resolved, which always happens before the tracker's MessageSending listener runs.
+        ApplyMailTrackerSettingsAction::run(false);
+        $this->callAfterResolving('mail.manager', static function (): void {
+            ApplyMailTrackerSettingsAction::run();
+        });
         $this->registerRateLimiters();
 
         if ($this->app->runningInConsole()) {
@@ -165,7 +172,6 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
             ->registerModels()
             ->registerSettings()
             ->registerDefaultTemplateDefinitions()
-            ->registerDefaultTheme()
             ->registerPrivacyContributors()
             ->registerProtectedTables();
 
@@ -268,29 +274,10 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
 
     private function registerDefaultTemplateDefinitions(): self
     {
+        // Definitions stay in memory. Persisting them, and creating the default theme, needs the
+        // database, which is not reachable during install, migrate or config:cache, so both happen
+        // when a screen or a render first needs them.
         RegisterAuthEmailTemplatesAction::run();
-
-        if (
-            Schema::hasTable((new EmailTemplateRegistration)->getTable())
-            && ! EmailTemplateRegistration::query()->where('template_key', 'auth.verify-email')->exists()
-        ) {
-            resolve(EmailTemplateRegistry::class)->persist();
-        }
-
-        return $this;
-    }
-
-    private function registerDefaultTheme(): self
-    {
-        if (
-            Schema::hasTable((new EmailTemplateTheme)->getTable())
-            && ! EmailTemplateTheme::query()
-                ->where('site_scope_key', 'global')
-                ->where('key', 'default')
-                ->exists()
-        ) {
-            CreateDefaultEmailTemplateThemeAction::run();
-        }
 
         return $this;
     }

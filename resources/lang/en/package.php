@@ -3,6 +3,11 @@
 declare(strict_types=1);
 
 return [
+    'install' => [
+        'profile_created' => 'Email Studio created a default delivery profile that sends through your application mailer, using the sender address in your mail settings. Check the sender and mailer under Delivery profiles.',
+        'profile_exists' => 'Email Studio already has a default delivery profile for all sites. No change made.',
+        'profile_needed' => 'Email Studio has no default delivery profile, so welcome, sign-in and other account emails cannot send yet. Set MAIL_FROM_ADDRESS to a real sender address and run capell-email-studio:install again, or create a default profile for all sites under Delivery profiles.',
+    ],
     'commands' => [
         'positive_integer' => 'The :option option must be a positive integer.',
         'reconcile_uncertain' => [
@@ -42,6 +47,12 @@ return [
             'suppress_email_action' => 'SuppressEmailAddressAction',
             'template_registry' => 'EmailTemplateRegistry',
             'variable_renderer' => 'EmailVariableRenderer',
+        ],
+        'delivery_profile' => [
+            'label' => 'A default delivery profile exists for all sites',
+            'passed' => 'A default delivery profile is set, so account emails sent by Email Studio have somewhere to go.',
+            'message' => 'No default delivery profile for all sites. Welcome, sign-in, lockout and other account emails sent by Email Studio fail until one exists.',
+            'remediation' => 'Create a default delivery profile for all sites under Delivery profiles, or run capell-email-studio:install.',
         ],
         'missing' => 'Missing: :components.',
         'provider_delivery' => [

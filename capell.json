@@ -71,6 +71,11 @@
             "resourceClass": "Capell\\EmailStudio\\Filament\\Resources\\EmailProfiles\\EmailProfileResource"
         },
         {
+            "type": "admin-resource",
+            "class": "Capell\\EmailStudio\\Manifest\\EmailSuppressionResourceContribution",
+            "resourceClass": "Capell\\EmailStudio\\Filament\\Resources\\EmailSuppressions\\EmailSuppressionResource"
+        },
+        {
             "type": "model",
             "class": "Capell\\EmailStudio\\Manifest\\SentEmailModelContribution",
             "modelClass": "Capell\\EmailStudio\\Models\\SentEmail"
@@ -103,6 +108,7 @@
             "email_profiles",
             "email_recipients",
             "email_replies",
+            "email_suppression_releases",
             "email_suppressions",
             "email_template_registrations",
             "email_template_themes",
@@ -114,7 +120,7 @@
         ]
     },
     "commands": {
-        "install": null,
+        "install": "capell-email-studio:install",
         "setup": null,
         "demo": null,
         "doctor": null,
@@ -123,6 +129,7 @@
         "reconcileUncertain": "Capell\\EmailStudio\\Console\\Commands\\ReconcileUncertainEmailDeliveriesCommand"
     },
     "actions": {
+        "install": "Capell\\EmailStudio\\Actions\\InstallEmailStudioPackageAction",
         "applyMailTrackerSettings": "Capell\\EmailStudio\\Actions\\ApplyMailTrackerSettingsAction",
         "purgeTrackedEmails": "Capell\\EmailStudio\\Actions\\PurgeTrackedEmailsAction",
         "recordProviderEvent": "Capell\\EmailStudio\\Actions\\RecordProviderEventAction",
@@ -153,7 +160,11 @@
         "ViewAny:EmailProfile",
         "View:EmailProfile",
         "Create:EmailProfile",
-        "Update:EmailProfile"
+        "Update:EmailProfile",
+        "ViewAny:EmailSuppression",
+        "View:EmailSuppression",
+        "Create:EmailSuppression",
+        "Update:EmailSuppression"
     ],
     "capabilities": [
         "delivery-audit",
@@ -223,7 +234,9 @@
                 "email_tracking_tokens.token_hash",
                 "sent_emails.recipient_email_hash"
             ],
-            "redactedOutputClasses": [],
+            "redactedOutputClasses": [
+                "Capell\\EmailStudio\\Actions\\EraseEmailStudioPrivacyDataAction"
+            ],
             "plaintextJustifications": []
         },
         "publicOutput": {
@@ -258,7 +271,11 @@
                 "ViewAny:EmailProfile",
                 "View:EmailProfile",
                 "Create:EmailProfile",
-                "Update:EmailProfile"
+                "Update:EmailProfile",
+                "ViewAny:EmailSuppression",
+                "View:EmailSuppression",
+                "Create:EmailSuppression",
+                "Update:EmailSuppression"
             ]
         },
         "manual": {

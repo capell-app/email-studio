@@ -46,6 +46,8 @@ Email Studio is an **Available** Capell package in the **Capell Marketing & Grow
 - `packages/email-studio/database/migrations/2026_08_28_000002_change_encrypted_email_studio_columns_to_text.php`
 - `packages/email-studio/database/migrations/2026_11_03_000001_encrypt_tracked_email_copies.php`
 - `packages/email-studio/database/migrations/2026_11_03_000002_allow_erased_email_suppressions.php`
+- `packages/email-studio/database/migrations/2026_11_19_000001_add_revision_to_email_suppressions.php`
+- `packages/email-studio/database/migrations/2026_11_19_000002_create_email_suppression_releases_table.php`
 
 ### Settings migrations
 
@@ -85,6 +87,8 @@ Email Studio is an **Available** Capell package in the **Capell Marketing & Grow
 - `EditEmailProfile`
 - `ListEmailProfiles`
 - `EmailProfileFormState`
+- `EmailSuppressionResource`
+- `ListEmailSuppressions`
 - `EmailTemplateThemeResource`
 - `CreateEmailTemplateTheme`
 - `EditEmailTemplateTheme`
@@ -110,6 +114,7 @@ Email Studio is an **Available** Capell package in the **Capell Marketing & Grow
 - `AbstractEmailStudioResourcePolicy`
 - `EmailMessagePolicy`
 - `EmailProfilePolicy`
+- `EmailSuppressionPolicy`
 - `EmailTemplateRegistrationPolicy`
 - `EmailTemplateThemePolicy`
 - `EmailTemplateVariantPolicy`
@@ -126,6 +131,7 @@ Email Studio is an **Available** Capell package in the **Capell Marketing & Grow
 ### Actions
 
 - `ActivateEmailTemplateVariantAction`
+- `AddEmailSuppressionAction`
 - `ApplyEmailTemplateThemeAction`
 - `ApplyMailTrackerSettingsAction`
 - `AuthorizeEmailProfileSiteAction`
@@ -138,7 +144,11 @@ Email Studio is an **Available** Capell package in the **Capell Marketing & Grow
 - `CreateDefaultEmailTemplateThemeAction`
 - `CreateEmailTemplateOverrideAction`
 - `DeliverEmailMessageAction`
+- `EnsureDefaultEmailProfileAction`
+- `EnsureDefaultEmailTemplateThemeAction`
+- `EnsureEmailTemplateRegistrationsAction`
 - `EraseEmailStudioPrivacyDataAction`
+- `InstallEmailStudioPackageAction`
 - `MarkEmailMessageDeliveryFailedAction`
 - `MarkEmailMessageDeliveryInterruptedAction`
 - `PruneEmailBodiesAction`
@@ -148,6 +158,7 @@ Email Studio is an **Available** Capell package in the **Capell Marketing & Grow
 - `RecordProviderEventAction`
 - `RegisterAuthEmailTemplatesAction`
 - `RegisterEmailTemplateAction`
+- `ReleaseEmailSuppressionAction`
 - `RemoveEmailProfileWebhookCredentialAction`
 - `RenderEmailTemplateAction`
 - `RenderEmailTemplateDefinitionAction`
@@ -191,6 +202,7 @@ Email Studio is an **Available** Capell package in the **Capell Marketing & Grow
 
 ### Command signatures
 
+- `capell-email-studio:install`
 - `capell-email-studio:prune-bodies`
 - `capell-email-studio:purge-tracked-emails`
 - `capell-email-studio:reconcile-uncertain`
@@ -201,6 +213,7 @@ Email Studio is an **Available** Capell package in the **Capell Marketing & Grow
 - `applyMailTrackerSettings: Capell\EmailStudio\Actions\ApplyMailTrackerSettingsAction`
 - `captureTemplateThemeScreenshot: Capell\EmailStudio\Actions\CaptureEmailTemplateThemeScreenshotAction`
 - `createTemplateOverride: Capell\EmailStudio\Actions\CreateEmailTemplateOverrideAction`
+- `install: Capell\EmailStudio\Actions\InstallEmailStudioPackageAction`
 - `purgeTrackedEmails: Capell\EmailStudio\Actions\PurgeTrackedEmailsAction`
 - `recordProviderEvent: Capell\EmailStudio\Actions\RecordProviderEventAction`
 - `renderStaticTemplateDefinition: Capell\EmailStudio\Actions\RenderEmailTemplateDefinitionAction`
@@ -212,6 +225,7 @@ Email Studio is an **Available** Capell package in the **Capell Marketing & Grow
 
 ### Console command classes
 
+- `InstallEmailStudioCommand`
 - `PruneEmailBodiesCommand`
 - `PurgeTrackedEmailsCommand`
 - `ReconcileUncertainEmailDeliveriesCommand`
@@ -222,6 +236,7 @@ Email Studio is an **Available** Capell package in the **Capell Marketing & Grow
 - `admin-page: Capell\EmailStudio\Manifest\EmailStudioClusterContribution`
 - `admin-resource: Capell\EmailStudio\Manifest\EmailMessageResourceContribution`
 - `admin-resource: Capell\EmailStudio\Manifest\EmailProfileResourceContribution`
+- `admin-resource: Capell\EmailStudio\Manifest\EmailSuppressionResourceContribution`
 - `admin-resource: Capell\EmailStudio\Manifest\SentEmailResourceContribution`
 - `admin-resource: Capell\EmailStudio\Manifest\TemplateAuthoringResourceContribution`
 - `model: Capell\EmailStudio\Manifest\SentEmailModelContribution`
@@ -255,10 +270,10 @@ Email Studio is an **Available** Capell package in the **Capell Marketing & Grow
 
 ## Data Model
 
-- Required tables: `email_events`, `email_messages`, `email_profiles`, `email_recipients`, `email_replies`, `email_suppressions`, `email_template_registrations`, `email_template_themes`, `email_template_variants`, `email_templates`, `email_tracking_tokens`, `sent_emails`, `sent_emails_url_clicked`.
+- Required tables: `email_events`, `email_messages`, `email_profiles`, `email_recipients`, `email_replies`, `email_suppression_releases`, `email_suppressions`, `email_template_registrations`, `email_template_themes`, `email_template_variants`, `email_templates`, `email_tracking_tokens`, `sent_emails`, `sent_emails_url_clicked`.
 - Models: `EmailEvent`, `EmailMessage`, `EmailProfile`, `EmailRecipient`, `EmailReply`, `EmailSuppression`, `EmailTemplate`, `EmailTemplateRegistration`, `EmailTemplateTheme`, `EmailTemplateVariant`, `EmailTrackingToken`, `SentEmail`, `SentEmailUrlClicked`.
 - Core record references in migrations: `sites via site_id`.
-- Migration files: `2026_05_10_190847_01_create_email_profiles_table.php`, `2026_05_10_190847_02_create_email_templates_table.php`, `2026_05_10_190847_03_create_email_template_variants_table.php`, `2026_05_10_190847_04_create_email_messages_table.php`, `2026_05_10_190847_05_create_email_recipients_table.php`, `2026_05_10_190847_06_create_email_events_table.php`, `2026_05_10_190847_07_create_email_replies_table.php`, `2026_05_10_190847_08_create_email_suppressions_table.php`, `2026_05_10_190847_09_create_email_template_registrations_table.php`, `2026_05_10_190847_10_create_email_tracking_tokens_table.php`, `2026_06_13_000001_add_email_template_authoring_tables.php`, `2026_07_12_000001_encrypt_email_studio_sensitive_data.php`, `2026_08_28_000002_change_encrypted_email_studio_columns_to_text.php`, `2026_11_03_000001_encrypt_tracked_email_copies.php`, `2026_11_03_000002_allow_erased_email_suppressions.php`.
+- Migration files: `2026_05_10_190847_01_create_email_profiles_table.php`, `2026_05_10_190847_02_create_email_templates_table.php`, `2026_05_10_190847_03_create_email_template_variants_table.php`, `2026_05_10_190847_04_create_email_messages_table.php`, `2026_05_10_190847_05_create_email_recipients_table.php`, `2026_05_10_190847_06_create_email_events_table.php`, `2026_05_10_190847_07_create_email_replies_table.php`, `2026_05_10_190847_08_create_email_suppressions_table.php`, `2026_05_10_190847_09_create_email_template_registrations_table.php`, `2026_05_10_190847_10_create_email_tracking_tokens_table.php`, `2026_06_13_000001_add_email_template_authoring_tables.php`, `2026_07_12_000001_encrypt_email_studio_sensitive_data.php`, `2026_08_28_000002_change_encrypted_email_studio_columns_to_text.php`, `2026_11_03_000001_encrypt_tracked_email_copies.php`, `2026_11_03_000002_allow_erased_email_suppressions.php`, `2026_11_19_000001_add_revision_to_email_suppressions.php`, `2026_11_19_000002_create_email_suppression_releases_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare cascade-on-delete relationships, null-on-delete relationships, and restricted-delete relationships; retention is scheduled through `capell-email-studio:purge-tracked-emails` (daily; registered by the package provider).
 

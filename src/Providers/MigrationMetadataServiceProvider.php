@@ -28,6 +28,7 @@ final class MigrationMetadataServiceProvider extends ServiceProvider
                 '2026_05_10_190847_09_create_email_template_registrations_table' => 'email_template_registrations',
                 '2026_05_10_190847_10_create_email_tracking_tokens_table' => 'email_tracking_tokens',
                 '2026_06_13_000001_add_email_template_authoring_tables' => self::baseTableName('capell-email-studio.tables.template_themes', 'email_template_themes'),
+                '2026_11_19_000002_create_email_suppression_releases_table' => 'email_suppression_releases',
             ]);
         });
     }

@@ -111,3 +111,21 @@ The list shows each template's **Package**, **Coverage**, and **Status**, so you
 | **Clicks** show as zero                | Click tracking is off, or no link was followed                  | Confirm **Track clicks** is on in Email Studio settings                                                           |
 | The stored HTML preview is empty       | Email content storage is off                                    | Turn on **Store rendered email content** in settings                                                              |
 | A preview shows leftover variables     | The template still has unresolved placeholders                  | Fill in the missing details, then **Preview** again                                                               |
+
+## Manage suppressions
+
+Select the site in the admin site switcher, then open **Email Studio > Suppressions**. The list shows active and released suppressions for that site. Global blocks and other sites are outside this screen.
+
+Use **Suppress address** to block an address on the selected site, with an optional note. Adding a previously released manual suppression activates it again.
+
+Use **Release suppression** after confirming that the recipient can receive email. The record stays in the list with its release time. Other active suppressions for the address, including global blocks, still prevent delivery.
+
+Administrators need suppression view permission to open the screen, create permission to add an address and update permission to release a suppression. A site must be selected before either operation is available.
+
+## Set up delivery
+
+Email Studio sends account emails (welcome, sign-in, lockout and similar) and test sends through a delivery profile. Without a default profile for all sites, those sends fail and nothing is delivered. Installing the package with `php artisan capell-email-studio:install` creates one that uses your application's mailer and the sender address from `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME`. If that address is still the Laravel placeholder, the command creates nothing and says so; set a real sender address and run it again, or create the profile yourself under **Email Studio > Delivery profiles**. `php artisan capell:doctor` reports a failed check, "A default delivery profile exists for all sites", until one exists. The command never replaces a profile you already have.
+
+## Password reset and verification emails
+
+Password reset and verification emails use your Email Studio templates, but they are ordinary Laravel notifications. They are sent by your application's default mailer, not through a delivery profile, so they do not use the profile's provider, are not queued by Email Studio, are not checked against suppressions and are not listed under **Delivery messages**. The links in these emails are never tracked or stored. To get provider-level delivery records for them, point your application's default mailer at the same provider. Welcome, verified, sign-in, lockout and password-reset-success emails are different: they are off by default, and when you turn them on they go through the default delivery profile and the suppression checks.

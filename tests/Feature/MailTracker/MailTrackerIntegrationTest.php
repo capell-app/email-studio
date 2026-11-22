@@ -260,3 +260,19 @@ it('exposes queued delivery messages as a read-only admin surface', function ():
         ->and(EmailMessageResource::getPages())->toHaveKeys(['index', 'view'])
         ->and(EmailMessageResource::getNavigationLabel())->toBe(__('capell-email-studio::delivery.navigation.delivery_messages'));
 });
+
+it('applies stored tracker settings when the mailer is first resolved instead of at boot', function (): void {
+    // Bug caught: moving the settings read off boot must not leave a stored choice ignored,
+    // so open tracking would silently stay on its default for every email sent.
+    $settings = resolve(EmailStudioSettings::class);
+    $settings->mail_tracker_track_links = true;
+    $settings->mail_tracker_queue = 'tracking-on-resolve';
+    $settings->save();
+    config(['mail-tracker.track-links' => false, 'mail-tracker.tracker-queue' => 'default']);
+
+    app()->forgetInstance('mail.manager');
+    resolve('mail.manager');
+
+    expect(config('mail-tracker.track-links'))->toBeTrue()
+        ->and(config('mail-tracker.tracker-queue'))->toBe('tracking-on-resolve');
+});

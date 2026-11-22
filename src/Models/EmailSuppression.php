@@ -10,9 +10,11 @@ use Capell\EmailStudio\Enums\SuppressionReason;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use Override;
 
 /**
+ * @property int $id
  * @property int|null $site_id
  * @property string $site_scope_key
  * @property string|null $email
@@ -21,6 +23,7 @@ use Override;
  * @property SuppressionReason $reason
  * @property CarbonImmutable|null $suppressed_at
  * @property CarbonImmutable|null $released_at
+ * @property string|null $revision
  */
 class EmailSuppression extends Model
 {
@@ -43,12 +46,26 @@ class EmailSuppression extends Model
 
     protected static string $factory = EmailSuppressionFactory::class;
 
+    public function revisionToken(): string
+    {
+        // Include the row identity for suppressions created before revisions were introduced.
+        return hash('sha256', $this->id . ':' . $this->revision);
+    }
+
     #[Override]
     public function getTable(): string
     {
         $tableName = config('capell-email-studio.tables.suppressions');
 
         return TableName::resolve(is_string($tableName) ? $tableName : 'email_suppressions');
+    }
+
+    #[Override]
+    protected static function booted(): void
+    {
+        static::saving(static function (self $suppression): void {
+            $suppression->revision = (string) Str::uuid();
+        });
     }
 
     /**

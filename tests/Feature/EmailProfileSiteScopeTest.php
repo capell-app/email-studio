@@ -170,6 +170,33 @@ final class EmailProfileSiteScopeTest extends EmailStudioTestCase
     }
 
     #[Test]
+    public function a_site_scoped_admin_cannot_move_their_profile_to_another_site_from_the_edit_page(): void
+    {
+        $this->actingAsSiteAdmin($this->ownSite);
+
+        Livewire::test(EditEmailProfile::class, ['record' => $this->own->getRouteKey()])
+            ->fillForm(['site_id' => $this->otherSite->id])
+            ->call('save')
+            ->assertHasFormErrors(['site_id']);
+
+        $this->own->refresh();
+        $this->assertSame($this->ownSite->id, $this->own->site_id);
+        $this->assertSame('site:' . $this->ownSite->id, $this->own->site_scope_key);
+    }
+
+    #[Test]
+    public function the_profile_list_shows_each_profiles_site_name_or_all_sites(): void
+    {
+        $this->actingAsAdmin();
+
+        Livewire::test(ListEmailProfiles::class)
+            ->assertTableColumnStateSet('site.name', $this->ownSite->name, $this->own)
+            ->assertTableColumnStateSet('site.name', $this->otherSite->name, $this->other)
+            ->assertTableColumnStateSet('site.name', null, $this->global)
+            ->assertSeeText('All sites (global)');
+    }
+
+    #[Test]
     public function it_removes_one_stored_credential_after_confirmation(): void
     {
         $this->actingAsAdmin();

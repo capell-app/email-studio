@@ -11,6 +11,7 @@ use Capell\EmailStudio\Actions\CaptureEmailTemplateThemeScreenshotAction;
 use Capell\EmailStudio\Actions\CheckEmailSuppressionAction;
 use Capell\EmailStudio\Actions\CreateEmailTemplateOverrideAction;
 use Capell\EmailStudio\Actions\DeliverEmailMessageAction;
+use Capell\EmailStudio\Actions\EnsureDefaultEmailProfileAction;
 use Capell\EmailStudio\Actions\RenderEmailTemplateAction;
 use Capell\EmailStudio\Actions\RenderEmailTemplateDefinitionAction;
 use Capell\EmailStudio\Actions\SendEmailTemplateTestAction;
@@ -21,6 +22,7 @@ use Capell\EmailStudio\Enums\EmailProviderType;
 use Capell\EmailStudio\Jobs\SendEmailJob;
 use Capell\EmailStudio\Models\EmailEvent;
 use Capell\EmailStudio\Models\EmailMessage;
+use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Models\EmailRecipient;
 use Capell\EmailStudio\Models\EmailReply;
 use Capell\EmailStudio\Models\EmailSuppression;
@@ -54,6 +56,7 @@ final class EmailStudioHealthCheck implements ChecksExtensionHealth
             $check->providerDeliveryCheck(),
             $check->suppressionEnforcementCheck(),
             $check->providerEventsCheck(),
+            $check->deliveryProfileCheck(),
         ]);
     }
 
@@ -197,6 +200,20 @@ final class EmailStudioHealthCheck implements ChecksExtensionHealth
             remediation: $missing === []
                 ? null
                 : $this->translation('capell-email-studio::package.health.suppressions.remediation'),
+        );
+    }
+
+    private function deliveryProfileCheck(): DoctorCheckResultData
+    {
+        $present = Schema::hasTable((new EmailProfile)->getTable()) && EnsureDefaultEmailProfileAction::hasDefaultProfile();
+
+        return new DoctorCheckResultData(
+            label: $this->translation('capell-email-studio::package.health.delivery_profile.label'),
+            passed: $present,
+            message: $present
+                ? (string) __('capell-email-studio::package.health.delivery_profile.passed')
+                : (string) __('capell-email-studio::package.health.delivery_profile.message'),
+            remediation: $present ? null : (string) __('capell-email-studio::package.health.delivery_profile.remediation'),
         );
     }
 

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Models;
 
+use Capell\Core\Models\Site;
 use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Database\Factories\EmailProfileFactory;
 use Capell\EmailStudio\Enums\EmailProviderType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Override;
 
@@ -68,6 +70,14 @@ class EmailProfile extends Model
         $tableName = config('capell-email-studio.tables.profiles');
 
         return TableName::resolve(is_string($tableName) ? $tableName : 'email_profiles');
+    }
+
+    /**
+     * @return BelongsTo<Site, $this>
+     */
+    public function site(): BelongsTo
+    {
+        return $this->belongsTo(Site::class);
     }
 
     public function hasWebhookCredentials(): bool

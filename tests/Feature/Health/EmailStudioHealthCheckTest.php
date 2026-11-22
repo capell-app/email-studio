@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
 use Capell\EmailStudio\Enums\EmailProviderType;
 use Capell\EmailStudio\Health\EmailStudioHealthCheck;
+use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Models\EmailSuppression;
 use Capell\EmailStudio\Models\EmailTemplate;
 use Capell\EmailStudio\Support\EmailProviderRegistry;
@@ -16,9 +17,11 @@ it('reports compatible capell api version', function (): void {
 });
 
 it('runs the declared email studio diagnostics and passes when the slice is installed', function (): void {
+    EmailProfile::factory()->create(['is_default' => true]);
+
     $checks = EmailStudioHealthCheck::runDiagnostics();
 
-    expect($checks)->toHaveCount(5)
+    expect($checks)->toHaveCount(6)
         ->and($checks->every(fn (DoctorCheckResultData $check): bool => $check->passed))->toBeTrue()
         ->and($checks->pluck('label')->all())->toBe([
             __('capell-email-studio::package.health.template_rendering.label'),
@@ -26,6 +29,7 @@ it('runs the declared email studio diagnostics and passes when the slice is inst
             __('capell-email-studio::package.health.provider_delivery.label'),
             __('capell-email-studio::package.health.suppressions.label'),
             __('capell-email-studio::package.health.provider_events.label'),
+            __('capell-email-studio::package.health.delivery_profile.label'),
         ])
         ->and($checks->every(fn (DoctorCheckResultData $check): bool => $check->remediation === null))->toBeTrue()
         ->and(EmailStudioHealthCheck::passed())->toBeTrue();
@@ -95,4 +99,19 @@ it('fails the provider events diagnostic when registered adapters cannot normali
         ->and($providerEventsCheck->message)->toContain(__('capell-email-studio::package.health.components.provider_normalizer', ['provider' => 'fake']))
         ->and($providerEventsCheck->remediation)->not->toBeNull()
         ->and(EmailStudioHealthCheck::passed())->toBeFalse();
+});
+
+// Bug: with no default delivery profile, doctor reported the package healthy while every account email failed.
+it('fails the delivery profile diagnostic until a default profile for all sites exists', function (): void {
+    $label = __('capell-email-studio::package.health.delivery_profile.label');
+    $find = fn (): DoctorCheckResultData => EmailStudioHealthCheck::runDiagnostics()->firstOrFail(fn (DoctorCheckResultData $check): bool => $check->label === $label);
+
+    expect($find()->passed)->toBeFalse()
+        ->and($find()->remediation)->toContain('capell-email-studio:install')
+        ->and(EmailStudioHealthCheck::passed())->toBeFalse();
+
+    EmailProfile::factory()->create(['is_default' => true]);
+
+    expect($find()->passed)->toBeTrue()
+        ->and($find()->remediation)->toBeNull();
 });

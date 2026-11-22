@@ -5,13 +5,13 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "68e6ccd4f6be239b465f42eb490db7972a301529",
+                "commit": "16763359a3b5f8f5acc18ed92bf35b05b133816f",
                 "providers": {
-                    "Providers/AdminServiceProvider.php": "59744baa66eef3b97decef091c9d41f65df9fae0a621d0871d6993b226819903",
+                    "Providers/AdminServiceProvider.php": "6d27a491280551f7a77f09460ece25a08bfa9e4750cd01ac41dd6106830185cb",
                     "Providers/AuthEmailServiceProvider.php": "dd2133cd2172709088eacfe426f9ee07ebf2301341df950cf4a9ca5d2d7c703e",
-                    "Providers/EmailStudioServiceProvider.php": "57a078e9b0d4d8903809c523cca538d3eb0ecd435ff93967bda017f9370b599e",
+                    "Providers/EmailStudioServiceProvider.php": "d94e8237eeeafcd3ae138daa88ef1caf572e7975662015c0fdf13fc45f16d5cc",
                     "Providers/FrontendServiceProvider.php": "d3f41a089f4f1efb263c98f3438f1b73c7a4b3993095382a6a11cadfc0d8afce",
-                    "Providers/MigrationMetadataServiceProvider.php": "6e9036e0bbb39a0a55908c95d52044c419c893ef83c7262df7fbe6ed725e9854"
+                    "Providers/MigrationMetadataServiceProvider.php": "64db0bb9139dedd9f0290361d16d34f17b8f790d8cb5288418c9dee7c2dcf5bb"
                 },
                 "configure": null
             },
@@ -101,6 +101,18 @@
                             "tag": null,
                             "type": "resource"
                         }
+                    ],
+                    [
+                        "Capell\\Admin\\Data\\AdminSurfaceContributionData",
+                        {
+                            "class": "Capell\\EmailStudio\\Filament\\Resources\\EmailSuppressions\\EmailSuppressionResource",
+                            "group": "EmailStudio",
+                            "key": "resource:EmailStudio:suppression",
+                            "name": "suppression",
+                            "position": null,
+                            "tag": null,
+                            "type": "resource"
+                        }
                     ]
                 ],
                 "bindings": {
@@ -136,6 +148,7 @@
                     }
                 },
                 "commands": {
+                    "capell-email-studio:install": "Capell\\EmailStudio\\Console\\Commands\\InstallEmailStudioCommand",
                     "capell-email-studio:prune-bodies": "Capell\\EmailStudio\\Console\\Commands\\PruneEmailBodiesCommand",
                     "capell-email-studio:purge-tracked-emails": "Capell\\EmailStudio\\Console\\Commands\\PurgeTrackedEmailsCommand",
                     "capell-email-studio:reconcile-uncertain": "Capell\\EmailStudio\\Console\\Commands\\ReconcileUncertainEmailDeliveriesCommand",
@@ -291,6 +304,13 @@
                             []
                         ]
                     ],
+                    "eloquent.saving: Capell\\EmailStudio\\Models\\EmailSuppression": [
+                        [
+                            "<package>/src/Models/EmailSuppression.php",
+                            "static Capell\\EmailStudio\\Models\\EmailSuppression(self $suppression):void source=7e8c2b5bff7a0ee15f2744d29ed7c02c",
+                            []
+                        ]
+                    ],
                     "eloquent.saving: Capell\\EmailStudio\\Models\\SentEmail": [
                         [
                             "<package>/src/Models/SentEmail.php",
@@ -402,6 +422,7 @@
                 "policies": {
                     "Capell\\EmailStudio\\Models\\EmailMessage": "Capell\\EmailStudio\\Policies\\EmailMessagePolicy",
                     "Capell\\EmailStudio\\Models\\EmailProfile": "Capell\\EmailStudio\\Policies\\EmailProfilePolicy",
+                    "Capell\\EmailStudio\\Models\\EmailSuppression": "Capell\\EmailStudio\\Policies\\EmailSuppressionPolicy",
                     "Capell\\EmailStudio\\Models\\EmailTemplateRegistration": "Capell\\EmailStudio\\Policies\\EmailTemplateRegistrationPolicy",
                     "Capell\\EmailStudio\\Models\\EmailTemplateTheme": "Capell\\EmailStudio\\Policies\\EmailTemplateThemePolicy",
                     "Capell\\EmailStudio\\Models\\EmailTemplateVariant": "Capell\\EmailStudio\\Policies\\EmailTemplateVariantPolicy",
@@ -641,6 +662,22 @@
                     ],
                     [
                         "admin-page",
+                        "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                        "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
+                    ],
+                    [
+                        "admin-resource",
+                        "resource:EmailStudio:suppression",
+                        "Capell\\EmailStudio\\Filament\\Resources\\EmailSuppressions\\EmailSuppressionResource",
+                        "Capell\\Admin\\Support\\CapellAdminManager",
+                        "admin",
+                        "context"
+                    ],
+                    [
+                        "admin-page",
                         "extension-management-surface:capell-app/email-studio:settings:email_studio",
                         "Capell\\Admin\\Data\\Extensions\\ExtensionManagementSurfaceData",
                         "Capell\\Admin\\Support\\CapellAdminManager",
@@ -691,6 +728,11 @@
                             "admin-resource",
                             "resource:EmailStudio:sent-email",
                             "Capell\\EmailStudio\\Filament\\Resources\\SentEmails\\SentEmailResource"
+                        ],
+                        [
+                            "admin-resource",
+                            "resource:EmailStudio:suppression",
+                            "Capell\\EmailStudio\\Filament\\Resources\\EmailSuppressions\\EmailSuppressionResource"
                         ]
                     ],
                     "model": [
@@ -832,6 +874,18 @@
                                         "type": "resource"
                                     }
                                 ],
+                                "resource:EmailStudio:suppression": [
+                                    "Capell\\Admin\\Data\\AdminSurfaceContributionData",
+                                    {
+                                        "class": "Capell\\EmailStudio\\Filament\\Resources\\EmailSuppressions\\EmailSuppressionResource",
+                                        "group": "EmailStudio",
+                                        "key": "resource:EmailStudio:suppression",
+                                        "name": "suppression",
+                                        "position": null,
+                                        "tag": null,
+                                        "type": "resource"
+                                    }
+                                ],
                                 "resource:EmailStudio:template": [
                                     "Capell\\Admin\\Data\\AdminSurfaceContributionData",
                                     {
@@ -920,7 +974,8 @@
                                         "2026_05_10_190847_08_create_email_suppressions_table": "email_suppressions",
                                         "2026_05_10_190847_09_create_email_template_registrations_table": "email_template_registrations",
                                         "2026_05_10_190847_10_create_email_tracking_tokens_table": "email_tracking_tokens",
-                                        "2026_06_13_000001_add_email_template_authoring_tables": "email_template_themes"
+                                        "2026_06_13_000001_add_email_template_authoring_tables": "email_template_themes",
+                                        "2026_11_19_000002_create_email_suppression_releases_table": "email_suppression_releases"
                                     }
                                 }
                             ]
@@ -1667,6 +1722,7 @@
                     }
                 },
                 "commands": {
+                    "capell-email-studio:install": "Capell\\EmailStudio\\Console\\Commands\\InstallEmailStudioCommand",
                     "capell-email-studio:prune-bodies": "Capell\\EmailStudio\\Console\\Commands\\PruneEmailBodiesCommand",
                     "capell-email-studio:purge-tracked-emails": "Capell\\EmailStudio\\Console\\Commands\\PurgeTrackedEmailsCommand",
                     "capell-email-studio:reconcile-uncertain": "Capell\\EmailStudio\\Console\\Commands\\ReconcileUncertainEmailDeliveriesCommand",
@@ -1796,7 +1852,8 @@
                                         "2026_05_10_190847_08_create_email_suppressions_table": "email_suppressions",
                                         "2026_05_10_190847_09_create_email_template_registrations_table": "email_template_registrations",
                                         "2026_05_10_190847_10_create_email_tracking_tokens_table": "email_tracking_tokens",
-                                        "2026_06_13_000001_add_email_template_authoring_tables": "email_template_themes"
+                                        "2026_06_13_000001_add_email_template_authoring_tables": "email_template_themes",
+                                        "2026_11_19_000002_create_email_suppression_releases_table": "email_suppression_releases"
                                     }
                                 }
                             ]

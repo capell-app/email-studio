@@ -8,6 +8,7 @@ use Capell\Core\Facades\CapellCore;
 use Capell\EmailStudio\Console\Commands\PruneEmailBodiesCommand;
 use Capell\EmailStudio\Filament\Resources\EmailMessages\EmailMessageResource;
 use Capell\EmailStudio\Filament\Resources\EmailProfiles\EmailProfileResource;
+use Capell\EmailStudio\Filament\Resources\EmailSuppressions\EmailSuppressionResource;
 use Capell\EmailStudio\Filament\Resources\EmailTemplates\EmailTemplateResource;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateThemes\EmailTemplateThemeResource;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateVariants\EmailTemplateVariantResource;
@@ -35,6 +36,7 @@ it('registers each email studio resource under a distinct owned contribution', f
         'message' => EmailMessageResource::class,
         'profile' => EmailProfileResource::class,
         'sent-email' => SentEmailResource::class,
+        'suppression' => EmailSuppressionResource::class,
     ])
         ->and($contributions['resource:EmailStudio:template']->owner)->toBe(EmailStudioServiceProvider::$packageName)
         ->and($contributions['resource:EmailStudio:variant']->owner)->toBe(EmailStudioServiceProvider::$packageName)

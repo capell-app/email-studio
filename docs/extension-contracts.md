@@ -327,9 +327,9 @@ declare(strict_types=1);
 
 namespace App\CapellExamples\EmailStudio;
 
-function runApplyMailTrackerSettings(): void
+function runApplyMailTrackerSettings(bool $readStoredSettings = true): void
 {
-    \Capell\EmailStudio\Actions\ApplyMailTrackerSettingsAction::run();
+    \Capell\EmailStudio\Actions\ApplyMailTrackerSettingsAction::run($readStoredSettings);
 }
 ```
 
@@ -362,6 +362,22 @@ namespace App\CapellExamples\EmailStudio;
 function runCreateTemplateOverride(string $templateKey, ?int $siteId = null, string $siteScopeKey = 'global', ?string $locale = null, ?int $emailProfileId = null): \Capell\EmailStudio\Models\EmailTemplateVariant
 {
     return \Capell\EmailStudio\Actions\CreateEmailTemplateOverrideAction::run($templateKey, $siteId, $siteScopeKey, $locale, $emailProfileId);
+}
+```
+
+## Action `install`
+
+<!-- example: action install -->
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace App\CapellExamples\EmailStudio;
+
+function runInstall(\Capell\Core\Data\PackageData $package, array $arguments = [], ?\Capell\Core\Contracts\ProgressReporter $reporter = null): void
+{
+    \Capell\EmailStudio\Actions\InstallEmailStudioPackageAction::run($package, $arguments, $reporter);
 }
 ```
 

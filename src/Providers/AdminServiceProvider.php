@@ -11,18 +11,21 @@ use Capell\Core\Support\Packages\RegistersInstalledRuntime;
 use Capell\EmailStudio\Filament\Clusters\EmailStudioCluster;
 use Capell\EmailStudio\Filament\Resources\EmailMessages\EmailMessageResource;
 use Capell\EmailStudio\Filament\Resources\EmailProfiles\EmailProfileResource;
+use Capell\EmailStudio\Filament\Resources\EmailSuppressions\EmailSuppressionResource;
 use Capell\EmailStudio\Filament\Resources\EmailTemplates\EmailTemplateResource;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateThemes\EmailTemplateThemeResource;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateVariants\EmailTemplateVariantResource;
 use Capell\EmailStudio\Filament\Resources\SentEmails\SentEmailResource;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
+use Capell\EmailStudio\Models\EmailSuppression;
 use Capell\EmailStudio\Models\EmailTemplateRegistration;
 use Capell\EmailStudio\Models\EmailTemplateTheme;
 use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Models\SentEmail;
 use Capell\EmailStudio\Policies\EmailMessagePolicy;
 use Capell\EmailStudio\Policies\EmailProfilePolicy;
+use Capell\EmailStudio\Policies\EmailSuppressionPolicy;
 use Capell\EmailStudio\Policies\EmailTemplateRegistrationPolicy;
 use Capell\EmailStudio\Policies\EmailTemplateThemePolicy;
 use Capell\EmailStudio\Policies\EmailTemplateVariantPolicy;
@@ -55,6 +58,7 @@ class AdminServiceProvider extends ServiceProvider
         Gate::policy(EmailMessage::class, EmailMessagePolicy::class);
         Gate::policy(EmailProfile::class, EmailProfilePolicy::class);
         Gate::policy(SentEmail::class, SentEmailPolicy::class);
+        Gate::policy(EmailSuppression::class, EmailSuppressionPolicy::class);
 
         foreach ([
             EmailTemplateResource::class => 'template',
@@ -63,6 +67,7 @@ class AdminServiceProvider extends ServiceProvider
             EmailMessageResource::class => 'message',
             EmailProfileResource::class => 'profile',
             SentEmailResource::class => 'sent-email',
+            EmailSuppressionResource::class => 'suppression',
         ] as $resource => $name) {
             CapellAdmin::contributeToAdminSurface(AdminSurfaceContributionData::page(EmailStudioCluster::class));
             CapellAdmin::contributeToAdminSurface(AdminSurfaceContributionData::resource(

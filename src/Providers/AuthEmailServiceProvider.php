@@ -232,6 +232,9 @@ class AuthEmailServiceProvider extends ServiceProvider
 
     private function enabled(string $setting): bool
     {
+        // Kept on the cached check, not Core package admission: verification, password-reset and
+        // sign-in emails are built on the public request path, where a locked lifecycle read would
+        // slow every visitor's request.
         if (! CapellCore::isPackageEnabled(EmailStudioServiceProvider::$packageName)) {
             return false;
         }

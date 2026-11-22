@@ -107,6 +107,8 @@ final class PurgeTrackedEmailsAction
 
     private function configuredRetentionDays(): int
     {
+        ApplyMailTrackerSettingsAction::run();
+
         $value = config('mail-tracker.expire-days', 60);
 
         if (is_int($value)) {

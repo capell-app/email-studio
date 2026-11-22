@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Filament\Resources\EmailTemplateThemes\Pages;
 
+use Capell\EmailStudio\Actions\EnsureDefaultEmailTemplateThemeAction;
 use Capell\EmailStudio\Filament\Resources\EmailTemplateThemes\EmailTemplateThemeResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -16,6 +17,14 @@ final class ListEmailTemplateThemes extends ListRecords
     public static function getResource(): string
     {
         return EmailTemplateThemeResource::class;
+    }
+
+    #[Override]
+    public function mount(): void
+    {
+        EnsureDefaultEmailTemplateThemeAction::run();
+
+        parent::mount();
     }
 
     /**

@@ -37,7 +37,7 @@ class RenderEmailTemplateDefinitionAction
 
         $theme = $this->theme($definition, $context);
 
-        if ($theme === null) {
+        if (! $theme instanceof EmailTemplateTheme) {
             return $rendered;
         }
 
@@ -100,12 +100,19 @@ class RenderEmailTemplateDefinitionAction
         $siteScopeKey = $context->metadata['site_scope_key'] ?? 'global';
         $siteScopeKey = is_string($siteScopeKey) && $siteScopeKey !== '' ? $siteScopeKey : 'global';
 
-        $theme = EmailTemplateTheme::query()
+        $find = fn (): ?EmailTemplateTheme => EmailTemplateTheme::query()
             ->where('key', $definition->defaultThemeKey)
             ->whereIn('site_scope_key', [$siteScopeKey, 'global'])
             ->orderByRaw('case when site_scope_key = ? then 0 else 1 end', [$siteScopeKey])
             ->when($siteScopeKey !== 'global', fn (Builder $query): Builder => $query->orderByDesc('site_id'))
             ->first();
+
+        $theme = $find();
+
+        if (! $theme instanceof EmailTemplateTheme && $definition->defaultThemeKey === 'default') {
+            EnsureDefaultEmailTemplateThemeAction::run();
+            $theme = $find();
+        }
 
         return $theme instanceof EmailTemplateTheme ? $theme : null;
     }

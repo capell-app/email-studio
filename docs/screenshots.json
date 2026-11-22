@@ -1,7 +1,8 @@
 {
     "package": "email-studio",
     "composerName": "capell-app/email-studio",
-    "generatedFor": "deployment-screenshot-runner",
+    "generatedFor": "shared-capell-screenshot-runner",
+    "provenancePolicy": "runner-only-v1",
     "requiresInstalledPackage": true,
     "outputDirectory": "packages/email-studio/docs/screenshots",
     "notes": "Email Studio ships a MailTracker-backed sent email resource, template library, variant editor, theme editor, and extension settings surface. Capture these through the Capell screenshot runner after the runner app has MailTracker rows, template registrations, theme rows, variants, and Email Studio settings seeded.",

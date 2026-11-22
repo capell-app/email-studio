@@ -114,6 +114,15 @@
             "e15af928b8ed4b7c70d08b6d6456aa48651135f80645b0a90e8e5395b8534041"
         ]
     },
+    "create_email_suppression_releases_table": {
+        "names": [
+            "2026_11_19_000002_create_email_suppression_releases_table"
+        ],
+        "sha256": [
+            "152bfa1afda8de819051587ecaea3e0683d0972875248d4472f78baa76dc486a",
+            "422a0e2df83cff85e0a3a1799e820d3a4dee3f077b94b734603914919e097c0b"
+        ]
+    },
     "create_email_suppressions_table": {
         "names": [
             "2026_05_10_190847_08_create_email_suppressions_table"
