@@ -6,7 +6,9 @@ use Capell\Core\Models\InboundWebhookEvent;
 use Capell\EmailStudio\Actions\BuildAuthEmailMailMessageAction;
 use Capell\EmailStudio\Actions\CheckEmailSuppressionAction;
 use Capell\EmailStudio\Actions\EraseEmailStudioPrivacyDataAction;
+use Capell\EmailStudio\Actions\MarkEmailMessageDeliveryFailedAction;
 use Capell\EmailStudio\Actions\ReconcileUncertainEmailDeliveriesAction;
+use Capell\EmailStudio\Actions\ReconcileUncertainEmailDeliveryAction;
 use Capell\EmailStudio\Actions\SuppressEmailAddressAction;
 use Capell\EmailStudio\Enums\EmailEventType;
 use Capell\EmailStudio\Enums\EmailMessageStatus;
@@ -22,6 +24,7 @@ use Capell\EmailStudio\Models\SentEmail;
 use Capell\EmailStudio\Support\EmailProviderRegistry;
 use Capell\EmailStudio\Webhooks\EmailStudioWebhookHandler;
 use Capell\Tests\AbstractTestCase;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Artisan;
@@ -313,6 +316,20 @@ it('keeps a hashed suppression when a person is erased so mail to them stays blo
         ->and(CheckEmailSuppressionAction::run('gone@example.test'))->toBeTrue();
 });
 
+it('keeps an uncertain message uncertain when only a suppressed recipient has a status', function (): void {
+    $profile = EmailProfile::factory()->create();
+    $message = EmailMessage::factory()->for($profile, 'profile')->create(['status' => EmailMessageStatus::Uncertain]);
+    EmailRecipient::factory()->for($message, 'message')->create(['status' => EmailRecipientStatus::Queued]);
+    EmailRecipient::factory()->for($message, 'message')->create(['status' => EmailRecipientStatus::Suppressed]);
+
+    expect(ReconcileUncertainEmailDeliveryAction::run($message)->status)->toBe(EmailMessageStatus::Uncertain)
+        ->and($message->refresh()->sent_at)->toBeNull();
+
+    EmailRecipient::query()->where('email_message_id', $message->getKey())->where('status', EmailRecipientStatus::Queued->value)->update(['status' => EmailRecipientStatus::Delivered->value]);
+
+    expect(ReconcileUncertainEmailDeliveryAction::run($message)->status)->toBe(EmailMessageStatus::Sent);
+});
+
 it('settles every uncertain delivery when there is more than one page of them', function (): void {
     $profile = EmailProfile::factory()->create();
     $count = ReconcileUncertainEmailDeliveriesAction::PAGE_SIZE + 5;
@@ -537,4 +554,45 @@ it('confirms an SES subscription only at an Amazon address and never follows a r
     Http::assertSent(static fn ($request): bool => $request->url() === $redirecting);
     Http::assertNotSent(static fn ($request): bool => str_contains($request->url(), 'attacker.example'));
     expect(EmailEvent::query()->count())->toBe(0);
+});
+
+it('records a provider event at the time the provider gives, not when it arrived', function (): void {
+    [, $recipient] = deliveryIntegrityRecipient(EmailProviderType::Postmark, ['webhook_username' => 'postmark-user', 'webhook_password' => 'postmark-pass']);
+    $payload = ['RecordType' => 'Delivery', 'MessageID' => 'message-1', 'Recipient' => 'reader@example.test', 'DeliveredAt' => '2026-07-12T09:00:00Z'];
+
+    $this->withHeader('Authorization', 'Basic ' . base64_encode('postmark-user:postmark-pass'))
+        ->postJson(route('capell-email-studio.provider-events', ['token' => 'integrity-token']), $payload)
+        ->assertStatus(Response::HTTP_ACCEPTED);
+
+    $event = EmailEvent::query()->sole();
+    $deliveredAt = $recipient->refresh()->getAttribute('delivered_at');
+
+    expect($deliveredAt)->toBeInstanceOf(CarbonImmutable::class);
+    assert($deliveredAt instanceof CarbonImmutable);
+
+    expect($event->occurred_at->toIso8601ZuluString())->toBe('2026-07-12T09:00:00Z')
+        ->and($recipient->status)->toBe(EmailRecipientStatus::Delivered)
+        ->and($deliveredAt->toIso8601ZuluString())->toBe('2026-07-12T09:00:00Z');
+});
+
+it('writes delivery failure reasons from translations in the active locale', function (): void {
+    app()->setLocale('de');
+    $profile = EmailProfile::factory()->create();
+
+    $failed = EmailMessage::factory()->for($profile, 'profile')->create();
+    $failedRecipient = EmailRecipient::factory()->for($failed, 'message')->create(['status' => EmailRecipientStatus::Queued]);
+    $reconciled = EmailMessage::factory()->for($profile, 'profile')->create(['status' => EmailMessageStatus::Uncertain]);
+    EmailRecipient::factory()->for($reconciled, 'message')->create(['status' => EmailRecipientStatus::Bounced]);
+
+    MarkEmailMessageDeliveryFailedAction::run($failed);
+    ReconcileUncertainEmailDeliveryAction::run($reconciled);
+
+    $providerFailed = __('capell-email-studio::package.delivery.provider_failed');
+
+    expect($providerFailed)->not->toBe('capell-email-studio::package.delivery.provider_failed')
+        ->and($providerFailed)->toBe(trans('capell-email-studio::package.delivery.provider_failed', [], 'de'))
+        ->and($failed->refresh()->failure_reason)->toBe($providerFailed)
+        ->and($failedRecipient->refresh()->failure_reason)->toBe($providerFailed)
+        ->and($reconciled->refresh()->failure_reason)->toBe(__('capell-email-studio::package.delivery.reconciliation_failed_recipients'))
+        ->and($reconciled->failure_reason)->not->toBe(trans('capell-email-studio::package.delivery.reconciliation_failed_recipients', [], 'en'));
 });

@@ -63,7 +63,7 @@ class SmtpEmailProviderAdapter implements EmailProviderAdapter
         if ($sentMessage === null) {
             return new ProviderSendResultData(
                 successful: false,
-                failureReason: 'Email sending was cancelled before transport acceptance.',
+                failureReason: __('capell-email-studio::package.delivery.send_cancelled'),
             );
         }
 

@@ -7,6 +7,7 @@ namespace Capell\EmailStudio\Models;
 use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Database\Factories\EmailEventFactory;
 use Capell\EmailStudio\Enums\EmailEventType;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +24,7 @@ use Override;
  * @property string|null $provider_event_id
  * @property string $idempotency_key
  * @property array<string, mixed>|null $provider_payload
+ * @property CarbonImmutable $occurred_at
  */
 class EmailEvent extends Model
 {

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\EmailStudio\Models\EmailMessage;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -85,4 +86,21 @@ it('upgrades legacy encrypted email columns to storage-safe types', function ():
         ->and(Schema::hasIndex('email_suppressions', 'email_suppressions_email_index'))->toBeFalse()
         ->and(Schema::hasIndex('email_suppressions', 'email_suppressions_normalized_email_index'))->toBeFalse()
         ->and(Schema::hasIndex('email_suppressions', 'email_suppressions_email_hash_index'))->toBeTrue();
+});
+
+it('re-encrypts serialised failure reasons as the plain text the encrypted cast reads, once', function (): void {
+    $wrapped = EmailMessage::factory()->create(['failure_reason' => null]);
+    $correct = EmailMessage::factory()->create(['failure_reason' => 'Already correct.']);
+    DB::table($wrapped->getTable())->where('id', $wrapped->getKey())->update(['failure_reason' => encrypt('Provider outcome is uncertain after delivery worker interruption.')]);
+    $correctBefore = DB::table($correct->getTable())->where('id', $correct->getKey())->value('failure_reason');
+    $migration = require dirname(__DIR__, 3) . '/database/migrations/2026_11_23_000001_unwrap_serialised_email_failure_reasons.php';
+
+    $migration->up();
+
+    $repaired = DB::table($wrapped->getTable())->where('id', $wrapped->getKey())->value('failure_reason');
+    $migration->up();
+
+    expect($wrapped->refresh()->failure_reason)->toBe('Provider outcome is uncertain after delivery worker interruption.')
+        ->and(DB::table($wrapped->getTable())->where('id', $wrapped->getKey())->value('failure_reason'))->toBe($repaired)
+        ->and(DB::table($correct->getTable())->where('id', $correct->getKey())->value('failure_reason'))->toBe($correctBefore);
 });

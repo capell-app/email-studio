@@ -13,6 +13,7 @@ use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Models\EmailRecipient;
 use Capell\EmailStudio\Support\EmailAddressNormalizer;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
- * @method static EmailEvent|null run(EmailProfile $profile, ProviderWebhookEventData $eventData)
+ * @method static EmailEvent|null run(EmailProfile $profile, ProviderWebhookEventData $eventData, ?CarbonImmutable $occurredAt = null)
  */
 final class RecordProviderEventAction
 {
@@ -35,9 +36,10 @@ final class RecordProviderEventAction
 
     /**
      * Records a provider event. Returns null for an event type Capell does not know, which is
-     * acknowledged but never guessed at: an unknown type must not mark mail as sent.
+     * acknowledged but never guessed at: an unknown type must not mark mail as sent. `$occurredAt` is
+     * the time the provider says the event happened; it falls back to now only when none was given.
      */
-    public function handle(EmailProfile $profile, ProviderWebhookEventData $eventData): ?EmailEvent
+    public function handle(EmailProfile $profile, ProviderWebhookEventData $eventData, ?CarbonImmutable $occurredAt = null): ?EmailEvent
     {
         $eventType = $this->eventType($eventData);
 
@@ -47,6 +49,7 @@ final class RecordProviderEventAction
         $recipient = $this->recipient($profile, $eventData);
         $message = $recipient?->message;
         $idempotencyKey = $eventData->idempotencyKey ?: $this->idempotencyKey($profile, $eventData);
+        $occurredAt ??= CarbonImmutable::now();
         $siteId = $recipient instanceof EmailRecipient ? $recipient->site_id : null;
         $siteId ??= $message instanceof EmailMessage ? $message->site_id : null;
         $siteId ??= $profile->site_id;
@@ -57,7 +60,7 @@ final class RecordProviderEventAction
         // The event, the recipient's status and any suppression commit together. Once the event
         // exists its effects have been applied, so a second run (a queue retry or a replay)
         // changes nothing, and a run that fails part-way leaves nothing behind to skip.
-        return DB::transaction(function () use ($profile, $eventData, $eventType, $recipient, $message, $idempotencyKey, $siteId, $siteScopeKey): EmailEvent {
+        return DB::transaction(function () use ($profile, $eventData, $eventType, $recipient, $message, $idempotencyKey, $siteId, $siteScopeKey, $occurredAt): EmailEvent {
             /** @var EmailEvent $event */
             $event = EmailEvent::query()->firstOrCreate([
                 'email_profile_id' => $this->modelKey($profile),
@@ -70,11 +73,11 @@ final class RecordProviderEventAction
                 'type' => $eventType,
                 'provider_event_id' => $eventData->idempotencyKey,
                 'provider_payload' => $eventData->payload,
-                'occurred_at' => now(),
+                'occurred_at' => $occurredAt,
             ]);
 
             if ($event->wasRecentlyCreated && $recipient instanceof EmailRecipient) {
-                $this->applyRecipientStatus($recipient, $eventType);
+                $this->applyRecipientStatus($recipient, $eventType, $occurredAt);
                 $this->applySuppression($recipient, $eventType, $eventData);
             }
 
@@ -140,7 +143,7 @@ final class RecordProviderEventAction
             ->first();
     }
 
-    private function applyRecipientStatus(EmailRecipient $recipient, EmailEventType $eventType): void
+    private function applyRecipientStatus(EmailRecipient $recipient, EmailEventType $eventType, CarbonImmutable $occurredAt): void
     {
         $status = match ($eventType) {
             // Neither changes whether this message reached the recipient.
@@ -180,7 +183,7 @@ final class RecordProviderEventAction
         $updates = ['status' => $status];
 
         if ($timestampColumn !== null) {
-            $updates[$timestampColumn] = now();
+            $updates[$timestampColumn] = $occurredAt;
         }
 
         $recipient->forceFill($updates)->save();

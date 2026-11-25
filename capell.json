@@ -23,7 +23,8 @@
         "supports": [
             "capell-app/campaign-studio",
             "capell-app/form-builder",
-            "capell-app/insights"
+            "capell-app/insights",
+            "capell-app/mail-log"
         ],
         "conflicts": []
     },

@@ -82,6 +82,14 @@ return [
         ],
     ],
     'delivery' => [
+        'all_suppressed' => 'Alle Empfänger stehen auf der Sperrliste, deshalb wurde nichts gesendet. Entfernen Sie eine Adresse unter Sperrlisten, wenn sie wieder E-Mails erhalten soll.',
+        'inactive_recipient' => 'Der E-Mail-Anbieter meldet diesen Empfänger als inaktiv. Die Adresse wurde gesperrt und es wurde nichts gesendet.',
+        'profile_missing' => 'Diese Nachricht hat kein Versandprofil und konnte nicht gesendet werden. Wählen Sie ein Versandprofil und senden Sie sie erneut.',
+        'provider_failed' => 'Der E-Mail-Anbieter konnte diese Nachricht nicht senden. Prüfen Sie die Anbietereinstellungen und senden Sie sie erneut.',
+        'reconciliation_failed_recipients' => 'Der Anbieter meldet, dass mindestens ein Empfänger diese Nachricht nicht erhalten hat. Prüfen Sie die Empfängerliste auf die Fehler.',
+        'send_cancelled' => 'Der Versand wurde abgebrochen, bevor der Mail-Transport diese Nachricht angenommen hat. Sie wurde nicht gesendet.',
+        'uncertain_interrupted' => 'Der Versand-Worker wurde unterbrochen, bevor die Antwort des Anbieters gespeichert wurde. Prüfen Sie das Aktivitätsprotokoll des Anbieters, bevor Sie die Nachricht erneut senden, damit der Empfänger sie nicht doppelt erhält.',
+        'uncertain_reconcile' => 'Die Antwort des Anbieters ist unklar. Gleichen Sie diese Nachricht ab, bevor Sie sie erneut senden, damit der Empfänger sie nicht doppelt erhält.',
         'uncertain_expired' => 'Der Anbieter hat nie bestätigt, ob diese Nachricht gesendet wurde. Prüfen Sie das Aktivitätsprotokoll des Anbieters, bevor Sie sie erneut senden, damit der Empfänger sie nicht doppelt erhält.',
     ],
 ];

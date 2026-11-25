@@ -312,6 +312,8 @@ it('marks stale sending messages uncertain instead of blindly resending', functi
     $deliveredMessage = DeliverEmailMessageAction::run($message);
 
     expect($deliveredMessage->status)->toBe(EmailMessageStatus::Uncertain)
+        // Read through the encrypted cast: the stored reason must be the message itself, not a serialised wrapper.
+        ->and($deliveredMessage->failure_reason)->toBe(__('capell-email-studio::package.delivery.uncertain_interrupted'))
         ->and(EmailRecipient::query()->where('email_message_id', $message->getKey())->sole()->status)
         ->toBe(EmailRecipientStatus::Queued);
 });

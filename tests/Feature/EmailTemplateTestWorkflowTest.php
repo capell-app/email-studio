@@ -74,6 +74,7 @@ use RuntimeException;
 use Spatie\LaravelData\DataCollection;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final class EmailTemplateTestWorkflowTest extends EmailStudioTestCase
@@ -397,7 +398,7 @@ final class EmailTemplateTestWorkflowTest extends EmailStudioTestCase
         $this->prepareWorkflow();
         $draft = CreateEmailTemplateOverrideAction::run('workflow.sample');
         $this->actingAsRole('panel_user');
-        Livewire::test(EditEmailTemplateVariant::class, ['record' => $draft->getRouteKey()])->assertForbidden();
+        Livewire::test(EditEmailTemplateVariant::class, ['record' => $draft->getRouteKey()])->assertNotFound();
         $this->assertFalse(Gate::allows('update', $draft));
         $this->expectException(AuthorizationException::class);
         BuildEmailTemplatePreviewAction::run($draft);
@@ -520,11 +521,76 @@ final class EmailTemplateTestWorkflowTest extends EmailStudioTestCase
         }
     }
 
+    #[Test]
+    public function a_site_scoped_editor_cannot_see_or_activate_another_sites_or_a_global_variant(): void
+    {
+        $this->prepareWorkflow();
+        $own = Site::factory()->create();
+        $foreign = Site::factory()->create();
+        $global = CreateEmailTemplateOverrideAction::run('workflow.sample');
+        $foreignVariant = CreateEmailTemplateOverrideAction::run('workflow.sample', $foreign->id, 'site:' . $foreign->id);
+        $ownVariant = CreateEmailTemplateOverrideAction::run('workflow.sample', $own->id, 'site:' . $own->id);
+        $this->actingAsSiteEditor($own, ['ViewAny:EmailTemplateVariant', 'View:EmailTemplateVariant', 'Update:EmailTemplateVariant']);
+
+        $list = Livewire::test(ListEmailTemplateVariants::class)
+            ->assertCanSeeTableRecords([$ownVariant])
+            ->assertCanNotSeeTableRecords([$global, $foreignVariant]);
+        foreach ([$global, $foreignVariant] as $variant) {
+            $list->call('mountAction', 'activate', [], ['table' => true, 'recordKey' => $variant->getRouteKey()])
+                ->assertActionNotMounted('activate');
+            $this->assertFalse(Gate::allows('update', $variant));
+            $this->assertSame(EmailVariantStatus::Draft, $variant->refresh()->status);
+        }
+
+        $list->callAction(TestAction::make('activate')->table($ownVariant))->assertHasNoActionErrors();
+        $this->assertSame(EmailVariantStatus::Active, $ownVariant->refresh()->status);
+    }
+
+    #[Test]
+    public function a_view_only_user_cannot_create_an_override_draft_from_the_template_list(): void
+    {
+        $this->prepareWorkflow();
+        $registration = EmailTemplateRegistration::query()->where('template_key', 'workflow.sample')->sole();
+        $this->actingAsSiteEditor(null, ['ViewAny:EmailTemplateRegistration', 'View:EmailTemplateRegistration']);
+
+        Livewire::test(ListEmailTemplates::class)
+            ->assertActionHidden(TestAction::make('customize')->table($registration))
+            ->call('mountAction', 'customize', [], ['table' => true, 'recordKey' => $registration->getRouteKey()])
+            ->call('callMountedAction')
+            ->assertActionNotMounted('customize');
+
+        $this->assertSame(0, EmailTemplateVariant::query()->count());
+    }
+
     /** @return array<class-string> */
     #[Override]
     protected function getPackageProviders(mixed $app): array
     {
         return [...parent::getPackageProviders($app), AdminPanelProvider::class];
+    }
+
+    /**
+     * @param  list<string>  $permissions
+     */
+    private function actingAsSiteEditor(?Site $site, array $permissions): void
+    {
+        $registrar = resolve(PermissionRegistrar::class);
+        $user = $this->createUser();
+
+        if ($site instanceof Site) {
+            config()->set('permission.teams', true);
+            $registrar->teams = true;
+            $registrar->setPermissionsTeamId($site->id);
+            Role::findOrCreate('email_editor', 'web');
+            $user->assignRoleForSite($site, 'email_editor');
+        }
+
+        foreach ($permissions as $permission) {
+            $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+        }
+
+        $registrar->forgetCachedPermissions();
+        $this->actingAs($user);
     }
 
     private function prepareWorkflow(): void

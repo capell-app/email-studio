@@ -407,9 +407,9 @@ declare(strict_types=1);
 
 namespace App\CapellExamples\EmailStudio;
 
-function runRecordProviderEvent(\Capell\EmailStudio\Models\EmailProfile $profile, \Capell\EmailStudio\Data\ProviderWebhookEventData $eventData): ?\Capell\EmailStudio\Models\EmailEvent
+function runRecordProviderEvent(\Capell\EmailStudio\Models\EmailProfile $profile, \Capell\EmailStudio\Data\ProviderWebhookEventData $eventData, ?\Carbon\CarbonImmutable $occurredAt = null): ?\Capell\EmailStudio\Models\EmailEvent
 {
-    return \Capell\EmailStudio\Actions\RecordProviderEventAction::run($profile, $eventData);
+    return \Capell\EmailStudio\Actions\RecordProviderEventAction::run($profile, $eventData, $occurredAt);
 }
 ```
 

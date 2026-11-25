@@ -6,6 +6,7 @@ All notable changes to `capell-app/email-studio` will be documented in this file
 
 ### Security
 
+- A message reclaimed after a delivery worker stopped mid-send stored its failure reason with `encrypt()`, which serialises the value, so the encrypted cast read it back as `s:65:"..."`. It is now encrypted the way the cast reads it, and a migration repairs reasons already stored that way.
 - Email template themes are now scoped by site. Site administrators see, edit and set as default only their own sites' themes, and choose the site from a list of the sites they manage instead of typing a scope. Themes that belong to no site (global themes), and creating them, are limited to global administrators. No migration is needed.
 
 ### Added

@@ -12,6 +12,7 @@ use Capell\Core\Support\Settings\SettingsGroupMetadata;
 use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Actions\ApplyMailTrackerSettingsAction;
 use Capell\EmailStudio\Actions\RegisterAuthEmailTemplatesAction;
+use Capell\EmailStudio\Bridges\MailLog\EmailStudioMailLogBridge;
 use Capell\EmailStudio\Console\Commands\InstallEmailStudioCommand;
 use Capell\EmailStudio\Console\Commands\PruneEmailBodiesCommand;
 use Capell\EmailStudio\Console\Commands\PurgeTrackedEmailsCommand;
@@ -100,6 +101,7 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
                 '2026_11_03_000002_allow_erased_email_suppressions',
                 '2026_11_19_000001_add_revision_to_email_suppressions',
                 '2026_11_19_000002_create_email_suppression_releases_table',
+                '2026_11_23_000001_unwrap_serialised_email_failure_reasons',
             ])
             ->hasCommands([
                 InstallEmailStudioCommand::class,
@@ -137,6 +139,7 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
             ->register(EmailProviderType::Ses, new SesEmailProviderAdapter)
             ->register(EmailProviderType::Resend, new ResendEmailProviderAdapter));
 
+        EmailStudioMailLogBridge::registerSuppressionList($this->app);
     }
 
     #[Override]

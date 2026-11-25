@@ -36,9 +36,9 @@ final class ReconcileUncertainEmailDeliveryAction
 
                 return EmailRecipientStatus::from($status);
             });
-            $terminalCount = $statuses->filter(static fn (EmailRecipientStatus $status): bool => ! in_array($status, [EmailRecipientStatus::Queued], true))->count();
+            $evidenceCount = $statuses->filter(static fn (EmailRecipientStatus $status): bool => ! in_array($status, [EmailRecipientStatus::Queued, EmailRecipientStatus::Suppressed], true))->count();
 
-            if ($terminalCount === 0) {
+            if ($evidenceCount === 0) {
                 return $locked;
             }
 
@@ -46,7 +46,7 @@ final class ReconcileUncertainEmailDeliveryAction
             $locked->forceFill([
                 'status' => $failed ? EmailMessageStatus::PartiallyFailed : EmailMessageStatus::Sent,
                 'sent_at' => now(),
-                'failure_reason' => $failed ? 'Provider reconciliation reported one or more failed recipients.' : null,
+                'failure_reason' => $failed ? __('capell-email-studio::package.delivery.reconciliation_failed_recipients') : null,
             ])->save();
 
             return $locked->refresh();

@@ -29,7 +29,7 @@ class MarkEmailMessageDeliveryFailedAction
             return null;
         }
 
-        $resolvedFailureReason = $failureReason ?? 'Provider failed to send the message.';
+        $resolvedFailureReason = $failureReason ?? __('capell-email-studio::package.delivery.provider_failed');
 
         $emailMessage->recipients()
             ->where('status', EmailRecipientStatus::Queued->value)

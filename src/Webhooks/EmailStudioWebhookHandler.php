@@ -54,7 +54,8 @@ final class EmailStudioWebhookHandler implements InboundWebhookHandler
             : [$adapter->normalizeWebhookPayload($body, $headers)];
 
         foreach ($events as $eventData) {
-            RecordProviderEventAction::run($profile, $eventData);
+            // The event's own time is the provider's, parsed when the webhook was received.
+            RecordProviderEventAction::run($profile, $eventData, $event->occurred_at);
         }
     }
 }

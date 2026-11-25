@@ -13,6 +13,7 @@ use Capell\EmailStudio\Filament\Resources\EmailTemplates\Pages\ListEmailTemplate
 use Capell\EmailStudio\Filament\Support\EmailTemplateTestActionFactory;
 use Capell\EmailStudio\Models\EmailTemplate;
 use Capell\EmailStudio\Models\EmailTemplateRegistration;
+use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Providers\EmailStudioServiceProvider;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
 use Filament\Actions\Action;
@@ -22,8 +23,10 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 use Override;
 
 final class EmailTemplateResource extends Resource
@@ -101,7 +104,10 @@ final class EmailTemplateResource extends Resource
                     ->label(__('capell-email-studio::templates.actions.customize'))
                     ->icon('heroicon-o-pencil-square')
                     ->visible(fn (EmailTemplateRegistration $record): bool => resolve(EmailTemplateRegistry::class)->findDefinition($record->template_key) !== null)
+                    ->authorize(fn (EmailTemplateRegistration $record): bool => self::canCustomize($record))
                     ->action(function (EmailTemplateRegistration $record): void {
+                        throw_unless(self::canCustomize($record), AuthorizationException::class);
+
                         CreateEmailTemplateOverrideAction::run(
                             templateKey: $record->template_key,
                             siteId: $record->site_id,
@@ -216,5 +222,10 @@ final class EmailTemplateResource extends Resource
             : (string) __('capell-email-studio::templates.status.registration_only');
 
         return sprintf('%s: %s', $source, implode(', ', $locales));
+    }
+
+    private static function canCustomize(EmailTemplateRegistration $record): bool
+    {
+        return Gate::allows('create', EmailTemplateVariant::class) && Gate::allows('view', $record);
     }
 }

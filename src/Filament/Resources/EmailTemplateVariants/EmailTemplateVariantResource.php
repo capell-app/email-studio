@@ -7,6 +7,7 @@ namespace Capell\EmailStudio\Filament\Resources\EmailTemplateVariants;
 use BackedEnum;
 use Capell\Admin\Enums\TinyEditorProfile;
 use Capell\Admin\Filament\Components\Forms\Editor\TinyEditor;
+use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
 use Capell\EmailStudio\Actions\ActivateEmailTemplateVariantAction;
 use Capell\EmailStudio\Enums\EmailVariantStatus;
@@ -29,6 +30,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 use Override;
 
 final class EmailTemplateVariantResource extends Resource
@@ -156,7 +158,10 @@ final class EmailTemplateVariantResource extends Resource
                     ->color('success')
                     ->requiresConfirmation()
                     ->visible(fn (EmailTemplateVariant $record): bool => $record->status !== EmailVariantStatus::Active)
+                    ->authorize(fn (EmailTemplateVariant $record): bool => Gate::allows('update', $record))
                     ->action(function (EmailTemplateVariant $record): void {
+                        Gate::authorize('update', $record);
+
                         $actorId = auth()->id();
 
                         ActivateEmailTemplateVariantAction::run(
@@ -171,6 +176,12 @@ final class EmailTemplateVariantResource extends Resource
                             ->send();
                     }),
             ]);
+    }
+
+    #[Override]
+    public static function getEloquentQuery(): Builder
+    {
+        return SiteScope::applyForCurrentActor(parent::getEloquentQuery(), denyWhenMissingActor: true);
     }
 
     #[Override]

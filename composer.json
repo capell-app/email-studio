@@ -25,6 +25,9 @@
         "capell-app/frontend": "^1.0",
         "jdavidbakr/mail-tracker": "^8.1"
     },
+    "suggest": {
+        "capell-app/mail-log": "Lets Mail Log check Email Studio suppressions before it sends."
+    },
     "conflict": {
         "capell-app/privacy-center": "<1.1.10"
     },

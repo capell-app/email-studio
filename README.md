@@ -107,6 +107,6 @@ Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
-- Related packages: [Campaign Studio](../campaign-studio/README.md), [Form Builder](../form-builder/README.md), [Insights](../insights/README.md).
+- Related packages: [Campaign Studio](../campaign-studio/README.md), [Form Builder](../form-builder/README.md), [Insights](../insights/README.md), [Mail Log](../mail-log/README.md).
 
 <!-- prettier-ignore-end -->

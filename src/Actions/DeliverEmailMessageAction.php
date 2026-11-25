@@ -12,6 +12,7 @@ use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Models\EmailRecipient;
 use Capell\EmailStudio\Support\EmailProviderRegistry;
 use Capell\EmailStudio\Support\InactivePostmarkRecipientFailure;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -39,13 +40,13 @@ class DeliverEmailMessageAction
         $this->markNewSuppressions($emailMessage);
 
         if (! $emailMessage->recipients()->where('status', EmailRecipientStatus::Queued->value)->exists()) {
-            return MarkEmailMessageDeliveryFailedAction::run($emailMessage, 'All recipients are suppressed.') ?? $emailMessage;
+            return MarkEmailMessageDeliveryFailedAction::run($emailMessage, __('capell-email-studio::package.delivery.all_suppressed')) ?? $emailMessage;
         }
 
         $profile = $emailMessage->profile;
 
         if (! $profile instanceof EmailProfile) {
-            return MarkEmailMessageDeliveryFailedAction::run($emailMessage, 'Email message profile must be loaded before delivery.') ?? $emailMessage;
+            return MarkEmailMessageDeliveryFailedAction::run($emailMessage, __('capell-email-studio::package.delivery.profile_missing')) ?? $emailMessage;
         }
 
         try {
@@ -81,7 +82,7 @@ class DeliverEmailMessageAction
 
     private function suppressInactiveRecipients(EmailMessage $message): EmailMessage
     {
-        $failureReason = 'Recipient is inactive at the email provider.';
+        $failureReason = __('capell-email-studio::package.delivery.inactive_recipient');
 
         $message->recipients()
             ->where('status', EmailRecipientStatus::Queued->value)
@@ -121,7 +122,8 @@ class DeliverEmailMessageAction
             ->where('updated_at', '<=', $staleSendingCutoff)
             ->update([
                 'status' => EmailMessageStatus::Uncertain->value,
-                'failure_reason' => encrypt('Provider outcome is uncertain after delivery worker interruption.'),
+                // A builder update skips the encrypted cast, so encrypt the way the cast does (encryptString, not serialised encrypt()).
+                'failure_reason' => Crypt::encryptString((string) __('capell-email-studio::package.delivery.uncertain_interrupted')),
                 'updated_at' => now(),
             ]);
 
@@ -136,7 +138,7 @@ class DeliverEmailMessageAction
         $message->update([
             'status' => EmailMessageStatus::Uncertain,
             'failed_at' => null,
-            'failure_reason' => $failureReason ?? 'Provider outcome is uncertain; reconcile before retrying.',
+            'failure_reason' => $failureReason ?? __('capell-email-studio::package.delivery.uncertain_reconcile'),
         ]);
     }
 

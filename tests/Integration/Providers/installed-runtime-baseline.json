@@ -5,11 +5,11 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "16763359a3b5f8f5acc18ed92bf35b05b133816f",
+                "commit": "3623de3195deaf07d410aac85df23546220adb50",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "6d27a491280551f7a77f09460ece25a08bfa9e4750cd01ac41dd6106830185cb",
-                    "Providers/AuthEmailServiceProvider.php": "dd2133cd2172709088eacfe426f9ee07ebf2301341df950cf4a9ca5d2d7c703e",
-                    "Providers/EmailStudioServiceProvider.php": "d94e8237eeeafcd3ae138daa88ef1caf572e7975662015c0fdf13fc45f16d5cc",
+                    "Providers/AuthEmailServiceProvider.php": "132f67cc4b1485b91e8ae6f3d988c6dcb95ee85a09918874dc48b8dae281cbf6",
+                    "Providers/EmailStudioServiceProvider.php": "a9df44a9efb2f787f41faacc7aa4f9198446fc34a5f43dba69f1b21263930dbc",
                     "Providers/FrontendServiceProvider.php": "d3f41a089f4f1efb263c98f3438f1b73c7a4b3993095382a6a11cadfc0d8afce",
                     "Providers/MigrationMetadataServiceProvider.php": "64db0bb9139dedd9f0290361d16d34f17b8f790d8cb5288418c9dee7c2dcf5bb"
                 },

@@ -82,6 +82,14 @@ return [
         ],
     ],
     'delivery' => [
+        'all_suppressed' => 'Every recipient is on the suppression list, so nothing was sent. Remove an address from Suppressions if it should receive email again.',
+        'inactive_recipient' => 'The email provider reports this recipient as inactive, so the address has been suppressed and nothing was sent.',
+        'profile_missing' => 'This message has no delivery profile, so it could not be sent. Choose a delivery profile and send it again.',
+        'provider_failed' => 'The email provider failed to send this message. Check the provider settings and send it again.',
+        'reconciliation_failed_recipients' => 'The provider reported that one or more recipients did not receive this message. Check the recipient list for the failures.',
+        'send_cancelled' => 'Sending was cancelled before the mail transport accepted this message, so it was not sent.',
+        'uncertain_interrupted' => "The delivery worker was interrupted before the provider's answer was recorded. Check the provider's activity log before sending this message again, so the recipient does not get it twice.",
+        'uncertain_reconcile' => "The provider's answer is uncertain. Reconcile this message before sending it again, so the recipient does not get it twice.",
         'uncertain_expired' => "The provider never confirmed whether this message was sent. Check the provider's activity log before sending it again, so the recipient does not get it twice.",
     ],
 ];
