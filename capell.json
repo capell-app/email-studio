@@ -6,6 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
+    "launchStatus": "preview",
     "description": "Branded system email templates for each language, plus a log of test sends and optional account emails, with bounce handling.",
     "product": {
         "group": "Capell Marketing & Growth",
