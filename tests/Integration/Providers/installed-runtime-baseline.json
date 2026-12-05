@@ -5,7 +5,7 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "3623de3195deaf07d410aac85df23546220adb50",
+                "commit": "995939d9b026fc77bb062d177675fa859d3fb9e0",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "6d27a491280551f7a77f09460ece25a08bfa9e4750cd01ac41dd6106830185cb",
                     "Providers/AuthEmailServiceProvider.php": "132f67cc4b1485b91e8ae6f3d988c6dcb95ee85a09918874dc48b8dae281cbf6",
@@ -322,11 +322,7 @@
                 "listeners-positions": {
                     "Illuminate\\Auth\\Events\\Login": [
                         {
-                            "after": [
-                                "<vendor>/stechstudio/filament-impersonate/src/FilamentImpersonateServiceProvider.php",
-                                "STS\\FilamentImpersonate\\FilamentImpersonateServiceProvider(Illuminate\\Auth\\Events\\Login $event): bound=STS\\FilamentImpersonate\\FilamentImpersonateServiceProvider",
-                                []
-                            ],
+                            "after": "Capell\\Core\\Listeners\\RecordFirstSignIn",
                             "before": [
                                 "<vendor>/filament/notifications/src/NotificationsServiceProvider.php",
                                 "static Filament\\Notifications\\NotificationsServiceProvider():void",
