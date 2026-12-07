@@ -43,6 +43,9 @@ return [
     'subheading' => [
         'delivery_messages' => 'Verfolgen Sie eingereihte, gesendete, fehlgeschlagene und ungeklärte Zustellungen von Email Studio, ohne Nachrichtentexte oder Zugangsdaten offenzulegen. E-Mails zum Zurücksetzen des Passworts und zur Bestätigung werden über Ihren normalen Mailer versendet und hier nicht aufgeführt.',
     ],
+    'tabs' => [
+        'all' => 'Alle',
+    ],
     'triggered_by' => [
         'auth' => 'Authentifizierung',
     ],

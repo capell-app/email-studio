@@ -44,36 +44,43 @@
     "contributes": [
         {
             "type": "admin-resource",
+            "label": "Sent emails",
             "class": "Capell\\EmailStudio\\Manifest\\SentEmailResourceContribution",
             "resourceClass": "Capell\\EmailStudio\\Filament\\Resources\\SentEmails\\SentEmailResource"
         },
         {
             "type": "admin-resource",
+            "label": "Delivery messages",
             "class": "Capell\\EmailStudio\\Manifest\\EmailMessageResourceContribution",
             "resourceClass": "Capell\\EmailStudio\\Filament\\Resources\\EmailMessages\\EmailMessageResource"
         },
         {
             "type": "admin-resource",
+            "label": "Email Templates",
             "class": "Capell\\EmailStudio\\Manifest\\TemplateAuthoringResourceContribution",
             "resourceClass": "Capell\\EmailStudio\\Filament\\Resources\\EmailTemplates\\EmailTemplateResource"
         },
         {
             "type": "admin-resource",
+            "label": "Template Variants",
             "class": "Capell\\EmailStudio\\Manifest\\TemplateAuthoringResourceContribution",
             "resourceClass": "Capell\\EmailStudio\\Filament\\Resources\\EmailTemplateVariants\\EmailTemplateVariantResource"
         },
         {
             "type": "admin-resource",
+            "label": "Email Themes",
             "class": "Capell\\EmailStudio\\Manifest\\TemplateAuthoringResourceContribution",
             "resourceClass": "Capell\\EmailStudio\\Filament\\Resources\\EmailTemplateThemes\\EmailTemplateThemeResource"
         },
         {
             "type": "admin-resource",
+            "label": "Delivery profiles",
             "class": "Capell\\EmailStudio\\Manifest\\EmailProfileResourceContribution",
             "resourceClass": "Capell\\EmailStudio\\Filament\\Resources\\EmailProfiles\\EmailProfileResource"
         },
         {
             "type": "admin-resource",
+            "label": "Suppressions",
             "class": "Capell\\EmailStudio\\Manifest\\EmailSuppressionResourceContribution",
             "resourceClass": "Capell\\EmailStudio\\Filament\\Resources\\EmailSuppressions\\EmailSuppressionResource"
         },
@@ -96,11 +103,15 @@
         },
         {
             "type": "admin-page",
+            "label": "Email studio",
             "class": "Capell\\EmailStudio\\Manifest\\EmailStudioClusterContribution",
             "pageClass": "Capell\\EmailStudio\\Filament\\Clusters\\EmailStudioCluster",
             "labelKey": "capell-email-studio::cluster.label"
         }
     ],
+    "uninstall": {
+        "dataBehaviour": "keeps"
+    },
     "database": {
         "migrations": true,
         "settings": true,

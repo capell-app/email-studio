@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\EmailStudio\Filament\Resources\EmailTemplates;
 
 use BackedEnum;
+use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
 use Capell\EmailStudio\Actions\CreateEmailTemplateOverrideAction;
 use Capell\EmailStudio\Enums\EmailVariantStatus;
@@ -25,6 +26,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Override;
@@ -122,6 +124,16 @@ final class EmailTemplateResource extends Resource
                     }),
                 EmailTemplateTestActionFactory::sendTest(),
             ]);
+    }
+
+    /**
+     * Site admins see only their own sites' registrations. Global registrations stay with global admins, matching the
+     * theme and variant lists, so a site admin cannot customise a template that every site uses.
+     */
+    #[Override]
+    public static function getEloquentQuery(): Builder
+    {
+        return SiteScope::applyForCurrentActor(parent::getEloquentQuery(), denyWhenMissingActor: true);
     }
 
     #[Override]

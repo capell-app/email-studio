@@ -51,6 +51,7 @@ use Capell\EmailStudio\Support\EmailTemplateRegistry;
 use Capell\EmailStudio\Tests\EmailStudioTestCase;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Carbon\CarbonImmutable;
+use Filament\Actions\Exceptions\ActionNotResolvableException;
 use Filament\Actions\Testing\TestAction;
 use Filament\Notifications\NotificationMailbox;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -405,7 +406,7 @@ final class EmailTemplateTestWorkflowTest extends EmailStudioTestCase
     }
 
     #[Test]
-    public function foreign_site_registration_action_cannot_send_even_when_the_list_is_accessible(): void
+    public function a_foreign_site_registration_is_hidden_from_the_list_and_cannot_be_sent(): void
     {
         $this->prepareWorkflow();
         $site = Site::factory()->create();
@@ -416,10 +417,16 @@ final class EmailTemplateTestWorkflowTest extends EmailStudioTestCase
         Permission::findOrCreate($permission, 'web');
         $this->authenticatedUser()->givePermissionTo($permission);
         Livewire::test(ListEmailTemplates::class)
-            ->assertActionHidden(TestAction::make('send_test')->table($registration))
-            ->call('mountAction', 'send_test', [], ['table' => true, 'recordKey' => $registration->getRouteKey()])
-            ->call('callMountedAction', ['email' => 'forged@example.test'])
-            ->assertActionNotMounted('send_test');
+            ->assertCanNotSeeTableRecords([$registration]);
+
+        try {
+            Livewire::test(ListEmailTemplates::class)
+                ->call('mountAction', 'send_test', [], ['table' => true, 'recordKey' => $registration->getRouteKey()])
+                ->call('callMountedAction', ['email' => 'forged@example.test']);
+        } catch (ActionNotResolvableException) {
+            // The foreign row is outside the actor's list query, so the action cannot resolve it.
+        }
+
         $this->assertSame(0, EmailMessage::query()->count());
     }
 
@@ -431,11 +438,12 @@ final class EmailTemplateTestWorkflowTest extends EmailStudioTestCase
         EmailRecipient::factory()->for($message, 'message')->create(['status' => EmailRecipientStatus::Sent]);
         EmailRecipient::factory()->for($message, 'message')->create(['status' => EmailRecipientStatus::Failed, 'failure_reason' => 'credential=secret-sentinel']);
         SendEmailTemplateTestAction::mock()->shouldReceive('handle')->once()->andReturn($message);
-        $this->actingAsRole('panel_user');
-        $permission = FilamentShield::defaultPermissionKeyBuilder(affix: 'view_any', separator: Utils::getConfig()->permissions->separator, subject: 'EmailTemplateRegistration', case: Utils::getConfig()->permissions->case);
-        Permission::findOrCreate($permission, 'web');
-        $this->authenticatedUser()->givePermissionTo($permission);
+        $site = Site::factory()->create();
         $registration = EmailTemplateRegistration::query()->where('template_key', 'workflow.sample')->sole();
+        $registration->update(['site_id' => $site->id, 'site_scope_key' => 'site:' . $site->id]);
+
+        $permission = FilamentShield::defaultPermissionKeyBuilder(affix: 'view_any', separator: Utils::getConfig()->permissions->separator, subject: 'EmailTemplateRegistration', case: Utils::getConfig()->permissions->case);
+        $this->actingAsSiteEditor($site, [$permission]);
         Livewire::test(ListEmailTemplates::class)
             ->callAction(TestAction::make('send_test')->table($registration), ['email' => 'tester@example.test'])->assertHasNoActionErrors();
         $mailbox = resolve(NotificationMailbox::class);
@@ -550,8 +558,10 @@ final class EmailTemplateTestWorkflowTest extends EmailStudioTestCase
     public function a_view_only_user_cannot_create_an_override_draft_from_the_template_list(): void
     {
         $this->prepareWorkflow();
+        $site = Site::factory()->create();
         $registration = EmailTemplateRegistration::query()->where('template_key', 'workflow.sample')->sole();
-        $this->actingAsSiteEditor(null, ['ViewAny:EmailTemplateRegistration', 'View:EmailTemplateRegistration']);
+        $registration->update(['site_id' => $site->id, 'site_scope_key' => 'site:' . $site->id]);
+        $this->actingAsSiteEditor($site, ['ViewAny:EmailTemplateRegistration', 'View:EmailTemplateRegistration']);
 
         Livewire::test(ListEmailTemplates::class)
             ->assertActionHidden(TestAction::make('customize')->table($registration))

@@ -42,6 +42,7 @@ it('declares mail tracker settings admin resource model and purge schedule contr
         ->and(data_get($manifest, 'settings'))->toContain(EmailStudioSettings::class)
         ->and(data_get($manifest, 'contributes'))->toContain([
             'type' => 'admin-resource',
+            'label' => 'Sent emails',
             'class' => SentEmailResourceContribution::class,
             'resourceClass' => SentEmailResource::class,
         ])
