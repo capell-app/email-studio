@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'advanced' => 'Erweitert',
     'characters' => 'Zeichen',
     'content_strategy_database' => 'Datenbank',
     'content_strategy_filesystem' => 'Dateisystem',
@@ -11,8 +12,6 @@ return [
     'mail_tracker_content_max_size_helper' => 'Maximale Anzahl an Zeichen, die für gerenderte E-Mail-Inhalte in der MailTracker-Datenbank gespeichert werden. Längere Inhalte werden nach Zeichenanzahl gekürzt.',
     'mail_tracker_filesystem' => 'Dateisystem-Datenträger des Trackers',
     'mail_tracker_filesystem_helper' => 'Dateisystem-Datenträger, der verwendet wird, wenn die Speicherstrategie für Inhalte „Dateisystem“ ist.',
-    'mail_tracker_filesystem_folder' => 'Dateisystem-Ordner des Trackers',
-    'mail_tracker_filesystem_folder_helper' => 'Verzeichnis innerhalb des konfigurierten Dateisystem-Datenträgers, in dem MailTracker gerenderte E-Mail-Inhalte speichert.',
     'mail_tracker_inject_pixel' => 'Öffnungen verfolgen',
     'mail_tracker_inject_pixel_helper' => 'Fügt das MailTracker-Tracking-Pixel in ausgehende HTML-E-Mails ein.',
     'mail_tracker_log_content' => 'Gerenderte E-Mail-Inhalte speichern',

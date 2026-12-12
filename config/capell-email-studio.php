@@ -57,7 +57,6 @@ return [
         'log_content' => false,
         'log_content_strategy' => 'database',
         'filesystem' => 'local',
-        'filesystem_folder' => 'mail-tracker',
         'queue' => 'default',
         'content_max_size' => 65_535,
         'search_date_start_days' => 30,

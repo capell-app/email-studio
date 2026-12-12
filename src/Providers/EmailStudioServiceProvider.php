@@ -71,6 +71,7 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
         return [
             '2026_06_05_000001_create_email_studio_settings',
             '2026_06_13_000001_add_email_template_authoring_settings',
+            '2026_12_10_000001_delete_email_studio_single_value_settings',
         ];
     }
 
@@ -160,6 +161,7 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
             $this->publishes([
                 $provider->path() . '/2026_06_05_000001_create_email_studio_settings.php' => database_path('settings/2026_06_05_000001_create_email_studio_settings.php'),
                 $provider->path() . '/2026_06_13_000001_add_email_template_authoring_settings.php' => database_path('settings/2026_06_13_000001_add_email_template_authoring_settings.php'),
+                $provider->path() . '/2026_12_10_000001_delete_email_studio_single_value_settings.php' => database_path('settings/2026_12_10_000001_delete_email_studio_single_value_settings.php'),
             ], 'capell-email-studio-settings');
         }
     }

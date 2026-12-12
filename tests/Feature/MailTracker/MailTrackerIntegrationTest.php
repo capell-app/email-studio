@@ -51,7 +51,6 @@ it('applies settings to mail tracker configuration and custom models', function 
     $settings->mail_tracker_log_content = true;
     $settings->mail_tracker_log_content_strategy = 'filesystem';
     $settings->mail_tracker_filesystem = 'local';
-    $settings->mail_tracker_filesystem_folder = 'tracked-mail';
     $settings->mail_tracker_queue = 'tracking';
     $settings->mail_tracker_content_max_size = 12_345;
     $settings->mail_tracker_search_date_start_days = 14;
@@ -65,7 +64,7 @@ it('applies settings to mail tracker configuration and custom models', function 
         ->and(config('mail-tracker.log-content'))->toBeTrue()
         ->and(config('mail-tracker.log-content-strategy'))->toBe('filesystem')
         ->and(config('mail-tracker.tracker-filesystem'))->toBe('local')
-        ->and(config('mail-tracker.tracker-filesystem-folder'))->toBe('tracked-mail')
+        ->and(config('mail-tracker.tracker-filesystem-folder'))->toBe('mail-tracker')
         ->and(config('mail-tracker.tracker-queue'))->toBe('tracking')
         ->and(config('mail-tracker.content-max-size'))->toBe(12_345)
         ->and(config('mail-tracker.search-date-start'))->toBe(14)
@@ -75,6 +74,18 @@ it('applies settings to mail tracker configuration and custom models', function 
         ->and(MailTracker::$sentEmailUrlClickedModel)->toBe(SentEmailUrlClicked::class)
         ->and((new SentEmail)->getTable())->toBe('sent_emails')
         ->and((new SentEmailUrlClicked)->getTable())->toBe('sent_emails_url_clicked');
+});
+
+it('applies the fixed tracker folder even when the host config differs', function (): void {
+    config()->set([
+        'capell-email-studio.mail_tracker.filesystem_folder' => 'host-folder',
+        'mail-tracker.tracker-filesystem-folder' => 'stale-folder',
+    ]);
+
+    ApplyMailTrackerSettingsAction::run();
+
+    expect(config('mail-tracker.tracker-filesystem-folder'))->toBe('mail-tracker')
+        ->and(property_exists(EmailStudioSettings::class, 'mail_tracker_filesystem_folder'))->toBeFalse();
 });
 
 it('truncates multibyte MailTracker content by characters', function (): void {

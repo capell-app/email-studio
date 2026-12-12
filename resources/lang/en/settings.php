@@ -3,16 +3,15 @@
 declare(strict_types=1);
 
 return [
+    'advanced' => 'Advanced',
     'characters' => 'characters',
     'content_strategy_database' => 'Database',
     'content_strategy_filesystem' => 'Filesystem',
     'mail_tracker' => 'Mail tracking',
     'mail_tracker_content_max_size' => 'Maximum stored content size',
-    'mail_tracker_content_max_size_helper' => 'Maximum number of characters stored for rendered email content in the MailTracker database. Longer content is truncated by character count.',
+    'mail_tracker_content_max_size_helper' => 'Most characters of rendered email content kept in the MailTracker database. Longer content is truncated.',
     'mail_tracker_filesystem' => 'Tracker filesystem disk',
     'mail_tracker_filesystem_helper' => 'Filesystem disk used when the content storage strategy is Filesystem.',
-    'mail_tracker_filesystem_folder' => 'Tracker filesystem folder',
-    'mail_tracker_filesystem_folder_helper' => 'Directory within the configured filesystem disk where MailTracker stores rendered email content.',
     'mail_tracker_inject_pixel' => 'Track opens',
     'mail_tracker_inject_pixel_helper' => 'Injects the MailTracker tracking pixel into outgoing HTML email.',
     'mail_tracker_log_content' => 'Store rendered email content',
@@ -24,7 +23,7 @@ return [
     'mail_tracker_queue' => 'Tracker queue',
     'mail_tracker_queue_helper' => 'Queue name used by MailTracker when it dispatches queued tracking work.',
     'mail_tracker_search_date_start_days' => 'Default search window',
-    'mail_tracker_search_date_start_days_helper' => 'Number of days used by upstream MailTracker for its search-reset lookback. This does not currently drive the date filters in Capell Sent Emails.',
+    'mail_tracker_search_date_start_days_helper' => 'Days MailTracker looks back when resetting its search. It does not drive the date filters in Sent Emails.',
     'mail_tracker_track_links' => 'Track clicks',
     'mail_tracker_track_links_helper' => 'Rewrites links through MailTracker signed redirect URLs.',
     'auth_emails' => 'Auth emails',

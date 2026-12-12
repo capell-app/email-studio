@@ -44,44 +44,6 @@ final class EmailStudioSettingsSchema implements HasSchema
                                     ->label(__('capell-email-studio::settings.mail_tracker_log_content')),
                                 'capell-email-studio::settings.mail_tracker_log_content_helper',
                             ),
-                            Select::make('mail_tracker_log_content_strategy')
-                                ->label(__('capell-email-studio::settings.mail_tracker_log_content_strategy'))
-                                ->helperText(__('capell-email-studio::settings.mail_tracker_log_content_strategy_helper'))
-                                ->options(MailTrackerContentStrategy::class)
-                                ->required(),
-                            TextInput::make('mail_tracker_filesystem')
-                                ->label(__('capell-email-studio::settings.mail_tracker_filesystem'))
-                                ->helperText(__('capell-email-studio::settings.mail_tracker_filesystem_helper'))
-                                ->maxLength(255)
-                                ->required(),
-                            TextInput::make('mail_tracker_filesystem_folder')
-                                ->label(__('capell-email-studio::settings.mail_tracker_filesystem_folder'))
-                                ->helperText(__('capell-email-studio::settings.mail_tracker_filesystem_folder_helper'))
-                                ->maxLength(255)
-                                ->required(),
-                            TextInput::make('mail_tracker_queue')
-                                ->label(__('capell-email-studio::settings.mail_tracker_queue'))
-                                ->helperText(__('capell-email-studio::settings.mail_tracker_queue_helper'))
-                                ->maxLength(255)
-                                ->required(),
-                            TextInput::make('mail_tracker_content_max_size')
-                                ->label(__('capell-email-studio::settings.mail_tracker_content_max_size'))
-                                ->helperText(__('capell-email-studio::settings.mail_tracker_content_max_size_helper'))
-                                ->integer()
-                                ->minValue(1)
-                                ->suffix(__('capell-email-studio::settings.characters')),
-                            TextInput::make('mail_tracker_search_date_start_days')
-                                ->label(__('capell-email-studio::settings.mail_tracker_search_date_start_days'))
-                                ->helperText(__('capell-email-studio::settings.mail_tracker_search_date_start_days_helper'))
-                                ->integer()
-                                ->minValue(1)
-                                ->suffix(__('capell-admin::form.days')),
-                            TextInput::make('mail_tracker_purge_retention_days')
-                                ->label(__('capell-email-studio::settings.mail_tracker_purge_retention_days'))
-                                ->helperText(__('capell-email-studio::settings.mail_tracker_purge_retention_days_helper'))
-                                ->integer()
-                                ->minValue(0)
-                                ->suffix(__('capell-admin::form.days')),
                         ]),
                 ]),
             Section::make(__('capell-email-studio::settings.template_authoring'))
@@ -112,6 +74,49 @@ final class EmailStudioSettingsSchema implements HasSchema
                                 ->label(__('capell-email-studio::settings.auth_send_lockout')),
                             Toggle::make('auth_send_password_reset_success')
                                 ->label(__('capell-email-studio::settings.auth_send_password_reset_success')),
+                        ]),
+                ]),
+            // The admin Settings screen treats a section keyed "advanced" as its Advanced section.
+            Section::make(__('capell-email-studio::settings.advanced'))
+                ->key('advanced', isInheritable: false)
+                ->columnSpanFull()
+                ->collapsed()
+                ->schema([
+                    Grid::make(2)
+                        ->schema([
+                            Select::make('mail_tracker_log_content_strategy')
+                                ->label(__('capell-email-studio::settings.mail_tracker_log_content_strategy'))
+                                ->helperText(__('capell-email-studio::settings.mail_tracker_log_content_strategy_helper'))
+                                ->options(MailTrackerContentStrategy::class)
+                                ->required(),
+                            TextInput::make('mail_tracker_filesystem')
+                                ->label(__('capell-email-studio::settings.mail_tracker_filesystem'))
+                                ->helperText(__('capell-email-studio::settings.mail_tracker_filesystem_helper'))
+                                ->maxLength(255)
+                                ->required(),
+                            TextInput::make('mail_tracker_queue')
+                                ->label(__('capell-email-studio::settings.mail_tracker_queue'))
+                                ->helperText(__('capell-email-studio::settings.mail_tracker_queue_helper'))
+                                ->maxLength(255)
+                                ->required(),
+                            TextInput::make('mail_tracker_content_max_size')
+                                ->label(__('capell-email-studio::settings.mail_tracker_content_max_size'))
+                                ->helperText(__('capell-email-studio::settings.mail_tracker_content_max_size_helper'))
+                                ->integer()
+                                ->minValue(1)
+                                ->suffix(__('capell-email-studio::settings.characters')),
+                            TextInput::make('mail_tracker_search_date_start_days')
+                                ->label(__('capell-email-studio::settings.mail_tracker_search_date_start_days'))
+                                ->helperText(__('capell-email-studio::settings.mail_tracker_search_date_start_days_helper'))
+                                ->integer()
+                                ->minValue(1)
+                                ->suffix(__('capell-admin::form.days')),
+                            TextInput::make('mail_tracker_purge_retention_days')
+                                ->label(__('capell-email-studio::settings.mail_tracker_purge_retention_days'))
+                                ->helperText(__('capell-email-studio::settings.mail_tracker_purge_retention_days_helper'))
+                                ->integer()
+                                ->minValue(0)
+                                ->suffix(__('capell-admin::form.days')),
                         ]),
                 ]),
         ];

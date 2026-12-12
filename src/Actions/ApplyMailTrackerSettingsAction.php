@@ -20,6 +20,8 @@ final class ApplyMailTrackerSettingsAction
     use AsFake;
     use AsObject;
 
+    private const string TRACKER_FILESYSTEM_FOLDER = 'mail-tracker';
+
     /**
      * @param  bool  $readStoredSettings  False applies the configured defaults without touching
      *                                    the database, which is all a provider may do while booting.
@@ -33,7 +35,7 @@ final class ApplyMailTrackerSettingsAction
         Config::set('mail-tracker.log-content', $settings['log_content']);
         Config::set('mail-tracker.log-content-strategy', $this->contentStrategy($settings['log_content_strategy']));
         Config::set('mail-tracker.tracker-filesystem', $this->stringSetting($settings['filesystem'], 'local'));
-        Config::set('mail-tracker.tracker-filesystem-folder', $this->stringSetting($settings['filesystem_folder'], 'mail-tracker'));
+        Config::set('mail-tracker.tracker-filesystem-folder', self::TRACKER_FILESYSTEM_FOLDER);
         Config::set('mail-tracker.tracker-queue', $this->stringSetting($settings['queue'], 'default'));
         Config::set('mail-tracker.content-max-size', max(1, $settings['content_max_size']));
         Config::set('mail-tracker.search-date-start', max(1, $settings['search_date_start_days']));
@@ -58,7 +60,6 @@ final class ApplyMailTrackerSettingsAction
      *     log_content: bool,
      *     log_content_strategy: string,
      *     filesystem: string,
-     *     filesystem_folder: string,
      *     queue: string,
      *     content_max_size: int,
      *     search_date_start_days: int,
@@ -106,7 +107,6 @@ final class ApplyMailTrackerSettingsAction
                 'log_content' => $settings->mail_tracker_log_content,
                 'log_content_strategy' => $settings->mail_tracker_log_content_strategy,
                 'filesystem' => $settings->mail_tracker_filesystem,
-                'filesystem_folder' => $settings->mail_tracker_filesystem_folder,
                 'queue' => $settings->mail_tracker_queue,
                 'content_max_size' => $settings->mail_tracker_content_max_size,
                 'search_date_start_days' => $settings->mail_tracker_search_date_start_days,
@@ -124,7 +124,6 @@ final class ApplyMailTrackerSettingsAction
      *     log_content: bool,
      *     log_content_strategy: string,
      *     filesystem: string,
-     *     filesystem_folder: string,
      *     queue: string,
      *     content_max_size: int,
      *     search_date_start_days: int,
@@ -145,7 +144,6 @@ final class ApplyMailTrackerSettingsAction
             'log_content' => $this->boolValue($defaults['log_content'] ?? null, false),
             'log_content_strategy' => $this->stringValue($defaults['log_content_strategy'] ?? null, 'database'),
             'filesystem' => $this->stringValue($defaults['filesystem'] ?? null, 'local'),
-            'filesystem_folder' => $this->stringValue($defaults['filesystem_folder'] ?? null, 'mail-tracker'),
             'queue' => $this->stringValue($defaults['queue'] ?? null, 'default'),
             'content_max_size' => $this->intValue($defaults['content_max_size'] ?? null, 65_535),
             'search_date_start_days' => $this->intValue($defaults['search_date_start_days'] ?? null, 30),

@@ -32,7 +32,7 @@ return [
         'webhook_username' => 'Webhook username',
     ],
     'helpers' => [
-        'default' => 'Used for emails in this site that do not choose a profile. Without a default here, the global default is used. Saving a default clears the default from other profiles in the same site.',
+        'default' => 'For this site\'s emails with no profile; if unset, the global default applies. Saving clears other defaults on the site.',
         'mailer' => 'Leave blank to use the mailer named after the provider.',
         'secret_not_set' => 'Not set. Provider events are rejected until this is saved.',
         'secret_saved' => 'A value is saved and cannot be shown. Leave blank to keep it, or enter a new value to replace it.',

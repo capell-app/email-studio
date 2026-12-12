@@ -20,8 +20,6 @@ final class EmailStudioSettings extends Settings implements SettingsContract
 
     public string $mail_tracker_filesystem = 'local';
 
-    public string $mail_tracker_filesystem_folder = 'mail-tracker';
-
     public string $mail_tracker_queue = 'default';
 
     public int $mail_tracker_content_max_size = 65_535;

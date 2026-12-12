@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Capell\EmailStudio\Filament\Settings\EmailStudioSettingsSchema;
+use Filament\Forms\Components\Field;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
@@ -28,7 +30,6 @@ it('adds translated helper text to MailTracker settings', function (): void {
     $helperTranslations = [
         'mail_tracker_log_content_strategy' => __('capell-email-studio::settings.mail_tracker_log_content_strategy_helper'),
         'mail_tracker_filesystem' => __('capell-email-studio::settings.mail_tracker_filesystem_helper'),
-        'mail_tracker_filesystem_folder' => __('capell-email-studio::settings.mail_tracker_filesystem_folder_helper'),
         'mail_tracker_queue' => __('capell-email-studio::settings.mail_tracker_queue_helper'),
         'mail_tracker_content_max_size' => __('capell-email-studio::settings.mail_tracker_content_max_size_helper'),
         'mail_tracker_search_date_start_days' => __('capell-email-studio::settings.mail_tracker_search_date_start_days_helper'),
@@ -49,15 +50,47 @@ it('adds translated helper text to MailTracker settings', function (): void {
         expect(emailStudioHelperText($component))->toBe($translation);
     }
 
-    expect($helperTranslations['mail_tracker_content_max_size'])
-        ->toContain('characters')
-        ->toContain('truncated by character count');
-
     expect($helperTranslations['mail_tracker_search_date_start_days'])
-        ->toContain('upstream MailTracker')
-        ->toContain('search-reset lookback')
-        ->toContain('does not currently drive')
-        ->toContain('Capell Sent Emails');
+        ->toContain('MailTracker looks back')
+        ->toContain('does not drive the date filters in Sent Emails');
+});
+
+it('keeps the mail tracker tuning fields in a collapsed Advanced section at the end', function (): void {
+    $livewire = new class extends LivewireComponent implements HasSchemas
+    {
+        use InteractsWithSchemas;
+    };
+    $schema = Schema::make($livewire);
+    $schema->components(EmailStudioSettingsSchema::make($schema));
+
+    $topLevel = array_values(array_filter(
+        $schema->getComponents(),
+        static fn (mixed $component): bool => $component instanceof Component,
+    ));
+    $advanced = end($topLevel);
+
+    Assert::assertInstanceOf(Section::class, $advanced);
+    expect($advanced->getHeading())->toBe(__('capell-email-studio::settings.advanced'))
+        ->and($advanced->getKey(isAbsolute: false))->toBe('advanced')
+        ->and($advanced->isCollapsed())->toBeTrue();
+
+    $fieldNames = collect(flattenEmailStudioSettingsComponents(array_values(array_filter(
+        $advanced->getChildComponents(),
+        static fn (mixed $child): bool => $child instanceof Component,
+    ))))
+        ->filter(static fn (Component $component): bool => $component instanceof Field)
+        ->map(static fn (Field $field): string => $field->getName())
+        ->values()
+        ->all();
+
+    expect($fieldNames)->toBe([
+        'mail_tracker_log_content_strategy',
+        'mail_tracker_filesystem',
+        'mail_tracker_queue',
+        'mail_tracker_content_max_size',
+        'mail_tracker_search_date_start_days',
+        'mail_tracker_purge_retention_days',
+    ]);
 });
 
 function emailStudioHelperText(Component $component): string
