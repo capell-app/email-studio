@@ -11,6 +11,7 @@ use Capell\EmailStudio\Providers\EmailStudioServiceProvider;
 use Capell\EmailStudio\Settings\EmailStudioSettingsMigrationProvider;
 use Capell\Frontend\Providers\FrontendServiceProvider;
 use Capell\Tests\AbstractTestCase;
+use Capell\Tests\Support\ManifestProviders;
 use Illuminate\Foundation\Application;
 use jdavidbakr\MailTracker\MailTrackerServiceProvider;
 use Livewire\LivewireServiceProvider;
@@ -67,7 +68,7 @@ abstract class EmailStudioTestCase extends AbstractTestCase
             AdminServiceProvider::class,
             FrontendServiceProvider::class,
             MailTrackerServiceProvider::class,
-            EmailStudioServiceProvider::class,
+            ...ManifestProviders::for('email-studio'),
             LivewireServiceProvider::class,
         ];
     }

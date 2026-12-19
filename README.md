@@ -9,7 +9,7 @@ Password reset and verification emails use these templates from the day you inst
 When your mail service reports a hard bounce or a complaint, later logged sends skip that address. Search Delivery messages for a customer's address and you see whether their welcome or sign-in notice was sent or failed, and why.
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/email-studio).
-- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/email-studio).
+- **Licence:** Published under MIT in `composer.json`.
 - **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.78`, `capell-app/core ^1.0.87`, `capell-app/frontend ^1.0`, `jdavidbakr/mail-tracker ^8.1`.
 - **Install:** `composer require capell-app/email-studio`.
 

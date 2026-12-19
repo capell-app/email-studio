@@ -10,7 +10,7 @@
     "description": "Branded system email templates for each language, plus a log of test sends and optional account emails, with bounce handling.",
     "product": {
         "group": "Capell Marketing & Growth",
-        "tier": "premium",
+        "tier": "free",
         "bundle": "marketing-growth"
     },
     "namespace": "Capell\\EmailStudio",
@@ -348,10 +348,10 @@
         }
     ],
     "commercial": {
-        "proposedLicense": "paid",
+        "proposedLicense": "free",
         "requestedCertification": "first-party",
-        "supportPolicy": "priority",
-        "privateDocsRequested": true
+        "supportPolicy": "capell-first-party",
+        "privateDocsRequested": false
     },
     "marketplace": {
         "summary": "Reset and verification emails look like your site in each language you publish, with a preview and a test send before you switch a template on.",

@@ -11,12 +11,15 @@ use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Models\EmailRecipient;
 use Capell\EmailStudio\Providers\EmailStudioServiceProvider;
+use Capell\Tests\Support\ManifestProviders;
 
 it('exports and erases a recipient for an email-only privacy request', function (): void {
     CapellCore::forcePackageInstalled(EmailStudioServiceProvider::$packageName);
     app()->instance(InstalledRuntimeLifecycle::class, new InstalledRuntimeLifecycle(app()));
     app()->forgetInstance(PrivacySubjectRegistry::class);
-    app()->register(EmailStudioServiceProvider::class, force: true);
+    foreach (ManifestProviders::for('email-studio') as $provider) {
+        app()->register($provider, force: true);
+    }
 
     $message = EmailMessage::factory()->for(EmailProfile::factory()->create(), 'profile')->create();
     $recipient = EmailRecipient::factory()->for($message, 'message')->create([

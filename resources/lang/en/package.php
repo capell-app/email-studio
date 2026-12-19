@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'install' => [
-        'profile_created' => 'Email Studio created a default delivery profile that sends through your application mailer, using the sender address in your mail settings. Check the sender and mailer under Delivery profiles.',
+        'profile_created' => 'Email Studio created a default delivery profile using your application mailer and the sender address in your mail settings. Check both under Delivery profiles.',
         'profile_exists' => 'Email Studio already has a default delivery profile for all sites. No change made.',
         'profile_needed' => 'Email Studio has no default delivery profile, so welcome, sign-in and other account emails cannot send yet. Set MAIL_FROM_ADDRESS to a real sender address and run capell-email-studio:install again, or create a default profile for all sites under Delivery profiles.',
     ],
@@ -88,8 +88,8 @@ return [
         'provider_failed' => 'The email provider failed to send this message. Check the provider settings and send it again.',
         'reconciliation_failed_recipients' => 'The provider reported that one or more recipients did not receive this message. Check the recipient list for the failures.',
         'send_cancelled' => 'Sending was cancelled before the mail transport accepted this message, so it was not sent.',
-        'uncertain_interrupted' => "The delivery worker was interrupted before the provider's answer was recorded. Check the provider's activity log before sending this message again, so the recipient does not get it twice.",
+        'uncertain_interrupted' => "The delivery worker was interrupted before the provider's answer was recorded. Check the provider's activity log before resending, so the recipient does not get it twice.",
         'uncertain_reconcile' => "The provider's answer is uncertain. Reconcile this message before sending it again, so the recipient does not get it twice.",
-        'uncertain_expired' => "The provider never confirmed whether this message was sent. Check the provider's activity log before sending it again, so the recipient does not get it twice.",
+        'uncertain_expired' => 'The provider never confirmed this message was sent. Check its activity log before resending, so the recipient does not get it twice.',
     ],
 ];

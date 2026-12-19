@@ -16,13 +16,16 @@ use Capell\EmailStudio\Models\EmailSuppression;
 use Capell\EmailStudio\Models\SentEmail;
 use Capell\EmailStudio\Providers\EmailStudioServiceProvider;
 use Capell\Tests\Fixtures\Models\User;
+use Capell\Tests\Support\ManifestProviders;
 use Illuminate\Support\Facades\DB;
 
 it('exports decrypted and erases subject email records through Core\'s privacy registry', function (): void {
     CapellCore::forcePackageInstalled(EmailStudioServiceProvider::$packageName);
     app()->instance(InstalledRuntimeLifecycle::class, new InstalledRuntimeLifecycle(app()));
     app()->forgetInstance(PrivacySubjectRegistry::class);
-    app()->register(EmailStudioServiceProvider::class, force: true);
+    foreach (ManifestProviders::for('email-studio') as $provider) {
+        app()->register($provider, force: true);
+    }
 
     $subject = User::factory()->create(['email' => 'Subject@Example.test']);
     $profile = EmailProfile::factory()->create();

@@ -10,7 +10,7 @@
         "cms"
     ],
     "homepage": "https://github.com/capell-app/email-studio",
-    "license": "proprietary",
+    "license": "MIT",
     "authors": [
         {
             "name": "Capell Team",

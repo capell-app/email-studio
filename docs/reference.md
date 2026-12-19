@@ -9,7 +9,7 @@ Developer reference for `capell-app/email-studio`. Start with the [README](../RE
 Email Studio is an **Available** Capell package in the **Capell Marketing & Growth** product group. It ships as `capell-app/email-studio` and extends these surfaces: admin, frontend, console.
 
 - Status: Available
-- Tier: paid
+- Tier: free
 - Bundle: marketing-growth
 - Composer package: `capell-app/email-studio`
 - Namespace: `Capell\EmailStudio`
