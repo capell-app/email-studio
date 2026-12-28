@@ -130,10 +130,15 @@ Email Studio is an **Available** Capell package in the **Capell Marketing & Grow
 - `TracksProcessedProviderWebhooks`
 - `VerifiesProviderWebhooks`
 
+### Listeners
+
+- `KeepAccountLinksPrivateListener`
+
 ### Actions
 
 - `ActivateEmailTemplateVariantAction`
 - `AddEmailSuppressionAction`
+- `AlertOwnerOfAccountEmailProblemAction`
 - `ApplyEmailTemplateThemeAction`
 - `ApplyMailTrackerSettingsAction`
 - `AuthorizeEmailProfileSiteAction`

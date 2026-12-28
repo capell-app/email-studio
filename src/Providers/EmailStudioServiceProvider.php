@@ -20,6 +20,8 @@ use Capell\EmailStudio\Console\Commands\ReconcileUncertainEmailDeliveriesCommand
 use Capell\EmailStudio\Console\Commands\SeedEmailStudioScreenshotFixtureCommand;
 use Capell\EmailStudio\Enums\EmailProviderType;
 use Capell\EmailStudio\Filament\Settings\EmailStudioSettingsSchema;
+use Capell\EmailStudio\Http\Middleware\EnsureEmailStudioIsOn;
+use Capell\EmailStudio\Listeners\KeepAccountLinksPrivateListener;
 use Capell\EmailStudio\Models\EmailEvent;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
@@ -37,6 +39,7 @@ use Capell\EmailStudio\Settings\EmailStudioSettings;
 use Capell\EmailStudio\Settings\EmailStudioSettingsMigrationProvider;
 use Capell\EmailStudio\Support\EmailProviderRegistry;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
+use Capell\EmailStudio\Support\MailTrackerListeners;
 use Capell\EmailStudio\Support\Privacy\EmailStudioPrivacyContributor;
 use Capell\EmailStudio\Support\Providers\FakeEmailProviderAdapter;
 use Capell\EmailStudio\Support\Providers\MailgunEmailProviderAdapter;
@@ -47,9 +50,13 @@ use Capell\EmailStudio\Support\Providers\SmtpEmailProviderAdapter;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Events\Dispatcher;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Override;
 use Spatie\LaravelPackageTools\Package;
@@ -83,7 +90,6 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
             ->hasConfigFile('capell-email-studio')
             ->hasTranslations()
             ->hasViews(self::$name)
-            ->hasRoute('web')
             ->hasMigrations([
                 '2026_05_10_190847_01_create_email_profiles_table',
                 '2026_05_10_190847_02_create_email_templates_table',
@@ -131,6 +137,9 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
         config(['mail-tracker.admin-route.enabled' => false]);
         $this->registerSettingsMigrations();
 
+        // While registering, so it runs before the listener Mail Tracker adds when it boots.
+        Event::listen(MessageSending::class, KeepAccountLinksPrivateListener::class);
+
         $this->app->singleton(EmailTemplateRegistry::class);
         $this->app->singleton(EmailProviderRegistry::class, static fn (): EmailProviderRegistry => (new EmailProviderRegistry)
             ->register(EmailProviderType::Fake, new FakeEmailProviderAdapter)
@@ -141,11 +150,18 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
             ->register(EmailProviderType::Resend, new ResendEmailProviderAdapter));
 
         EmailStudioMailLogBridge::registerSuppressionList($this->app);
+
+        // Once every provider has booted, so Mail Tracker has added its listeners.
+        $this->app->booted(static fn (Application $app) => MailTrackerListeners::followExtensionState($app->make(Dispatcher::class)));
     }
 
     #[Override]
     public function packageBooted(): void
     {
+        if (EnsureEmailStudioIsOn::routesAreBeingSaved()) {
+            EnsureEmailStudioIsOn::guard($this->app->make(Router::class), $this->loadRoutes(...));
+        }
+
         // Defaults only while booting; the stored settings are read when the mailer is first
         // resolved, which always happens before the tracker's MessageSending listener runs.
         ApplyMailTrackerSettingsAction::run(false);
@@ -169,9 +185,7 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
     #[Override]
     protected function bootInstalledRuntime(): void
     {
-        RouteGroupIsolation::run($this->app->make(Router::class), function (): void {
-            $this->loadRoutesFrom(__DIR__ . '/../../routes/web.php');
-        });
+        $this->registerRoutes();
 
         $this
             ->registerModels()
@@ -196,6 +210,19 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
                 ->withoutOverlapping()
                 ->onOneServer();
         });
+    }
+
+    private function registerRoutes(): void
+    {
+        // `route:cache` has already been given them by packageBooted(), whether or not the extension is on.
+        if (! EnsureEmailStudioIsOn::routesAreBeingSaved()) {
+            RouteGroupIsolation::run($this->app->make(Router::class), $this->loadRoutes(...));
+        }
+    }
+
+    private function loadRoutes(): void
+    {
+        $this->loadRoutesFrom(__DIR__ . '/../../routes/web.php');
     }
 
     private function registerModels(): self

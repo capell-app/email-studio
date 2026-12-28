@@ -7,7 +7,10 @@ namespace Capell\EmailStudio\Providers;
 use Capell\Admin\Data\AdminSurfaceContributionData;
 use Capell\Admin\Data\Extensions\ExtensionManagementSurfaceData;
 use Capell\Admin\Facades\CapellAdmin;
+use Capell\Admin\Support\Notifications\AdminNotificationGroupRegistry;
+use Capell\Admin\Support\Users\AccountWideRoles;
 use Capell\Core\Support\Packages\RegistersInstalledRuntime;
+use Capell\EmailStudio\Actions\AlertOwnerOfAccountEmailProblemAction;
 use Capell\EmailStudio\Filament\Clusters\EmailStudioCluster;
 use Capell\EmailStudio\Filament\Resources\EmailMessages\EmailMessageResource;
 use Capell\EmailStudio\Filament\Resources\EmailProfiles\EmailProfileResource;
@@ -31,6 +34,9 @@ use Capell\EmailStudio\Policies\EmailTemplateThemePolicy;
 use Capell\EmailStudio\Policies\EmailTemplateVariantPolicy;
 use Capell\EmailStudio\Policies\SentEmailPolicy;
 use Capell\EmailStudio\Settings\EmailStudioSettings;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -84,5 +90,29 @@ class AdminServiceProvider extends ServiceProvider
             settingsGroup: EmailStudioSettings::group(),
             icon: 'heroicon-o-envelope',
         ));
+
+        $this->callAfterResolving(AdminNotificationGroupRegistry::class, static function (AdminNotificationGroupRegistry $registry): void {
+            $registry->register(
+                key: AlertOwnerOfAccountEmailProblemAction::NOTIFICATION_GROUP,
+                label: (string) __('capell-email-studio::account_emails.alert_group.label'),
+                description: (string) __('capell-email-studio::account_emails.alert_group.description'),
+                defaultRecipients: self::superAdministrators(...),
+            );
+        });
+    }
+
+    /** @return Collection<int, Model> */
+    private static function superAdministrators(): Collection
+    {
+        $userModel = config('auth.providers.users.model');
+
+        if (! is_string($userModel) || ! is_a($userModel, Model::class, true)) {
+            return new Collection;
+        }
+
+        $role = config('capell.roles.super_admin', config('filament-shield.super_admin.name', 'super_admin'));
+        $holders = AccountWideRoles::holdersQuery(new $userModel, [is_string($role) ? $role : 'super_admin']);
+
+        return $holders instanceof Builder ? $userModel::query()->whereKey($holders->pluck('model_id')->all())->get() : new Collection;
     }
 }

@@ -5,11 +5,11 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "ad36399b797882a3ccd556bd28327a254254df1c",
+                "commit": "f685b3a027cfb663e84e287769ac2f0143c9c534",
                 "providers": {
-                    "Providers/AdminServiceProvider.php": "6d27a491280551f7a77f09460ece25a08bfa9e4750cd01ac41dd6106830185cb",
-                    "Providers/AuthEmailServiceProvider.php": "132f67cc4b1485b91e8ae6f3d988c6dcb95ee85a09918874dc48b8dae281cbf6",
-                    "Providers/EmailStudioServiceProvider.php": "fb9fd57fea21e412edcd9695d5ffdf419a3d84aaab37fa2ce172375b7520d38e",
+                    "Providers/AdminServiceProvider.php": "d2bbb61e207445326eb019794d79333aadfb077e88046c0dc7bff435ccec5d51",
+                    "Providers/AuthEmailServiceProvider.php": "57235c8e48c093603ac127b22dfb4ebb0d1e9797e4876db022968eff0a20c70a",
+                    "Providers/EmailStudioServiceProvider.php": "7d1bf42943a2e376e48607c2567e6bc9b7377400425ec281fef8aab36d54dab2",
                     "Providers/FrontendServiceProvider.php": "d3f41a089f4f1efb263c98f3438f1b73c7a4b3993095382a6a11cadfc0d8afce",
                     "Providers/MigrationMetadataServiceProvider.php": "64db0bb9139dedd9f0290361d16d34f17b8f790d8cb5288418c9dee7c2dcf5bb"
                 },
@@ -142,6 +142,17 @@
                             {
                                 "abstract": "Capell\\EmailStudio\\Support\\EmailTemplateRegistry",
                                 "concrete": "Capell\\EmailStudio\\Support\\EmailTemplateRegistry"
+                            }
+                        ],
+                        "shared": true
+                    },
+                    "Capell\\EmailStudio\\Support\\SendingAccountNotification": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Capell\\EmailStudio\\Support\\SendingAccountNotification",
+                                "concrete": "Capell\\EmailStudio\\Support\\SendingAccountNotification"
                             }
                         ],
                         "shared": true
@@ -284,7 +295,7 @@
                     "Illuminate\\Auth\\Events\\Registered": [
                         [
                             "<package>/src/Providers/AuthEmailServiceProvider.php",
-                            "Capell\\EmailStudio\\Providers\\AuthEmailServiceProvider(Illuminate\\Auth\\Events\\Registered $event):null bound=Capell\\EmailStudio\\Providers\\AuthEmailServiceProvider source=0efcc6077721f86b4f545cae989a32aa",
+                            "Capell\\EmailStudio\\Providers\\AuthEmailServiceProvider(Illuminate\\Auth\\Events\\Registered $event):null bound=Capell\\EmailStudio\\Providers\\AuthEmailServiceProvider source=dbf488fdbc0c8009e82e89d18aa2ecab",
                             []
                         ]
                     ],
@@ -292,6 +303,16 @@
                         [
                             "<package>/src/Providers/AuthEmailServiceProvider.php",
                             "Capell\\EmailStudio\\Providers\\AuthEmailServiceProvider(Illuminate\\Auth\\Events\\Verified $event):null bound=Capell\\EmailStudio\\Providers\\AuthEmailServiceProvider source=92d3ef485ee9fc54d919f5bf34cd4428",
+                            []
+                        ]
+                    ],
+                    "Illuminate\\Mail\\Events\\MessageSending": [
+                        "Capell\\EmailStudio\\Listeners\\KeepAccountLinksPrivateListener"
+                    ],
+                    "Illuminate\\Notifications\\Events\\NotificationSending": [
+                        [
+                            "<package>/src/Providers/AuthEmailServiceProvider.php",
+                            "static Capell\\EmailStudio\\Providers\\AuthEmailServiceProvider(Illuminate\\Notifications\\Events\\NotificationSending $event):void source=56b93cdc030124eca0e458047bf8d36b",
                             []
                         ]
                     ],
@@ -343,6 +364,31 @@
                             "entry": [
                                 "<package>/src/Providers/AuthEmailServiceProvider.php",
                                 "Capell\\EmailStudio\\Providers\\AuthEmailServiceProvider(Illuminate\\Auth\\Events\\PasswordReset $event):null bound=Capell\\EmailStudio\\Providers\\AuthEmailServiceProvider source=53660474c477e01ba6fc21f53b0a2095",
+                                []
+                            ]
+                        }
+                    ],
+                    "Illuminate\\Mail\\Events\\MessageSending": [
+                        {
+                            "after": null,
+                            "before": [
+                                "<vendor>/spatie/laravel-ray/src/Watchers/MailWatcher.php",
+                                "Spatie\\LaravelRay\\Watchers\\MailWatcher(Illuminate\\Mail\\Events\\MessageSending $event): bound=Spatie\\LaravelRay\\Watchers\\MailWatcher",
+                                []
+                            ],
+                            "entry": "Capell\\EmailStudio\\Listeners\\KeepAccountLinksPrivateListener"
+                        }
+                    ],
+                    "Illuminate\\Notifications\\Events\\NotificationSending": [
+                        {
+                            "after": null,
+                            "before": [
+                                "Capell\\Admin\\Listeners\\KeepAccountLinksOnKnownAddresses",
+                                "handle"
+                            ],
+                            "entry": [
+                                "<package>/src/Providers/AuthEmailServiceProvider.php",
+                                "static Capell\\EmailStudio\\Providers\\AuthEmailServiceProvider(Illuminate\\Notifications\\Events\\NotificationSending $event):void source=56b93cdc030124eca0e458047bf8d36b",
                                 []
                             ]
                         }
@@ -932,6 +978,24 @@
                                         "type": "settings"
                                     }
                                 ]
+                            ]
+                        }
+                    },
+                    "Capell\\Admin\\Support\\Notifications\\AdminNotificationGroupRegistry": {
+                        "items": {
+                            "email_studio_account_emails": [
+                                "Capell\\Admin\\Data\\Notifications\\AdminNotificationGroupData",
+                                {
+                                    "canReceive": null,
+                                    "defaultRecipients": [
+                                        "<package>/src/Providers/AdminServiceProvider.php",
+                                        "static Capell\\EmailStudio\\Providers\\AdminServiceProvider::superAdministrators():Illuminate\\Database\\Eloquent\\Collection source=6fa2065e589b386826b61ed577084d37",
+                                        []
+                                    ],
+                                    "description": "Password reset, verification and other account emails that Email Studio could not build.",
+                                    "key": "email_studio_account_emails",
+                                    "label": "Account emails"
+                                }
                             ]
                         }
                     },
@@ -1713,6 +1777,17 @@
                             }
                         ],
                         "shared": true
+                    },
+                    "Capell\\EmailStudio\\Support\\SendingAccountNotification": {
+                        "concrete": [
+                            "<vendor>/laravel/framework/src/Illuminate/Container/Container.php",
+                            "Illuminate\\Container\\Container( $container,  $parameters): bound=Illuminate\\Foundation\\Application",
+                            {
+                                "abstract": "Capell\\EmailStudio\\Support\\SendingAccountNotification",
+                                "concrete": "Capell\\EmailStudio\\Support\\SendingAccountNotification"
+                            }
+                        ],
+                        "shared": true
                     }
                 },
                 "commands": {
@@ -1827,6 +1902,24 @@
                         "Capell\\EmailStudio\\Providers\\FrontendServiceProvider"
                     ]
                 },
+                "listeners": {
+                    "Illuminate\\Mail\\Events\\MessageSending": [
+                        "Capell\\EmailStudio\\Listeners\\KeepAccountLinksPrivateListener"
+                    ]
+                },
+                "listeners-positions": {
+                    "Illuminate\\Mail\\Events\\MessageSending": [
+                        {
+                            "after": null,
+                            "before": [
+                                "<vendor>/spatie/laravel-ray/src/Watchers/MailWatcher.php",
+                                "Spatie\\LaravelRay\\Watchers\\MailWatcher(Illuminate\\Mail\\Events\\MessageSending $event): bound=Spatie\\LaravelRay\\Watchers\\MailWatcher",
+                                []
+                            ],
+                            "entry": "Capell\\EmailStudio\\Listeners\\KeepAccountLinksPrivateListener"
+                        }
+                    ]
+                },
                 "registries": {
                     "Capell\\Core\\Support\\Migration\\MigrationRootRegistry": {
                         "roots": {
@@ -1880,21 +1973,6 @@
                         }
                     }
                 },
-                "routes": [
-                    [
-                        "capell-email-studio.provider-events",
-                        "mail/provider-events/{token}",
-                        ["POST"],
-                        ["throttle:120,1,capell-webhook-042052bdba3ab4d1:"],
-                        "Capell\\Core\\Http\\Controllers\\Webhooks\\ReceiveInboundWebhookController",
-                        {
-                            "as": "capell-email-studio.provider-events",
-                            "domain": null,
-                            "prefix": null,
-                            "where": []
-                        }
-                    ]
-                ],
                 "views": {
                     "capell-email-studio": [
                         "<package>/resources/views",

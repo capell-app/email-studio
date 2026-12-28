@@ -4,8 +4,18 @@ All notable changes to `capell-app/email-studio` will be documented in this file
 
 ## Unreleased
 
+- Mail is sent again on a site where the package is downloaded and not installed. The mail tracker it brings in wrote to a table that was not there, so every message failed. It now records mail only while the extension is on; records that are past their retention are still deleted.
+- The delivery webhook answers only while the extension is on. On a site that saves its routes with `route:cache` this follows the extension's state at each request, so turning it on needs no new deployment.
+
+### Fixed
+
+- "Forgot password" sent nothing in an application without a route named `password.reset`, and led to the application's page instead of the panel's when there was one. The email now uses the address of the panel that was asked. An application without a `verification.verify` route gets the panel's verification page in the same way, and the welcome email leads to the sign-in page of the panel someone registered on.
+- When a password reset or verification email cannot be built from its template, or its replacement is switched off, the person gets Laravel's own email with a working link. When an email cannot be built or sent, the "Account emails" notification group (super admins by default) is told why in the notification bell, at most once a day for each kind of email.
+- Links in the password reset, verification and welcome emails are built from the site's own address: `APP_URL`, a panel's domain, an active site domain or the domain your routes give your own reset or verification page. An application that builds these links in its own callback keeps them as they are.
+
 ### Security
 
+- Invitations and sign-in links are no longer rewritten or copied by Mail Tracker, and neither is the plain version of a password reset or verification email.
 - A message reclaimed after a delivery worker stopped mid-send stored its failure reason with `encrypt()`, which serialises the value, so the encrypted cast read it back as `s:65:"..."`. It is now encrypted the way the cast reads it, and a migration repairs reasons already stored that way.
 - Email template themes are now scoped by site. Site administrators see, edit and set as default only their own sites' themes, and choose the site from a list of the sites they manage instead of typing a scope. Themes that belong to no site (global themes), and creating them, are limited to global administrators. No migration is needed.
 

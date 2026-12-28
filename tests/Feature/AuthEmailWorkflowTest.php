@@ -76,8 +76,8 @@ final class AuthEmailWorkflowTest extends EmailStudioTestCase
         $this->assertInstanceOf(MailMessage::class, $reset);
         $this->assertSame('https://example.test/verify/signed', $verification->actionUrl);
         $this->assertSame('https://example.test/reset/disabled-token', $reset->actionUrl);
-        $this->assertSame('Verify Email Address', $verification->subject);
-        $this->assertSame('Reset Password Notification', $reset->subject);
+        $this->assertSame('Verify your email address', $verification->subject);
+        $this->assertSame('Reset your password', $reset->subject);
     }
 
     #[Test]

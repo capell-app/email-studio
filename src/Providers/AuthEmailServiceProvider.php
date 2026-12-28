@@ -6,6 +6,7 @@ namespace Capell\EmailStudio\Providers;
 
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\RegistersInstalledRuntime;
+use Capell\EmailStudio\Actions\AlertOwnerOfAccountEmailProblemAction;
 use Capell\EmailStudio\Actions\BuildAuthEmailMailMessageAction;
 use Capell\EmailStudio\Actions\RegisterAuthEmailTemplatesAction;
 use Capell\EmailStudio\Actions\SendEmailAction;
@@ -13,7 +14,10 @@ use Capell\EmailStudio\Data\EmailAddressData;
 use Capell\EmailStudio\Data\EmailHeaderData;
 use Capell\EmailStudio\Data\SendEmailData;
 use Capell\EmailStudio\Settings\EmailStudioSettings;
+use Capell\EmailStudio\Support\AccountEmailLink;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
+use Capell\EmailStudio\Support\SendingAccountNotification;
+use Filament\Facades\Filament;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
@@ -23,9 +27,9 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Spatie\LaravelData\DataCollection;
@@ -44,6 +48,8 @@ class AuthEmailServiceProvider extends ServiceProvider
             $this->app->singleton(EmailTemplateRegistry::class);
         }
 
+        $this->app->scoped(SendingAccountNotification::class);
+
         $this->registerInstalledRuntime('capell-app/email-studio', 'auth');
     }
 
@@ -58,15 +64,16 @@ class AuthEmailServiceProvider extends ServiceProvider
     {
         RegisterAuthEmailTemplatesAction::run();
 
-        VerifyEmail::toMailUsing(fn (mixed $notifiable, string $url): MailMessage => is_object($notifiable)
-            ? $this->verificationMail($notifiable, $url)
-            : $this->defaultVerificationMail($url));
-        ResetPassword::toMailUsing(fn (mixed $notifiable, string $token): MailMessage => is_object($notifiable)
-            ? $this->passwordResetMail($notifiable, $token)
-            : $this->defaultPasswordResetMail(new class {}, $token));
+        Event::listen(NotificationSending::class, static function (NotificationSending $event): void {
+            resolve(SendingAccountNotification::class)->remember($event->notification);
+        });
+
+        VerifyEmail::$createUrlCallback ??= $this->verificationUrl(...);
+        VerifyEmail::toMailUsing(fn (mixed $notifiable, string $url): MailMessage => $this->verificationMail($notifiable, $url));
+        ResetPassword::toMailUsing(fn (mixed $notifiable, string $token): MailMessage => $this->passwordResetMail($notifiable, $token));
 
         Event::listen(Registered::class, fn (Registered $event): null => $this->sendLifecycleEmail('auth_send_welcome', 'auth.welcome', $event->user, [
-            'action_url' => $this->loginUrl(),
+            'action_url' => AccountEmailLink::trusted($this->loginUrl()),
         ]));
         Event::listen(Verified::class, fn (Verified $event): null => $this->sendLifecycleEmail('auth_send_verified', 'auth.verified', $event->user));
         Event::listen(Login::class, fn (Login $event): null => $this->sendLifecycleEmail('auth_send_login', 'auth.login', $event->user, [
@@ -88,10 +95,24 @@ class AuthEmailServiceProvider extends ServiceProvider
         });
     }
 
-    private function verificationMail(object $notifiable, string $url): MailMessage
+    private function verificationUrl(Model $user): string
     {
-        if (! $this->enabled('auth_replace_verification')) {
-            return $this->defaultVerificationMail($url);
+        try {
+            return SendingAccountNotification::verificationUrl($user);
+        } catch (Throwable $throwable) {
+            // No page can redeem the link, so there is nothing useful to send.
+            AlertOwnerOfAccountEmailProblemAction::run('auth.verify-email', $throwable, plainVersionSent: false);
+
+            throw $throwable;
+        }
+    }
+
+    private function verificationMail(mixed $notifiable, string $url): MailMessage
+    {
+        $url = resolve(SendingAccountNotification::class)->verificationLink($url);
+
+        if (! is_object($notifiable) || ! $this->enabled('auth_replace_verification')) {
+            return resolve(SendingAccountNotification::class)->ownVerificationMail($url);
         }
 
         try {
@@ -103,62 +124,42 @@ class AuthEmailServiceProvider extends ServiceProvider
             ]);
         } catch (Throwable $throwable) {
             report($throwable);
+            AlertOwnerOfAccountEmailProblemAction::run('auth.verify-email', $throwable, plainVersionSent: true);
 
-            return $this->defaultVerificationMail($url);
+            return resolve(SendingAccountNotification::class)->ownVerificationMail($url);
         }
     }
 
-    private function passwordResetMail(object $notifiable, string $token): MailMessage
+    private function passwordResetMail(mixed $notifiable, string $token): MailMessage
     {
-        if (! $this->enabled('auth_replace_password_reset')) {
-            return $this->defaultPasswordResetMail($notifiable, $token);
+        $sending = resolve(SendingAccountNotification::class);
+
+        try {
+            $url = $sending->passwordResetUrl($notifiable, $token);
+        } catch (Throwable $throwable) {
+            // No page can redeem the link, so there is nothing useful to send.
+            AlertOwnerOfAccountEmailProblemAction::run('auth.reset-password', $throwable, plainVersionSent: false);
+
+            throw $throwable;
+        }
+
+        if (! is_object($notifiable) || ! $this->enabled('auth_replace_password_reset')) {
+            return $sending->ownPasswordResetMail($token, $url);
         }
 
         try {
             return BuildAuthEmailMailMessageAction::run('auth.reset-password', [
                 'name' => $this->notifiableName($notifiable),
                 'email' => $this->notifiableEmail($notifiable),
-                'action_url' => $this->passwordResetUrl($notifiable, $token),
+                'action_url' => $url,
                 'expires_minutes' => $this->passwordResetExpiryMinutes(),
             ]);
         } catch (Throwable $throwable) {
             report($throwable);
+            AlertOwnerOfAccountEmailProblemAction::run('auth.reset-password', $throwable, plainVersionSent: true);
 
-            return $this->defaultPasswordResetMail($notifiable, $token);
+            return $sending->ownPasswordResetMail($token, $url);
         }
-    }
-
-    private function defaultVerificationMail(string $url): MailMessage
-    {
-        return (new MailMessage)
-            ->subject(Lang::get('Verify Email Address'))
-            ->line(Lang::get('Please click the button below to verify your email address.'))
-            ->action(Lang::get('Verify Email Address'), $url)
-            ->line(Lang::get('If you did not create an account, no further action is required.'));
-    }
-
-    private function defaultPasswordResetMail(object $notifiable, string $token): MailMessage
-    {
-        return (new MailMessage)
-            ->subject(Lang::get('Reset Password Notification'))
-            ->line(Lang::get('You are receiving this email because we received a password reset request for your account.'))
-            ->action(Lang::get('Reset Password'), $this->passwordResetUrl($notifiable, $token))
-            ->line(Lang::get('This password reset link will expire in :count minutes.', [
-                'count' => $this->passwordResetExpiryMinutes(),
-            ]))
-            ->line(Lang::get('If you did not request a password reset, no further action is required.'));
-    }
-
-    private function passwordResetUrl(object $notifiable, string $token): string
-    {
-        if (ResetPassword::$createUrlCallback !== null) {
-            return (string) call_user_func(ResetPassword::$createUrlCallback, $notifiable, $token);
-        }
-
-        return url(route('password.reset', [
-            'token' => $token,
-            'email' => $this->notifiableEmail($notifiable),
-        ], false));
     }
 
     private function passwordResetExpiryMinutes(): int
@@ -171,13 +172,20 @@ class AuthEmailServiceProvider extends ServiceProvider
         return is_numeric($minutes) ? (int) $minutes : 60;
     }
 
+    /** The panel someone registered on, then the application's own sign-in page, then the main panel's. */
     private function loginUrl(): string
     {
+        $url = Filament::getCurrentPanel()?->getLoginUrl();
+
+        if ($url !== null) {
+            return $url;
+        }
+
         if (app('router')->has('login')) {
             return url(route('login', absolute: false));
         }
 
-        return url('/login');
+        return SendingAccountNotification::panel()?->getLoginUrl() ?? url('/login');
     }
 
     /**
@@ -225,6 +233,7 @@ class AuthEmailServiceProvider extends ServiceProvider
             ));
         } catch (Throwable $throwable) {
             report($throwable);
+            AlertOwnerOfAccountEmailProblemAction::run($templateKey, $throwable, plainVersionSent: false);
         }
 
         return null;
