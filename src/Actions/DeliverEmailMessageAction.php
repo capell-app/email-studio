@@ -7,6 +7,7 @@ namespace Capell\EmailStudio\Actions;
 use Capell\EmailStudio\Enums\EmailMessageStatus;
 use Capell\EmailStudio\Enums\EmailRecipientStatus;
 use Capell\EmailStudio\Enums\SuppressionReason;
+use Capell\EmailStudio\Exceptions\RetryableEmailDeliveryException;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Models\EmailRecipient;
@@ -19,14 +20,18 @@ use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
 
 /**
- * @method static EmailMessage run(EmailMessage|int $message)
+ * A message whose mail service could not be reached was certainly not sent. With $willTryAgain it goes back to
+ * "Queued" and the exception is thrown on, so the caller can come back to it; without, it has failed.
+ *
+ * @method static EmailMessage run(EmailMessage|int $message, bool $willTryAgain = false)
  */
 class DeliverEmailMessageAction
 {
     use AsFake;
     use AsObject;
 
-    public function handle(EmailMessage|int $message): EmailMessage
+    /** @throws RetryableEmailDeliveryException */
+    public function handle(EmailMessage|int $message, bool $willTryAgain = false): EmailMessage
     {
         $emailMessageId = $message instanceof EmailMessage ? (int) $message->getKey() : $message;
 
@@ -53,6 +58,17 @@ class DeliverEmailMessageAction
             $providerResult = resolve(EmailProviderRegistry::class)
                 ->adapter($profile->provider)
                 ->send($emailMessage->fresh(['profile', 'recipients']) ?? $emailMessage);
+        } catch (RetryableEmailDeliveryException $exception) {
+            if (! $willTryAgain) {
+                return MarkEmailMessageDeliveryFailedAction::run($emailMessage, $exception->getMessage()) ?? $emailMessage;
+            }
+
+            $emailMessage->update([
+                'status' => EmailMessageStatus::Queued,
+                'failure_reason' => $exception->getMessage(),
+            ]);
+
+            throw $exception;
         } catch (Throwable $throwable) {
             if (InactivePostmarkRecipientFailure::matches($throwable)) {
                 return $this->suppressInactiveRecipients($emailMessage);

@@ -53,10 +53,35 @@ final class AuthEmailWorkflowTest extends EmailStudioTestCase
         $this->assertInstanceOf(MailMessage::class, $reset);
         $this->assertSame('Verify your email address for Workflow site', $verification->subject);
         $this->assertStringContainsString('Morgan', (string) $verification->viewData['html']);
+        $this->assertStringContainsString('<html lang="en">', (string) $verification->viewData['html']);
         $this->assertStringContainsString('https://example.test/verify/signed', (string) $verification->viewData['html']);
         $this->assertSame('Reset your Workflow site password', $reset->subject);
         $this->assertStringContainsString('https://example.test/reset/token-sentinel', (string) $reset->viewData['html']);
         $this->assertSame(0, EmailMessage::query()->count());
+    }
+
+    #[Test]
+    public function a_person_who_works_in_german_gets_the_sign_in_mails_in_german(): void
+    {
+        app()->setLocale('de');
+
+        $user = new User(['name' => 'Morgan', 'email' => 'morgan@example.test']);
+        $mails = [
+            'https://example.test/verify/signed' => (new VerifyEmail)->toMail($user),
+            'https://example.test/reset/token-sentinel' => new ResetPassword('token-sentinel')->toMail($user),
+        ];
+
+        foreach ($mails as $link => $mail) {
+            $this->assertInstanceOf(MailMessage::class, $mail);
+            $html = (string) $mail->viewData['html'];
+
+            $this->assertStringContainsString($link, $html);
+            $this->assertStringContainsString('Guten Tag Morgan', $html);
+            $this->assertStringContainsString('<html lang="de">', $html);
+            $this->assertStringNotContainsString('Hello', $html);
+            $this->assertStringNotContainsString('This link', $html . $mail->viewData['text']);
+            $this->assertStringNotContainsString('your', $mail->subject);
+        }
     }
 
     #[Test]

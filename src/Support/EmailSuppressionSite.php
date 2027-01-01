@@ -18,6 +18,16 @@ final class EmailSuppressionSite
         return self::current()?->id;
     }
 
+    /** A site chosen in the switcher shows its own blocks, "all sites" the blocks that count for every site. */
+    public static function isOnScreen(Model $suppression): bool
+    {
+        $siteId = self::currentId();
+        $recordSiteId = $suppression->getAttribute('site_id');
+
+        return $suppression->getAttribute('site_scope_key') === ($siteId === null ? 'global' : 'site:' . $siteId)
+            && ($siteId === null ? $recordSiteId === null : is_numeric($recordSiteId) && (int) $recordSiteId === $siteId);
+    }
+
     public static function current(): ?Site
     {
         return self::withPermissionTeam(function (): ?Site {

@@ -71,7 +71,7 @@ A privacy erasure removes the address from a suppression but keeps its hash, rea
 
 The provider-event webhook is a shipped ingestion path. Core's inbound webhook receiver stores each verified delivery once in `capell_inbound_webhook_events` (encrypted, pruned 30 days after processing) and queues it; Email Studio's handler then normalises a payload into `ProviderWebhookEventData`, stores it idempotently per email profile and event key, updates a matched recipient, and creates a suppression for permanent bounces and complaints, all in one transaction. The unique (profile, idempotency key) on `email_events` keeps a replay harmless after Core has pruned its copy. An unsubscribe is recorded as an event only. Soft bounces are recorded as delayed delivery and never suppress.
 
-A message whose provider outcome is unknown (`uncertain`) is not retried, because the provider may already have sent it. Every fifteen minutes `capell-email-studio:reconcile-uncertain` settles it from provider events; one with no evidence after `uncertain_resolution_minutes` is marked failed so an administrator can check the provider before sending again.
+A message whose provider outcome is unknown (`uncertain`) is not retried, because the provider may already have sent it. A message whose provider could not be reached goes back to `queued` and is tried again. Every fifteen minutes `capell-email-studio:reconcile-uncertain` settles it from provider events; one with no evidence after `uncertain_resolution_minutes` is marked failed so an administrator can check the provider before sending again.
 
 ## Tracking And Stored Copies
 

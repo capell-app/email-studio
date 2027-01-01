@@ -5,11 +5,11 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "f685b3a027cfb663e84e287769ac2f0143c9c534",
+                "commit": "28e93971764ece11ee3aac5a0733d1ccc6dc4e32",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "d2bbb61e207445326eb019794d79333aadfb077e88046c0dc7bff435ccec5d51",
                     "Providers/AuthEmailServiceProvider.php": "57235c8e48c093603ac127b22dfb4ebb0d1e9797e4876db022968eff0a20c70a",
-                    "Providers/EmailStudioServiceProvider.php": "7d1bf42943a2e376e48607c2567e6bc9b7377400425ec281fef8aab36d54dab2",
+                    "Providers/EmailStudioServiceProvider.php": "9d65696e8f633aad27180f527b7de83bb060177888bc7c2c2bce120ab5075af8",
                     "Providers/FrontendServiceProvider.php": "d3f41a089f4f1efb263c98f3438f1b73c7a4b3993095382a6a11cadfc0d8afce",
                     "Providers/MigrationMetadataServiceProvider.php": "64db0bb9139dedd9f0290361d16d34f17b8f790d8cb5288418c9dee7c2dcf5bb"
                 },
@@ -987,14 +987,21 @@
                                 "Capell\\Admin\\Data\\Notifications\\AdminNotificationGroupData",
                                 {
                                     "canReceive": null,
+                                    "channels": null,
+                                    "defaultChannels": [],
                                     "defaultRecipients": [
                                         "<package>/src/Providers/AdminServiceProvider.php",
                                         "static Capell\\EmailStudio\\Providers\\AdminServiceProvider::superAdministrators():Illuminate\\Database\\Eloquent\\Collection source=6fa2065e589b386826b61ed577084d37",
                                         []
                                     ],
                                     "description": "Password reset, verification and other account emails that Email Studio could not build.",
+                                    "frequency": null,
                                     "key": "email_studio_account_emails",
-                                    "label": "Account emails"
+                                    "label": "Account emails",
+                                    "mustBeSent": false,
+                                    "namesThePerson": false,
+                                    "onlyByChoice": false,
+                                    "permission": null
                                 }
                             ]
                         }
@@ -1093,6 +1100,61 @@
                     "Capell\\EmailStudio\\Support\\EmailTemplateRegistry": {
                         "definitions": {
                             "auth.lockout": {
+                                "de": [
+                                    "Capell\\EmailStudio\\Data\\EmailTemplateDefinitionData",
+                                    {
+                                        "bcc": [],
+                                        "cc": [],
+                                        "defaultLocale": "de",
+                                        "defaultThemeKey": "default",
+                                        "description": "Optionaler Hinweis, wenn die Anmeldung mit einer E-Mail-Adresse vor\u00fcbergehend gesperrt ist.",
+                                        "html": null,
+                                        "htmlView": "capell-email-studio::emails.auth.de.lockout",
+                                        "key": "auth.lockout",
+                                        "name": "Anmeldesperre",
+                                        "packageName": "capell-app/email-studio",
+                                        "previewText": "Es gab zu viele Anmeldeversuche.",
+                                        "sampleData": {
+                                            "email": "ben@example.com",
+                                            "ip_address": "127.0.0.1"
+                                        },
+                                        "subject": "Anmeldung bei {{ config.app.name }} vor\u00fcbergehend gesperrt",
+                                        "text": "F\u00fcr {{ email }} gab es zu viele Anmeldeversuche.\n\nIP-Adresse: {{ ip_address }}",
+                                        "textView": null,
+                                        "variables": [
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "email",
+                                                    "required": true,
+                                                    "sampleValue": "ben@example.com"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "ip_address",
+                                                    "required": true,
+                                                    "sampleValue": "127.0.0.1"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "config.app.name",
+                                                    "required": true,
+                                                    "sampleValue": null
+                                                }
+                                            ]
+                                        ]
+                                    }
+                                ],
                                 "en": [
                                     "Capell\\EmailStudio\\Data\\EmailTemplateDefinitionData",
                                     {
@@ -1150,6 +1212,83 @@
                                 ]
                             },
                             "auth.login": {
+                                "de": [
+                                    "Capell\\EmailStudio\\Data\\EmailTemplateDefinitionData",
+                                    {
+                                        "bcc": [],
+                                        "cc": [],
+                                        "defaultLocale": "de",
+                                        "defaultThemeKey": "default",
+                                        "description": "Optionaler Hinweis auf eine Anmeldung am Konto.",
+                                        "html": null,
+                                        "htmlView": "capell-email-studio::emails.auth.de.login",
+                                        "key": "auth.login",
+                                        "name": "Anmeldehinweis",
+                                        "packageName": "capell-app/email-studio",
+                                        "previewText": "Bei Ihrem Konto wurde eine Anmeldung festgestellt.",
+                                        "sampleData": {
+                                            "email": "ben@example.com",
+                                            "ip_address": "127.0.0.1",
+                                            "login_time": "2026-06-13 10:30",
+                                            "name": "Ben"
+                                        },
+                                        "subject": "Neue Anmeldung bei {{ config.app.name }}",
+                                        "text": "F\u00fcr {{ email }} wurde um {{ login_time }} eine Anmeldung festgestellt.\n\nIP-Adresse: {{ ip_address }}",
+                                        "textView": null,
+                                        "variables": [
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "name",
+                                                    "required": true,
+                                                    "sampleValue": "Ben"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "email",
+                                                    "required": true,
+                                                    "sampleValue": "ben@example.com"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "login_time",
+                                                    "required": true,
+                                                    "sampleValue": "2026-06-13 10:30"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "ip_address",
+                                                    "required": true,
+                                                    "sampleValue": "127.0.0.1"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "config.app.name",
+                                                    "required": true,
+                                                    "sampleValue": null
+                                                }
+                                            ]
+                                        ]
+                                    }
+                                ],
                                 "en": [
                                     "Capell\\EmailStudio\\Data\\EmailTemplateDefinitionData",
                                     {
@@ -1229,6 +1368,61 @@
                                 ]
                             },
                             "auth.password-reset-success": {
+                                "de": [
+                                    "Capell\\EmailStudio\\Data\\EmailTemplateDefinitionData",
+                                    {
+                                        "bcc": [],
+                                        "cc": [],
+                                        "defaultLocale": "de",
+                                        "defaultThemeKey": "default",
+                                        "description": "Optionale Nachricht, nachdem das Passwort zur\u00fcckgesetzt wurde.",
+                                        "html": null,
+                                        "htmlView": "capell-email-studio::emails.auth.de.password-reset-success",
+                                        "key": "auth.password-reset-success",
+                                        "name": "Passwort wurde zur\u00fcckgesetzt",
+                                        "packageName": "capell-app/email-studio",
+                                        "previewText": "Ihr Passwort wurde ge\u00e4ndert.",
+                                        "sampleData": {
+                                            "email": "ben@example.com",
+                                            "name": "Ben"
+                                        },
+                                        "subject": "Ihr Passwort f\u00fcr {{ config.app.name }} wurde zur\u00fcckgesetzt",
+                                        "text": "Ihr Passwort f\u00fcr {{ config.app.name }} wurde zur\u00fcckgesetzt.",
+                                        "textView": null,
+                                        "variables": [
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "name",
+                                                    "required": true,
+                                                    "sampleValue": "Ben"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "email",
+                                                    "required": true,
+                                                    "sampleValue": "ben@example.com"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "config.app.name",
+                                                    "required": true,
+                                                    "sampleValue": null
+                                                }
+                                            ]
+                                        ]
+                                    }
+                                ],
                                 "en": [
                                     "Capell\\EmailStudio\\Data\\EmailTemplateDefinitionData",
                                     {
@@ -1286,6 +1480,83 @@
                                 ]
                             },
                             "auth.reset-password": {
+                                "de": [
+                                    "Capell\\EmailStudio\\Data\\EmailTemplateDefinitionData",
+                                    {
+                                        "bcc": [],
+                                        "cc": [],
+                                        "defaultLocale": "de",
+                                        "defaultThemeKey": "default",
+                                        "description": "Ersetzt die E-Mail von Laravel zum Zur\u00fccksetzen des Passworts.",
+                                        "html": null,
+                                        "htmlView": "capell-email-studio::emails.auth.de.reset-password",
+                                        "key": "auth.reset-password",
+                                        "name": "Passwort zur\u00fccksetzen",
+                                        "packageName": "capell-app/email-studio",
+                                        "previewText": "\u00dcber diesen sicheren Link w\u00e4hlen Sie ein neues Passwort.",
+                                        "sampleData": {
+                                            "action_url": "https://example.com/reset-password/example-token",
+                                            "email": "ben@example.com",
+                                            "expires_minutes": 60,
+                                            "name": "Ben"
+                                        },
+                                        "subject": "Setzen Sie Ihr Passwort f\u00fcr {{ config.app.name }} zur\u00fcck",
+                                        "text": "Setzen Sie Ihr Passwort zur\u00fcck: {{ action_url }}\n\nDieser Link l\u00e4uft in {{ expires_minutes }} Minuten ab.",
+                                        "textView": null,
+                                        "variables": [
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "name",
+                                                    "required": true,
+                                                    "sampleValue": "Ben"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "email",
+                                                    "required": true,
+                                                    "sampleValue": "ben@example.com"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "action_url",
+                                                    "required": true,
+                                                    "sampleValue": "https://example.com/reset-password/example-token"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "expires_minutes",
+                                                    "required": true,
+                                                    "sampleValue": 60
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "config.app.name",
+                                                    "required": true,
+                                                    "sampleValue": null
+                                                }
+                                            ]
+                                        ]
+                                    }
+                                ],
                                 "en": [
                                     "Capell\\EmailStudio\\Data\\EmailTemplateDefinitionData",
                                     {
@@ -1365,6 +1636,61 @@
                                 ]
                             },
                             "auth.verified": {
+                                "de": [
+                                    "Capell\\EmailStudio\\Data\\EmailTemplateDefinitionData",
+                                    {
+                                        "bcc": [],
+                                        "cc": [],
+                                        "defaultLocale": "de",
+                                        "defaultThemeKey": "default",
+                                        "description": "Optionale Nachricht, nachdem jemand seine E-Mail-Adresse best\u00e4tigt hat.",
+                                        "html": null,
+                                        "htmlView": "capell-email-studio::emails.auth.de.verified",
+                                        "key": "auth.verified",
+                                        "name": "E-Mail-Adresse best\u00e4tigt",
+                                        "packageName": "capell-app/email-studio",
+                                        "previewText": "Die E-Mail-Adresse Ihres Kontos wurde best\u00e4tigt.",
+                                        "sampleData": {
+                                            "email": "ben@example.com",
+                                            "name": "Ben"
+                                        },
+                                        "subject": "Ihre E-Mail-Adresse f\u00fcr {{ config.app.name }} ist best\u00e4tigt",
+                                        "text": "Ihre E-Mail-Adresse f\u00fcr {{ config.app.name }} wurde best\u00e4tigt.",
+                                        "textView": null,
+                                        "variables": [
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "name",
+                                                    "required": true,
+                                                    "sampleValue": "Ben"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "email",
+                                                    "required": true,
+                                                    "sampleValue": "ben@example.com"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "config.app.name",
+                                                    "required": true,
+                                                    "sampleValue": null
+                                                }
+                                            ]
+                                        ]
+                                    }
+                                ],
                                 "en": [
                                     "Capell\\EmailStudio\\Data\\EmailTemplateDefinitionData",
                                     {
@@ -1422,6 +1748,83 @@
                                 ]
                             },
                             "auth.verify-email": {
+                                "de": [
+                                    "Capell\\EmailStudio\\Data\\EmailTemplateDefinitionData",
+                                    {
+                                        "bcc": [],
+                                        "cc": [],
+                                        "defaultLocale": "de",
+                                        "defaultThemeKey": "default",
+                                        "description": "Ersetzt die Best\u00e4tigungs-E-Mail von Laravel.",
+                                        "html": null,
+                                        "htmlView": "capell-email-studio::emails.auth.de.verify-email",
+                                        "key": "auth.verify-email",
+                                        "name": "E-Mail-Adresse best\u00e4tigen",
+                                        "packageName": "capell-app/email-studio",
+                                        "previewText": "Best\u00e4tigen Sie diese E-Mail-Adresse, um Ihr Konto fertig einzurichten.",
+                                        "sampleData": {
+                                            "action_url": "https://example.com/email/verify/signed-url",
+                                            "email": "ben@example.com",
+                                            "expires_minutes": 60,
+                                            "name": "Ben"
+                                        },
+                                        "subject": "Best\u00e4tigen Sie Ihre E-Mail-Adresse f\u00fcr {{ config.app.name }}",
+                                        "text": "Best\u00e4tigen Sie Ihre E-Mail-Adresse: {{ action_url }}\n\nDieser Link l\u00e4uft in {{ expires_minutes }} Minuten ab.",
+                                        "textView": null,
+                                        "variables": [
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "name",
+                                                    "required": true,
+                                                    "sampleValue": "Ben"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "email",
+                                                    "required": true,
+                                                    "sampleValue": "ben@example.com"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "action_url",
+                                                    "required": true,
+                                                    "sampleValue": "https://example.com/email/verify/signed-url"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "expires_minutes",
+                                                    "required": true,
+                                                    "sampleValue": 60
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "config.app.name",
+                                                    "required": true,
+                                                    "sampleValue": null
+                                                }
+                                            ]
+                                        ]
+                                    }
+                                ],
                                 "en": [
                                     "Capell\\EmailStudio\\Data\\EmailTemplateDefinitionData",
                                     {
@@ -1501,6 +1904,72 @@
                                 ]
                             },
                             "auth.welcome": {
+                                "de": [
+                                    "Capell\\EmailStudio\\Data\\EmailTemplateDefinitionData",
+                                    {
+                                        "bcc": [],
+                                        "cc": [],
+                                        "defaultLocale": "de",
+                                        "defaultThemeKey": "default",
+                                        "description": "Optionale Willkommens-E-Mail nach der Registrierung.",
+                                        "html": null,
+                                        "htmlView": "capell-email-studio::emails.auth.de.welcome",
+                                        "key": "auth.welcome",
+                                        "name": "Willkommen",
+                                        "packageName": "capell-app/email-studio",
+                                        "previewText": "Ihr Konto ist bereit.",
+                                        "sampleData": {
+                                            "action_url": "https://example.com/login",
+                                            "email": "ben@example.com",
+                                            "name": "Ben"
+                                        },
+                                        "subject": "Willkommen bei {{ config.app.name }}",
+                                        "text": "Willkommen bei {{ config.app.name }}.\n\nAnmelden: {{ action_url }}",
+                                        "textView": null,
+                                        "variables": [
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "name",
+                                                    "required": true,
+                                                    "sampleValue": "Ben"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "email",
+                                                    "required": true,
+                                                    "sampleValue": "ben@example.com"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "action_url",
+                                                    "required": true,
+                                                    "sampleValue": "https://example.com/login"
+                                                }
+                                            ],
+                                            [
+                                                "Capell\\EmailStudio\\Data\\EmailTemplateVariableData",
+                                                {
+                                                    "description": null,
+                                                    "label": null,
+                                                    "name": "config.app.name",
+                                                    "required": true,
+                                                    "sampleValue": null
+                                                }
+                                            ]
+                                        ]
+                                    }
+                                ],
                                 "en": [
                                     "Capell\\EmailStudio\\Data\\EmailTemplateDefinitionData",
                                     {

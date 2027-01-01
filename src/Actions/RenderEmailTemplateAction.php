@@ -42,7 +42,7 @@ class RenderEmailTemplateAction
         return new RenderedEmailData(
             subject: $rendered->subject,
             previewText: $rendered->previewText,
-            html: ApplyEmailTemplateThemeAction::run($rendered->html, $variant->theme, $rendered->previewText),
+            html: ApplyEmailTemplateThemeAction::run($rendered->html, $variant->theme, $rendered->previewText, $variant->locale),
             text: $rendered->text,
             headers: $rendered->headers,
         );

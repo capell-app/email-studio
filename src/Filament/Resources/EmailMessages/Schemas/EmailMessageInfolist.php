@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Filament\Resources\EmailMessages\Schemas;
 
-use Capell\EmailStudio\Models\EmailMessage;
+use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -51,15 +51,20 @@ final class EmailMessageInfolist
                 ]),
             Section::make(__('capell-email-studio::delivery.sections.recipients'))
                 ->schema([
-                    TextEntry::make('recipients_count')
-                        ->label(__('capell-email-studio::delivery.fields.recipients'))
-                        ->state(fn (EmailMessage $record): int => self::integerAttribute($record->getAttribute('recipients_count'))),
+                    RepeatableEntry::make('recipients')
+                        ->hiddenLabel()
+                        ->columns(3)
+                        ->schema([
+                            TextEntry::make('email')
+                                ->label(__('capell-email-studio::delivery.fields.recipient')),
+                            TextEntry::make('status')
+                                ->label(__('capell-email-studio::delivery.fields.status'))
+                                ->badge(),
+                            TextEntry::make('failure_reason')
+                                ->label(__('capell-email-studio::delivery.fields.failure_reason'))
+                                ->placeholder(__('capell-email-studio::delivery.placeholders.empty')),
+                        ]),
                 ]),
         ]);
-    }
-
-    private static function integerAttribute(mixed $value): int
-    {
-        return is_numeric($value) ? (int) $value : 0;
     }
 }

@@ -7,6 +7,7 @@ namespace Capell\EmailStudio\Filament\Resources\EmailSuppressions;
 use BackedEnum;
 use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
+use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\EmailStudio\Filament\Clusters\EmailStudioCluster;
 use Capell\EmailStudio\Filament\Resources\EmailSuppressions\Pages\ListEmailSuppressions;
 use Capell\EmailStudio\Models\EmailSuppression;
@@ -55,12 +56,18 @@ final class EmailSuppressionResource extends Resource
         return EmailSuppressionSite::withPermissionTeam(fn (): Builder => self::queryForSite(EmailSuppressionSite::currentId()));
     }
 
-    /** @return Builder<Model> */
+    /**
+     * Without a site, the blocks that count for every site: only people who look after all of them see those.
+     *
+     * @return Builder<Model>
+     */
     public static function queryForSite(?int $siteId): Builder
     {
-        return SiteScope::applyForCurrentActor(parent::getEloquentQuery())
-            ->where('site_id', $siteId)
-            ->where('site_scope_key', $siteId === null ? '' : 'site:' . $siteId);
+        $query = SiteScope::applyForCurrentActor(parent::getEloquentQuery())->where('site_id', $siteId);
+
+        return $siteId === null && ! SiteAccess::current()->isGlobal()
+            ? $query->whereRaw('1 = 0')
+            : $query->where('site_scope_key', $siteId === null ? 'global' : 'site:' . $siteId);
     }
 
     #[Override]

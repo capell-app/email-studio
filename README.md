@@ -10,7 +10,7 @@ When your mail service reports a hard bounce or a complaint, later logged sends 
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/email-studio).
 - **Licence:** Published under MIT in `composer.json`.
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.100`, `capell-app/frontend ^1.0`, `jdavidbakr/mail-tracker ^8.1`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.101`, `capell-app/core ^1.0.101`, `capell-app/frontend ^1.0`, `jdavidbakr/mail-tracker ^8.1`.
 - **Install:** `composer require capell-app/email-studio`.
 
 ## Quick Start
@@ -32,7 +32,7 @@ Template and provider registries give packages stable extension points, while Ac
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.100`, `capell-app/core ^1.0.100`, `capell-app/frontend ^1.0`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.101`, `capell-app/core ^1.0.101`, `capell-app/frontend ^1.0`.
 - Run migrations before opening package resources or public routes.
 - Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
 - Keep the host Laravel scheduler running so package-registered schedules can execute: `capell-email-studio:purge-tracked-emails (daily; package registered)`.
@@ -53,6 +53,7 @@ Template and provider registries give packages stable extension points, while Ac
 - Email template preview and send test action (admin).
 - Email Studio settings (admin).
 - Sent emails admin index with admin sidebar menu open (admin).
+- Close-up of an email preview (admin).
 
 ## Install Impact
 

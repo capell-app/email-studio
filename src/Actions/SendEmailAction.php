@@ -47,9 +47,6 @@ class SendEmailAction
             $data->locale,
         );
 
-        $profile = resolve(EmailProfileResolver::class)->resolve($data->siteScopeKey, $data->emailProfileId ?? $testVariant?->email_profile_id)
-            ?? throw EmailStudioSendingException::profileNotFound($data->siteScopeKey);
-
         $resolvedTemplate = $testVariant instanceof EmailTemplateVariant
             ? new ResolvedEmailTemplateData(
                 template: $testVariant->template,
@@ -63,6 +60,13 @@ class SendEmailAction
                 siteScopeKey: $data->siteScopeKey,
                 locale: $data->locale,
             );
+
+        $profiles = resolve(EmailProfileResolver::class);
+        $variantProfileId = $data->emailProfileId === null ? $resolvedTemplate->variant?->email_profile_id : null;
+        // The profile chosen on the template version counts for live mail too. One that no longer fits gives way to the default.
+        $profile = ($variantProfileId === null ? null : $profiles->resolve($data->siteScopeKey, $variantProfileId))
+            ?? $profiles->resolve($data->siteScopeKey, $data->emailProfileId)
+            ?? throw EmailStudioSendingException::profileNotFound($data->siteScopeKey);
 
         $message = DB::transaction(function () use ($data, $profile, $resolvedTemplate): EmailMessage {
             /** @var EmailMessage $message */
@@ -90,7 +94,11 @@ class SendEmailAction
             return $message;
         });
 
-        if ($data->queue && $message->recipients()->where('status', EmailRecipientStatus::Queued->value)->exists()) {
+        if ($data->queue && ! $message->recipients()->where('status', EmailRecipientStatus::Queued->value)->exists()) {
+            return MarkEmailMessageDeliveryFailedAction::run($message, __('capell-email-studio::package.delivery.all_suppressed')) ?? $message;
+        }
+
+        if ($data->queue) {
             dispatch(new SendEmailJob((int) $message->getKey()))->onQueue((string) config('capell-email-studio.queue'));
         }
 

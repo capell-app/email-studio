@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\EmailStudio\Actions;
 
 use Capell\EmailStudio\Models\EmailTemplateTheme;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Schema;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -26,7 +27,7 @@ class EnsureDefaultEmailTemplateThemeAction
 
         $exists = EmailTemplateTheme::query()
             ->where('site_scope_key', 'global')
-            ->where('key', 'default')
+            ->where(static fn (Builder $query): Builder => $query->where('is_default', true)->orWhere('key', 'default'))
             ->exists();
 
         if (! $exists) {

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Override;
 
 /**
+ * @property int $id
  * @property int|null $site_id
  * @property string $site_scope_key
  * @property string $key

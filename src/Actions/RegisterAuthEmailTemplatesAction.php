@@ -19,7 +19,8 @@ class RegisterAuthEmailTemplatesAction
     {
         $registry = resolve(EmailTemplateRegistry::class);
 
-        foreach ($this->definitions() as $definition) {
+        // English last: the template list shows the name of the last definition registered for a key.
+        foreach ([...$this->germanDefinitions(), ...$this->definitions()] as $definition) {
             $registry->registerDefinition($definition);
         }
     }
@@ -130,6 +131,129 @@ class RegisterAuthEmailTemplatesAction
     }
 
     /**
+     * The same emails for people who read German; any other language without a version of its own gets the English ones.
+     *
+     * @return list<EmailTemplateDefinitionData>
+     */
+    private function germanDefinitions(): array
+    {
+        return [
+            $this->definition(
+                key: 'auth.verify-email',
+                name: 'E-Mail-Adresse bestätigen',
+                description: 'Ersetzt die Bestätigungs-E-Mail von Laravel.',
+                subject: 'Bestätigen Sie Ihre E-Mail-Adresse für {{ config.app.name }}',
+                previewText: 'Bestätigen Sie diese E-Mail-Adresse, um Ihr Konto fertig einzurichten.',
+                htmlView: 'capell-email-studio::emails.auth.de.verify-email',
+                text: "Bestätigen Sie Ihre E-Mail-Adresse: {{ action_url }}\n\nDieser Link läuft in {{ expires_minutes }} Minuten ab.",
+                variables: ['name', 'email', 'action_url', 'expires_minutes', 'config.app.name'],
+                sampleData: [
+                    'name' => 'Ben',
+                    'email' => 'ben@example.com',
+                    'action_url' => 'https://example.com/email/verify/signed-url',
+                    'expires_minutes' => 60,
+                ],
+                locale: 'de',
+            ),
+            $this->definition(
+                key: 'auth.reset-password',
+                name: 'Passwort zurücksetzen',
+                description: 'Ersetzt die E-Mail von Laravel zum Zurücksetzen des Passworts.',
+                subject: 'Setzen Sie Ihr Passwort für {{ config.app.name }} zurück',
+                previewText: 'Über diesen sicheren Link wählen Sie ein neues Passwort.',
+                htmlView: 'capell-email-studio::emails.auth.de.reset-password',
+                text: "Setzen Sie Ihr Passwort zurück: {{ action_url }}\n\nDieser Link läuft in {{ expires_minutes }} Minuten ab.",
+                variables: ['name', 'email', 'action_url', 'expires_minutes', 'config.app.name'],
+                sampleData: [
+                    'name' => 'Ben',
+                    'email' => 'ben@example.com',
+                    'action_url' => 'https://example.com/reset-password/example-token',
+                    'expires_minutes' => 60,
+                ],
+                locale: 'de',
+            ),
+            $this->definition(
+                key: 'auth.welcome',
+                name: 'Willkommen',
+                description: 'Optionale Willkommens-E-Mail nach der Registrierung.',
+                subject: 'Willkommen bei {{ config.app.name }}',
+                previewText: 'Ihr Konto ist bereit.',
+                htmlView: 'capell-email-studio::emails.auth.de.welcome',
+                text: "Willkommen bei {{ config.app.name }}.\n\nAnmelden: {{ action_url }}",
+                variables: ['name', 'email', 'action_url', 'config.app.name'],
+                sampleData: [
+                    'name' => 'Ben',
+                    'email' => 'ben@example.com',
+                    'action_url' => 'https://example.com/login',
+                ],
+                locale: 'de',
+            ),
+            $this->definition(
+                key: 'auth.verified',
+                name: 'E-Mail-Adresse bestätigt',
+                description: 'Optionale Nachricht, nachdem jemand seine E-Mail-Adresse bestätigt hat.',
+                subject: 'Ihre E-Mail-Adresse für {{ config.app.name }} ist bestätigt',
+                previewText: 'Die E-Mail-Adresse Ihres Kontos wurde bestätigt.',
+                htmlView: 'capell-email-studio::emails.auth.de.verified',
+                text: 'Ihre E-Mail-Adresse für {{ config.app.name }} wurde bestätigt.',
+                variables: ['name', 'email', 'config.app.name'],
+                sampleData: [
+                    'name' => 'Ben',
+                    'email' => 'ben@example.com',
+                ],
+                locale: 'de',
+            ),
+            $this->definition(
+                key: 'auth.login',
+                name: 'Anmeldehinweis',
+                description: 'Optionaler Hinweis auf eine Anmeldung am Konto.',
+                subject: 'Neue Anmeldung bei {{ config.app.name }}',
+                previewText: 'Bei Ihrem Konto wurde eine Anmeldung festgestellt.',
+                htmlView: 'capell-email-studio::emails.auth.de.login',
+                text: "Für {{ email }} wurde um {{ login_time }} eine Anmeldung festgestellt.\n\nIP-Adresse: {{ ip_address }}",
+                variables: ['name', 'email', 'login_time', 'ip_address', 'config.app.name'],
+                sampleData: [
+                    'name' => 'Ben',
+                    'email' => 'ben@example.com',
+                    'login_time' => '2026-06-13 10:30',
+                    'ip_address' => '127.0.0.1',
+                ],
+                locale: 'de',
+            ),
+            $this->definition(
+                key: 'auth.lockout',
+                name: 'Anmeldesperre',
+                description: 'Optionaler Hinweis, wenn die Anmeldung mit einer E-Mail-Adresse vorübergehend gesperrt ist.',
+                subject: 'Anmeldung bei {{ config.app.name }} vorübergehend gesperrt',
+                previewText: 'Es gab zu viele Anmeldeversuche.',
+                htmlView: 'capell-email-studio::emails.auth.de.lockout',
+                text: "Für {{ email }} gab es zu viele Anmeldeversuche.\n\nIP-Adresse: {{ ip_address }}",
+                variables: ['email', 'ip_address', 'config.app.name'],
+                sampleData: [
+                    'email' => 'ben@example.com',
+                    'ip_address' => '127.0.0.1',
+                ],
+                locale: 'de',
+            ),
+            $this->definition(
+                key: 'auth.password-reset-success',
+                name: 'Passwort wurde zurückgesetzt',
+                description: 'Optionale Nachricht, nachdem das Passwort zurückgesetzt wurde.',
+                subject: 'Ihr Passwort für {{ config.app.name }} wurde zurückgesetzt',
+                previewText: 'Ihr Passwort wurde geändert.',
+                htmlView: 'capell-email-studio::emails.auth.de.password-reset-success',
+                text: 'Ihr Passwort für {{ config.app.name }} wurde zurückgesetzt.',
+                variables: ['name', 'email', 'config.app.name'],
+                sampleData: [
+                    'name' => 'Ben',
+                    'email' => 'ben@example.com',
+                ],
+                locale: 'de',
+            ),
+        ];
+    }
+
+    /**
      * @param  view-string  $htmlView
      * @param  list<string>  $variables
      * @param  array<string, mixed>  $sampleData
@@ -144,6 +268,7 @@ class RegisterAuthEmailTemplatesAction
         ?string $text,
         array $variables,
         array $sampleData,
+        string $locale = 'en',
     ): EmailTemplateDefinitionData {
         return new EmailTemplateDefinitionData(
             key: $key,
@@ -157,6 +282,7 @@ class RegisterAuthEmailTemplatesAction
                 ),
                 $variables,
             ),
+            defaultLocale: $locale,
             subject: $subject,
             previewText: $previewText,
             text: $text,

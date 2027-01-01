@@ -31,6 +31,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Override;
 
 final class EmailTemplateVariantResource extends Resource
@@ -151,7 +152,10 @@ final class EmailTemplateVariantResource extends Resource
                     ->options(EmailVariantStatus::class),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->label(fn (EmailTemplateVariant $record): string => $record->status === EmailVariantStatus::Draft
+                        ? __('capell-email-studio::templates.actions.edit_draft')
+                        : __('capell-email-studio::templates.actions.view_version')),
                 Action::make('activate')
                     ->label(__('capell-email-studio::templates.actions.activate'))
                     ->icon('heroicon-o-check-circle')
@@ -164,10 +168,21 @@ final class EmailTemplateVariantResource extends Resource
 
                         $actorId = auth()->id();
 
-                        ActivateEmailTemplateVariantAction::run(
-                            $record,
-                            is_numeric($actorId) ? (int) $actorId : null,
-                        );
+                        try {
+                            ActivateEmailTemplateVariantAction::run(
+                                $record,
+                                is_numeric($actorId) ? (int) $actorId : null,
+                            );
+                        } catch (ValidationException $validationException) {
+                            Notification::make('email-template-variant-not-activated')
+                                ->danger()
+                                ->persistent()
+                                ->title(__('capell-email-studio::templates.messages.variant_not_activated'))
+                                ->body($validationException->getMessage())
+                                ->send();
+
+                            return;
+                        }
 
                         Notification::make('email-template-variant-activated')
                             ->title(__('capell-email-studio::templates.messages.variant_activated'))

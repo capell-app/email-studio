@@ -11,6 +11,7 @@ use Capell\EmailStudio\Actions\CreateEmailTemplateOverrideAction;
 use Capell\EmailStudio\Enums\EmailVariantStatus;
 use Capell\EmailStudio\Filament\Clusters\EmailStudioCluster;
 use Capell\EmailStudio\Filament\Resources\EmailTemplates\Pages\ListEmailTemplates;
+use Capell\EmailStudio\Filament\Resources\EmailTemplateVariants\EmailTemplateVariantResource;
 use Capell\EmailStudio\Filament\Support\EmailTemplateTestActionFactory;
 use Capell\EmailStudio\Models\EmailTemplate;
 use Capell\EmailStudio\Models\EmailTemplateRegistration;
@@ -29,6 +30,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Component;
 use Override;
 
 final class EmailTemplateResource extends Resource
@@ -56,6 +58,11 @@ final class EmailTemplateResource extends Resource
     {
         return $table
             ->defaultSort('name')
+            // Only what the list says about a version: its texts can be long.
+            ->modifyQueryUsing(static fn (Builder $query): Builder => $query->with([
+                'overrides:id,key,site_scope_key',
+                'overrides.variants:id,email_template_id,locale,status',
+            ]))
             ->columns([
                 TextColumn::make('name')
                     ->label(__('capell-email-studio::templates.fields.name'))
@@ -107,10 +114,10 @@ final class EmailTemplateResource extends Resource
                     ->icon('heroicon-o-pencil-square')
                     ->visible(fn (EmailTemplateRegistration $record): bool => resolve(EmailTemplateRegistry::class)->findDefinition($record->template_key) !== null)
                     ->authorize(fn (EmailTemplateRegistration $record): bool => self::canCustomize($record))
-                    ->action(function (EmailTemplateRegistration $record): void {
+                    ->action(function (EmailTemplateRegistration $record, Component $livewire): void {
                         throw_unless(self::canCustomize($record), AuthorizationException::class);
 
-                        CreateEmailTemplateOverrideAction::run(
+                        $draft = CreateEmailTemplateOverrideAction::run(
                             templateKey: $record->template_key,
                             siteId: $record->site_id,
                             siteScopeKey: $record->site_scope_key,
@@ -121,6 +128,10 @@ final class EmailTemplateResource extends Resource
                             ->icon('heroicon-o-check-circle')
                             ->iconColor('success')
                             ->send();
+
+                        if (EmailTemplateVariantResource::canEdit($draft)) {
+                            $livewire->redirect(EmailTemplateVariantResource::getUrl('edit', ['record' => $draft]));
+                        }
                     }),
                 EmailTemplateTestActionFactory::sendTest(),
             ]);
@@ -191,11 +202,7 @@ final class EmailTemplateResource extends Resource
 
     private static function overrideStatus(EmailTemplateRegistration $registration): string
     {
-        $template = EmailTemplate::query()
-            ->where('key', $registration->template_key)
-            ->where('site_scope_key', $registration->site_scope_key)
-            ->with('variants')
-            ->first();
+        $template = $registration->override();
 
         if (! $template instanceof EmailTemplate) {
             return (string) __('capell-email-studio::templates.status.static');
@@ -210,11 +217,7 @@ final class EmailTemplateResource extends Resource
 
     private static function coverage(EmailTemplateRegistration $registration): string
     {
-        $template = EmailTemplate::query()
-            ->where('key', $registration->template_key)
-            ->where('site_scope_key', $registration->site_scope_key)
-            ->with('variants')
-            ->first();
+        $template = $registration->override();
 
         $locales = $template instanceof EmailTemplate
             ? $template->variants

@@ -382,6 +382,11 @@
         ],
         "screenshots": [
             {
+                "path": "docs/screenshots/email-studio-close-up.webp",
+                "alt": "Preview of a Marrowby Reading Room email asking Morgan Lee to verify an email address.",
+                "caption": "Preview the real email, with a person’s details filled in, before it is sent."
+            },
+            {
                 "path": "docs/assets/marketplace/extension-card.jpg",
                 "alt": "Marketplace card titled Email Studio showing a sent emails list in light and dark beside a three-step diagram",
                 "caption": "The card that represents Email Studio on its Marketplace listing."

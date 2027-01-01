@@ -10,9 +10,11 @@ use Capell\EmailStudio\Data\InboundEmailReplyData;
 use Capell\EmailStudio\Data\ProviderSendResultData;
 use Capell\EmailStudio\Data\ProviderWebhookEventData;
 use Capell\EmailStudio\Enums\EmailRecipientStatus;
+use Capell\EmailStudio\Exceptions\RetryableEmailDeliveryException;
 use Capell\EmailStudio\Models\EmailMessage;
 use Capell\EmailStudio\Models\EmailProfile;
 use Capell\EmailStudio\Models\EmailRecipient;
+use Capell\EmailStudio\Support\RefusedMailConnection;
 use Illuminate\Contracts\Mail\Mailer as MailerContract;
 use Illuminate\Mail\Message;
 use Illuminate\Mail\SentMessage;
@@ -21,6 +23,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Override;
 use RuntimeException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class SmtpEmailProviderAdapter implements EmailProviderAdapter
 {
@@ -56,6 +59,10 @@ class SmtpEmailProviderAdapter implements EmailProviderAdapter
 
                 $this->compose($mail, $message, $profile, $deliverableRecipients);
             });
+        } catch (TransportExceptionInterface $transportException) {
+            throw_if(RefusedMailConnection::matches($transportException, $this->mailerName($message)), RetryableEmailDeliveryException::provider($transportException));
+
+            throw $transportException;
         } finally {
             config(['mail-tracker.inject-pixel' => $previousTracking[0], 'mail-tracker.track-links' => $previousTracking[1]]);
         }

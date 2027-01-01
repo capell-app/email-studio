@@ -9,17 +9,18 @@ use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
- * @method static string run(string $html, EmailTemplateTheme $theme, ?string $previewText = null)
+ * @method static string run(string $html, EmailTemplateTheme $theme, ?string $previewText = null, ?string $locale = null)
  */
 class ApplyEmailTemplateThemeAction
 {
     use AsFake;
     use AsObject;
 
-    public function handle(string $html, EmailTemplateTheme $theme, ?string $previewText = null): string
+    public function handle(string $html, EmailTemplateTheme $theme, ?string $previewText = null, ?string $locale = null): string
     {
         return view('capell-email-studio::emails.themes.default', [
             'html' => $html,
+            'language' => str_replace('_', '-', $locale ?? app()->getLocale()),
             'previewText' => $previewText,
             'theme' => $theme,
             'colors' => $this->colors($theme),

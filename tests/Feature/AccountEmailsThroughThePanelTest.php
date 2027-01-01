@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Tests\Feature;
 
+use Capell\Admin\Actions\Auth\SendAddressConfirmationLinkAction;
 use Capell\Admin\Actions\EnsureCapellPermissionsAction;
 use Capell\Admin\Actions\SeedDefaultRolesAction;
 use Capell\Admin\Enums\RolePreset;
@@ -34,6 +35,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Iterator;
 use Livewire\Livewire;
 use Override;
 use PHPUnit\Framework\Attributes\After;
@@ -57,21 +59,20 @@ final class AccountEmailsThroughThePanelTest extends EmailStudioTestCase
     /** @var array{(Closure(mixed, string): (MailMessage|Mailable))|null, Closure|null, (Closure(mixed, string): (MailMessage|Mailable))|null, (Closure(mixed, string): string)|null} */
     private array $originalCallbacks;
 
-    /** @return array<string, array{string, bool}> */
-    public static function panelsAndRoutes(): array
+    /** @return Iterator<string, array{string, bool}> */
+    public static function panelsAndRoutes(): Iterator
     {
-        return [
-            'admin, no application routes' => ['admin', false],
-            'admin, the application has its own' => ['admin', true],
-            'another panel, no application routes' => ['members', false],
-            'another panel, the application has its own' => ['members', true],
-        ];
+        yield 'admin, no application routes' => ['admin', false];
+        yield 'admin, the application has its own' => ['admin', true];
+        yield 'another panel, no application routes' => ['members', false];
+        yield 'another panel, the application has its own' => ['members', true];
     }
 
-    /** @return array<string, array{bool}> */
-    public static function applicationRoutes(): array
+    /** @return Iterator<string, array{bool}> */
+    public static function applicationRoutes(): Iterator
     {
-        return ['no application routes' => [false], 'the application has its own' => [true]];
+        yield 'no application routes' => [false];
+        yield 'the application has its own' => [true];
     }
 
     #[Test]
@@ -168,6 +169,19 @@ final class AccountEmailsThroughThePanelTest extends EmailStudioTestCase
         Livewire::withQueryParams($this->queryOf($url))->test(SignInWithLink::class)->call('signIn');
 
         $this->assertTrue($user->is(auth()->user()));
+        $this->assertNoCopyKept();
+    }
+
+    #[Test]
+    public function a_link_that_confirms_an_address_is_sent_like_the_other_account_mails(): void
+    {
+        $this->trackEverything();
+        $person = $this->createUserWithRole('super_admin', ['email' => 'owner@example.test']);
+        $person->forceFill(['email_verified_at' => null])->save();
+
+        SendAddressConfirmationLinkAction::run($person->refresh(), $person);
+
+        $this->get($this->linkIn($this->onlyEmailTo('owner@example.test')))->assertSuccessful();
         $this->assertNoCopyKept();
     }
 

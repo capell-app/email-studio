@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\EmailStudio\Policies;
 
+use Capell\Admin\Support\SiteScope;
 use Capell\EmailStudio\Support\EmailSuppressionSite;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User;
@@ -44,11 +45,8 @@ final class EmailSuppressionPolicy extends AbstractEmailStudioResourcePolicy
     #[Override]
     protected function canUseRecordSite(User $user, Model $record): bool
     {
-        $siteId = EmailSuppressionSite::currentId();
-
-        return $siteId !== null
-            && $this->recordSiteId($record) === $siteId
-            && $record->getAttribute('site_scope_key') === 'site:' . $siteId
+        return EmailSuppressionSite::isOnScreen($record)
+            && (EmailSuppressionSite::currentId() !== null || SiteScope::isGlobalActor($user))
             && parent::canUseRecordSite($user, $record);
     }
 }

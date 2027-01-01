@@ -23,7 +23,7 @@ class ResolveEmailTemplateVariantAction
             ->whereIn('site_scope_key', [$siteScopeKey, 'global'])
             ->orderByRaw('case when site_scope_key = ? then 0 else 1 end', [$siteScopeKey])
             ->when($locale !== null, fn (Builder $query): Builder => $query
-                ->whereIn('locale', [$locale, null])
+                ->where(static fn (Builder $query): Builder => $query->where('locale', $locale)->orWhereNull('locale'))
                 ->orderByRaw('case when locale = ? then 0 when locale is null then 1 else 2 end', [$locale]))
             ->when($locale === null, fn (Builder $query): Builder => $query->whereNull('locale'))
             ->latest('version')

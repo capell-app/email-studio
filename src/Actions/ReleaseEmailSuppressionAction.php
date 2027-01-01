@@ -24,8 +24,7 @@ final class ReleaseEmailSuppressionAction
     {
         return $suppression->getConnection()->transaction(function () use ($suppression, $reviewedRevision): bool {
             $record = $suppression->newQuery()->whereKey($suppression->getKey())->lockForUpdate()->firstOrFail();
-            $siteId = EmailSuppressionSite::currentId();
-            throw_if($siteId === null || $record->site_id !== $siteId || $record->site_scope_key !== 'site:' . $siteId, AuthorizationException::class);
+            throw_unless(EmailSuppressionSite::isOnScreen($record), AuthorizationException::class);
             Gate::authorize('update', $record);
 
             if ($reviewedRevision !== null && $reviewedRevision !== $record->revisionToken()) {
@@ -37,13 +36,13 @@ final class ReleaseEmailSuppressionAction
             }
 
             throw_unless($record->update(['released_at' => now()->toImmutable()]), RuntimeException::class, 'Could not release email suppression.');
-            $this->recordRelease($record, $siteId);
+            $this->recordRelease($record);
 
             return true;
         });
     }
 
-    private function recordRelease(EmailSuppression $record, int $siteId): void
+    private function recordRelease(EmailSuppression $record): void
     {
         $actor = auth()->user();
         throw_unless($actor instanceof Model, AuthorizationException::class);
@@ -55,7 +54,7 @@ final class ReleaseEmailSuppressionAction
             // A separate activity database cannot commit atomically with the release.
             $saved = $connection->table(TableName::resolve('email_suppression_releases'))->insert([
                 'suppression_id' => $record->id,
-                'site_id' => $siteId,
+                'site_id' => $record->site_id,
                 'causer_type' => $actor->getMorphClass(),
                 'causer_id' => $actor->getKey(),
                 'reason' => $record->reason->value,
@@ -75,7 +74,7 @@ final class ReleaseEmailSuppressionAction
             'causer_type' => $actor->getMorphClass(),
             'causer_id' => $actor->getKey(),
             'properties' => [
-                'site_id' => $siteId,
+                'site_id' => $record->site_id,
                 'reason' => $record->reason->value,
             ],
             'created_at' => $record->released_at,

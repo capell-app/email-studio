@@ -6,6 +6,7 @@ namespace Capell\EmailStudio\Listeners;
 
 use Capell\Admin\Notifications\AdminLoginLinkNotification;
 use Capell\Admin\Notifications\AdminPasswordResetNotification;
+use Capell\Admin\Notifications\ConfirmAddressNotification;
 use Capell\Admin\Notifications\UserInvitationNotification;
 use Capell\Core\Facades\CapellCore;
 use Capell\EmailStudio\Actions\BuildAuthEmailMailMessageAction;
@@ -27,6 +28,7 @@ final class KeepAccountLinksPrivateListener
         UserInvitationNotification::class,
         AdminLoginLinkNotification::class,
         AdminPasswordResetNotification::class,
+        ConfirmAddressNotification::class,
     ];
 
     public function handle(MessageSending $event): void

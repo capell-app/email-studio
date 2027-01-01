@@ -109,6 +109,8 @@ final class EmailStudioServiceProvider extends AbstractPackageServiceProvider
                 '2026_11_19_000001_add_revision_to_email_suppressions',
                 '2026_11_19_000002_create_email_suppression_releases_table',
                 '2026_11_23_000001_unwrap_serialised_email_failure_reasons',
+                '2026_12_30_000010_index_the_columns_email_studio_looks_up',
+                '2026_12_30_000020_keep_the_release_of_a_block_for_every_site',
             ])
             ->hasCommands([
                 InstallEmailStudioCommand::class,

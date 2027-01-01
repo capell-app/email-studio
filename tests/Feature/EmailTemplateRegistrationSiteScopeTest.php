@@ -6,16 +6,22 @@ namespace Capell\EmailStudio\Tests\Feature;
 
 use Capell\Admin\Providers\Filament\AdminPanelProvider;
 use Capell\Core\Models\Site;
+use Capell\EmailStudio\Enums\EmailVariantStatus;
 use Capell\EmailStudio\Filament\Resources\EmailTemplates\EmailTemplateResource;
 use Capell\EmailStudio\Filament\Resources\EmailTemplates\Pages\ListEmailTemplates;
+use Capell\EmailStudio\Models\EmailTemplate;
 use Capell\EmailStudio\Models\EmailTemplateRegistration;
+use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Tests\EmailStudioTestCase;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Filament\Actions\Exceptions\ActionNotResolvableException;
 use Filament\Actions\Testing\TestAction;
+use Filament\Tables\Columns\Column;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
+use LogicException;
 use Override;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Permission;
@@ -93,6 +99,39 @@ final class EmailTemplateRegistrationSiteScopeTest extends EmailStudioTestCase
         $this->assertTrue(EmailTemplateResource::canView($this->other));
     }
 
+    #[Test]
+    public function the_list_reads_all_versions_at_once_and_shows_those_of_the_row(): void
+    {
+        $this->actingAsAdmin();
+        $changed = EmailTemplate::factory()->create(['key' => $this->own->template_key, 'site_id' => $this->ownSite->id, 'site_scope_key' => $this->own->site_scope_key]);
+        EmailTemplateVariant::factory()->for($changed, 'template')->create(['locale' => 'de', 'status' => EmailVariantStatus::Active]);
+        $foreign = EmailTemplate::factory()->create(['key' => $this->own->template_key, 'site_id' => null, 'site_scope_key' => 'global']);
+        EmailTemplateVariant::factory()->for($foreign, 'template')->create(['locale' => 'fr', 'status' => EmailVariantStatus::Draft]);
+
+        $reads = function (): int {
+            $table = (new EmailTemplate)->getTable();
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            Livewire::test(ListEmailTemplates::class)
+                ->set('tableRecordsPerPage', 50)
+                ->call('loadTable')
+                ->assertTableColumnStateSet('override_status', __('capell-email-studio::templates.status.active_override'), $this->own)
+                ->assertTableColumnStateSet('override_status', __('capell-email-studio::templates.status.static'), $this->global);
+            DB::disableQueryLog();
+
+            return collect(DB::getQueryLog())->filter(static fn (array $query): bool => str_contains((string) $query['query'], 'from "' . $table . '"'))->count();
+        };
+
+        $before = $reads();
+        foreach (['one', 'two', 'three'] as $name) {
+            EmailTemplateRegistration::factory()->create(['template_key' => 'more.' . $name, 'name' => 'More ' . $name, 'site_id' => null, 'site_scope_key' => 'global']);
+        }
+
+        $this->assertSame($before, $reads());
+        $this->assertStringContainsString('de', $this->shownLanguages($this->own));
+        $this->assertStringNotContainsString('fr', $this->shownLanguages($this->own));
+    }
+
     /**
      * @param  Application  $app
      * @return class-string[]
@@ -130,5 +169,16 @@ final class EmailTemplateRegistrationSiteScopeTest extends EmailStudioTestCase
 
         $registrar->forgetCachedPermissions();
         $this->actingAs($user);
+    }
+
+    private function shownLanguages(EmailTemplateRegistration $registration): string
+    {
+        $page = Livewire::test(ListEmailTemplates::class)->instance();
+        throw_unless($page instanceof ListEmailTemplates, LogicException::class);
+        $column = $page->getTable()->getColumn('coverage');
+        throw_if(! $column instanceof Column, LogicException::class);
+        $state = $column->record($page->getTableRecord((string) $registration->id) ?? $registration)->getState();
+
+        return is_string($state) ? $state : '';
     }
 }

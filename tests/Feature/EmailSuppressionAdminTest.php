@@ -33,6 +33,7 @@ use Capell\EmailStudio\Support\EmailProviderRegistry;
 use Capell\EmailStudio\Tests\EmailStudioTestCase;
 use Capell\Tests\Fixtures\Models\User;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
+use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Filament\Actions\Exceptions\ActionNotResolvableException;
 use Filament\Notifications\Notification;
@@ -153,8 +154,8 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
             ->assertHasNoActionErrors();
 
         $record->refresh();
-        $this->assertNotNull($record->released_at);
-        $this->assertNotNull($record->suppressed_at);
+        $this->assertInstanceOf(CarbonImmutable::class, $record->released_at);
+        $this->assertInstanceOf(CarbonImmutable::class, $record->suppressed_at);
         $this->assertFalse(CheckEmailSuppressionAction::run($record->email, $record->site_scope_key));
         $this->assertSame(1, EmailSuppression::query()->count());
     }
@@ -180,7 +181,7 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
         ReleaseEmailSuppressionAction::run($record);
         ReleaseEmailSuppressionAction::run($record);
         $releasedAt = $record->refresh()->released_at;
-        $this->assertNotNull($releasedAt);
+        $this->assertInstanceOf(CarbonImmutable::class, $releasedAt);
 
         $laterEvent = new ProviderWebhookEventData(provider: 'test', eventType: $eventType, recipientEmail: $recipient->email, idempotencyKey: 'later');
         RecordProviderEventAction::run($profile, $laterEvent);
@@ -216,7 +217,7 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
         $activity = ActivityLogCompat::activityModelClass();
         $activity::creating(static fn (): bool => false);
 
-        expect(fn () => ReleaseEmailSuppressionAction::run($record))
+        expect(fn (): mixed => ReleaseEmailSuppressionAction::run($record))
             ->toThrow(RuntimeException::class, 'Could not save the email suppression release audit.');
 
         $this->assertNull($record->refresh()->released_at);
@@ -270,7 +271,7 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
         $this->assertTrue(ReleaseEmailSuppressionAction::run($record));
 
         $releasedAt = $record->refresh()->released_at;
-        $this->assertNotNull($releasedAt);
+        $this->assertInstanceOf(CarbonImmutable::class, $releasedAt);
         $audit = $record->getConnection()->table('email_suppression_releases')->sole();
         $this->assertSame($record->id, $audit->suppression_id);
         $this->assertSame($this->site->id, $audit->site_id);
@@ -357,7 +358,7 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
 
             $releasedRevision = $record->revisionToken();
             $this->assertTrue(ReleaseEmailSuppressionAction::run($record, $releasedRevision));
-            $this->assertNotNull($record->refresh()->released_at);
+            $this->assertInstanceOf(CarbonImmutable::class, $record->refresh()->released_at);
             $releasedRevision = $record->revisionToken();
         });
 
@@ -404,7 +405,7 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
 
         ReleaseEmailSuppressionAction::run($record);
 
-        $this->assertNotNull($record->refresh()->released_at);
+        $this->assertInstanceOf(CarbonImmutable::class, $record->refresh()->released_at);
         $activity = ActivityLogCompat::activityModelClass();
         $release = $activity::query()->where('log_name', 'email-suppressions')->where('event', 'released')->sole();
         $this->assertSame($record->getKey(), $release->getAttribute('subject_id'));
@@ -450,7 +451,7 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
 
         $otherTab = Livewire::test(ListEmailSuppressions::class)->mountTableAction('release', $record);
         $page->mountTableAction('release', $record)->callMountedAction();
-        $this->assertNotNull($record->refresh()->released_at);
+        $this->assertInstanceOf(CarbonImmutable::class, $record->refresh()->released_at);
         $this->assertSame(1, $releases->count());
 
         $otherTab->callMountedAction()->assertSuccessful();
@@ -513,6 +514,7 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
     {
         $actor = $this->siteAdmin(['ViewAny', 'Create']);
         $actor->assignGlobalRole(Utils::getPanelUserRoleName());
+
         $registrar = resolve(PermissionRegistrar::class);
         $registrar->setPermissionsTeamId(null);
         $actor->unsetRelation('roles')->unsetRelation('permissions');
@@ -555,6 +557,7 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
     {
         $actor = $this->siteAdmin(['ViewAny']);
         $actor->assignGlobalRole(Utils::getPanelUserRoleName());
+
         resolve(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $actor->unsetRelation('roles')->unsetRelation('permissions');
         $this->withoutVite();
@@ -608,8 +611,8 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
             ->assertActionHidden('addSuppression')
             ->assertTableActionHidden('release', $record);
 
-        $this->assertDenied(fn () => AddEmailSuppressionAction::run('denied@example.test', $this->site->id));
-        $this->assertDenied(fn () => ReleaseEmailSuppressionAction::run($record));
+        $this->assertDenied(fn (): mixed => AddEmailSuppressionAction::run('denied@example.test', $this->site->id));
+        $this->assertDenied(fn (): mixed => ReleaseEmailSuppressionAction::run($record));
         $this->assertNull($record->refresh()->released_at);
         $this->assertSame(1, EmailSuppression::query()->count());
     }
@@ -632,7 +635,7 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
         foreach ([$foreign, $global] as $record) {
             $record->site_id = $this->site->id;
             $record->site_scope_key = 'site:' . $this->site->id;
-            $this->assertDenied(fn () => ReleaseEmailSuppressionAction::run($record));
+            $this->assertDenied(fn (): mixed => ReleaseEmailSuppressionAction::run($record));
             $this->assertNull($record->refresh()->released_at);
             try {
                 Livewire::test(ListEmailSuppressions::class)->callTableAction('release', $record);
@@ -640,6 +643,7 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
             } catch (ActionNotResolvableException) {
                 $this->addToAssertionCount(1);
             }
+
             $this->assertNull($record->refresh()->released_at);
         }
     }
@@ -649,14 +653,14 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
     {
         $this->siteAdmin(['ViewAny', 'Create']);
         session()->put('capell.current_site_id', $this->otherSite->id);
-        $this->assertDenied(fn () => AddEmailSuppressionAction::run('denied@example.test', $this->site->id));
+        $this->assertDenied(fn (): mixed => AddEmailSuppressionAction::run('denied@example.test', $this->site->id));
         $this->assertSame(0, EmailSuppression::query()->count());
 
         resolve(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $this->actingAsAdmin();
         $this->assertTrue($this->authenticatedUser()->isGlobalAdmin());
         session()->forget('capell.current_site_id');
-        $this->assertDenied(fn () => AddEmailSuppressionAction::run('denied@example.test', $this->site->id));
+        $this->assertDenied(fn (): mixed => AddEmailSuppressionAction::run('denied@example.test', $this->site->id));
         $this->assertSame(0, EmailSuppression::query()->count());
     }
 
@@ -676,6 +680,61 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
         $this->assertSame(1, EmailSuppression::query()->count());
         $this->assertNull($record->refresh()->released_at);
         $this->assertTrue(CheckEmailSuppressionAction::run('person@example.test', $record->site_scope_key));
+    }
+
+    #[Test]
+    public function somebody_who_looks_after_every_site_lifts_the_blocks_that_count_for_all_of_them(): void
+    {
+        $this->actingAsAdmin();
+        session()->forget('capell.current_site_id');
+        $shared = EmailSuppression::factory()->create(['reason' => SuppressionReason::Bounce]);
+        $ofOneSite = $this->suppression($this->site);
+
+        Livewire::test(ListEmailSuppressions::class)
+            ->assertCanSeeTableRecords([$shared])
+            ->assertCanNotSeeTableRecords([$ofOneSite])
+            ->callTableAction('release', $shared)
+            ->assertHasNoTableActionErrors();
+
+        $this->assertInstanceOf(CarbonImmutable::class, $shared->refresh()->released_at);
+        $this->assertFalse(CheckEmailSuppressionAction::run((string) $shared->email, 'global'));
+        $activity = ActivityLogCompat::activityModelClass();
+        $release = $activity::query()->where('log_name', 'email-suppressions')->where('event', 'released')->sole();
+        $this->assertNull(ActivityLogCompat::properties($release)['site_id']);
+        $this->assertDenied(fn (): mixed => ReleaseEmailSuppressionAction::run($ofOneSite));
+        $this->assertNull($ofOneSite->refresh()->released_at);
+    }
+
+    #[Test]
+    public function somebody_who_looks_after_some_sites_neither_sees_nor_lifts_a_block_for_all_of_them(): void
+    {
+        $actor = $this->siteAdmin(['ViewAny', 'Update']);
+        $actor->assignRoleForSite($this->otherSite, Role::query()->create(['name' => 'site_member', 'guard_name' => 'web', 'team_id' => $this->otherSite->id]));
+
+        $shared = EmailSuppression::factory()->create();
+
+        // No site is chosen, and there are two to choose from.
+        session()->forget('capell.current_site_id');
+        resolve(PermissionRegistrar::class)->setPermissionsTeamId(null);
+        $this->assertSame(0, EmailSuppressionResource::queryForSite(null)->count());
+        $this->assertDenied(fn (): mixed => ReleaseEmailSuppressionAction::run($shared));
+        $this->assertNull($shared->refresh()->released_at);
+    }
+
+    #[Test]
+    public function the_note_about_a_block_for_every_site_needs_no_site(): void
+    {
+        $this->actingAsAdmin();
+        session()->forget('capell.current_site_id');
+        $shared = EmailSuppression::factory()->create();
+        config()->set([
+            'database.connections.release-audit-test' => ['driver' => 'sqlite', 'database' => ':memory:'],
+            'activitylog.database_connection' => 'release-audit-test',
+        ]);
+
+        $this->assertTrue(ReleaseEmailSuppressionAction::run($shared));
+
+        $this->assertNull($shared->getConnection()->table('email_suppression_releases')->sole()->site_id);
     }
 
     /** @param Application $app
@@ -725,12 +784,14 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
         $registrar = resolve(PermissionRegistrar::class);
         $registrar->teams = true;
         $registrar->setPermissionsTeamId($this->site->id);
+
         $user = $this->createUser();
         Role::findOrCreate('suppression_admin', 'web');
         $user->assignRoleForSite($this->site, 'suppression_admin');
         foreach ($abilities as $ability) {
             $user->givePermissionTo(Permission::findOrCreate($ability . ':EmailSuppression', 'web'));
         }
+
         $registrar->forgetCachedPermissions();
         $this->actingAs($user);
         session()->put('capell.current_site_id', $this->site->id);
@@ -757,6 +818,7 @@ final class EmailSuppressionAdminTest extends EmailStudioTestCase
 
             return;
         }
+
         $this->fail('Expected authorisation to refuse this operation.');
     }
 }

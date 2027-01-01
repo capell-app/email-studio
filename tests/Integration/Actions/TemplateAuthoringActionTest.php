@@ -7,6 +7,7 @@ use Capell\EmailStudio\Actions\BuildAuthEmailMailMessageAction;
 use Capell\EmailStudio\Actions\CaptureEmailTemplateThemeScreenshotAction;
 use Capell\EmailStudio\Actions\CreateDefaultEmailTemplateThemeAction;
 use Capell\EmailStudio\Actions\CreateEmailTemplateOverrideAction;
+use Capell\EmailStudio\Actions\RenderEmailTemplateAction;
 use Capell\EmailStudio\Actions\RenderResolvedEmailTemplateAction;
 use Capell\EmailStudio\Contracts\CapturesEmailTemplateThemeScreenshots;
 use Capell\EmailStudio\Data\EmailContextData;
@@ -69,6 +70,18 @@ it('creates draft overrides from static definitions and activates versions with 
         ->and($rendered->html)->toContain('Capell Mail')
         ->and($rendered->html)->toContain('View receipt');
 });
+
+it("names the language of an owner's version in its email, and the language in use when the version has none", function (?string $locale, string $language): void {
+    app()->setLocale('fr');
+    $variant = EmailTemplateVariant::factory()->create(['locale' => $locale]);
+    $variant->theme()->associate(CreateDefaultEmailTemplateThemeAction::run(null, 'global', 'default', 'Capell Mail'))->save();
+
+    expect(RenderEmailTemplateAction::run($variant, new EmailContextData(preview: true))->html)->toContain('<html lang="' . $language . '">');
+})->with([
+    'German' => ['de', 'de'],
+    'Brazilian Portuguese' => ['pt_BR', 'pt-BR'],
+    'no language of its own' => [null, 'fr'],
+]);
 
 it('retires neutral-locale active variants and captures theme screenshots through the configured adapter', function (): void {
     $theme = CreateDefaultEmailTemplateThemeAction::run(null, 'global', 'default', 'Capell Mail');

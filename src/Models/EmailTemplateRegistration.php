@@ -9,6 +9,7 @@ use Capell\EmailStudio\Database\Factories\EmailTemplateRegistrationFactory;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Override;
 
 /**
@@ -43,6 +44,21 @@ class EmailTemplateRegistration extends Model
     ];
 
     protected static string $factory = EmailTemplateRegistrationFactory::class;
+
+    /**
+     * The template's own versions, for every site that has some; `override()` picks the one of this row.
+     *
+     * @return HasMany<EmailTemplate, $this>
+     */
+    public function overrides(): HasMany
+    {
+        return $this->hasMany(EmailTemplate::class, 'key', 'template_key');
+    }
+
+    public function override(): ?EmailTemplate
+    {
+        return $this->overrides->firstWhere('site_scope_key', $this->site_scope_key);
+    }
 
     #[Override]
     public function getTable(): string

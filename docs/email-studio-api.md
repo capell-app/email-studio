@@ -146,7 +146,7 @@ resolve(EmailProviderRegistry::class)->register(
 );
 ```
 
-Adapters return `ProviderSendResultData`. A provider-level failure should return `successful: false` and a failure reason. If the adapter throws, `DeliverEmailMessageAction` records the message and queued recipients as failed.
+Adapters return `ProviderSendResultData`. A provider-level failure should return `successful: false` and a failure reason. If the adapter throws, `DeliverEmailMessageAction` records the message as uncertain and does not send it again, because the provider may have it. An adapter that is certain nothing was sent, for example because the connection was refused, throws `RetryableEmailDeliveryException`: the message goes back to queued and the job tries again.
 
 ## Error Handling
 

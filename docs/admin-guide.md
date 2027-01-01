@@ -7,11 +7,11 @@ This guide is for editors who brand the emails customers receive and owners deci
 ### How to edit and brand a template
 
 1. Go to **Email Studio > Email Templates** and find the email you want (for example the welcome email).
-2. Use **Customise** to start your own editable version from the package default.
-3. Go to **Email Studio > Template Variants** and open the new draft for that template.
-4. Edit its subject, preview text, recipients, content, and selected email theme. Save the draft.
+2. Use **Customise**. A new draft opens: it starts from the version people receive now, or from the package default when there is none.
+3. You find the draft again under **Email Studio > Template Variants**. A version that is or was live is not changed there; open it and use **New draft from this version**.
+4. Edit the draft's subject, preview text, recipients, content, and selected email theme. Save the draft.
 5. Use **Preview draft** and **Send draft test** from the saved draft. These actions inspect that selected saved version, using its locale, sample variables, theme and delivery profile. Save any further edits before testing again.
-6. Use **Activate** explicitly when the tested draft is ready to become the version customers receive. Until then, ordinary sends keep using the active version or static default.
+6. Use **Activate** explicitly when the tested draft is ready to become the version customers receive. Until then, ordinary sends keep using the active version or static default. A password or verification email cannot be activated without its link, `{{ action_url }}`.
 
 The list shows each template's **Package**, **Coverage**, and **Status**, so you can see at a glance which emails are still on the **Static default** and which you have customised.
 
@@ -114,13 +114,15 @@ The list shows each template's **Package**, **Coverage**, and **Status**, so you
 
 ## Manage suppressions
 
-Select the site in the admin site switcher, then open **Email Studio > Suppressions**. The list shows active and released suppressions for that site. Global blocks and other sites are outside this screen.
+Select the site in the admin site switcher, then open **Email Studio > Suppressions**. The list shows active and released suppressions for that site.
+
+A welcome or sign-in email is sent for all sites, so when one bounces the address is blocked on every site. To see and release those blocks, choose all sites in the site switcher. This needs an administrator who looks after every site.
 
 Use **Suppress address** to block an address on the selected site, with an optional note. Adding a previously released manual suppression activates it again.
 
-Use **Release suppression** after confirming that the recipient can receive email. The record stays in the list with its release time. Other active suppressions for the address, including global blocks, still prevent delivery.
+Use **Release suppression** after confirming that the recipient can receive email. The record stays in the list with its release time. Other active suppressions for the address, such as one for every site, still prevent delivery.
 
-Administrators need suppression view permission to open the screen, create permission to add an address and update permission to release a suppression. A site must be selected before either operation is available.
+Administrators need suppression view permission to open the screen, create permission to add an address and update permission to release a suppression. A site must be selected before you can add an address.
 
 ## Set up delivery
 

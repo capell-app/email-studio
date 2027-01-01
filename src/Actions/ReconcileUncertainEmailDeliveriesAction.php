@@ -35,6 +35,8 @@ final class ReconcileUncertainEmailDeliveriesAction
         $reconciled = 0;
         $failed = 0;
 
+        $this->releaseInterruptedMessages();
+
         EmailMessage::query()
             ->where('status', EmailMessageStatus::Uncertain->value)
             ->lazyById(self::PAGE_SIZE)
@@ -63,5 +65,20 @@ final class ReconcileUncertainEmailDeliveriesAction
             });
 
         return ['reconciled' => $reconciled, 'failed' => $failed];
+    }
+
+    /** A worker killed while sending leaves its message on "Sending", and the job's next attempt does not touch it. */
+    private function releaseInterruptedMessages(): void
+    {
+        $lockSeconds = config('capell-email-studio.sending_lock_ttl_seconds', 900);
+
+        EmailMessage::query()
+            ->where('status', EmailMessageStatus::Sending->value)
+            ->where('updated_at', '<=', now()->subSeconds(is_numeric($lockSeconds) ? (int) $lockSeconds : 900))
+            ->update([
+                'status' => EmailMessageStatus::Uncertain->value,
+                'failure_reason' => Crypt::encryptString((string) __('capell-email-studio::package.delivery.uncertain_interrupted')),
+                'updated_at' => now(),
+            ]);
     }
 }

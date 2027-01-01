@@ -6,6 +6,7 @@ namespace Capell\EmailStudio\Models;
 
 use Capell\Core\Support\TableName;
 use Capell\EmailStudio\Database\Factories\EmailTemplateThemeFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -41,6 +42,19 @@ class EmailTemplateTheme extends Model
     ];
 
     protected static string $factory = EmailTemplateThemeFactory::class;
+
+    /** The theme a template uses: the site's own before the shared one, and whichever theme was made the default when the template asks for "default". */
+    public static function forTemplate(string $key, string $siteScopeKey): ?self
+    {
+        return self::query()
+            ->whereIn('site_scope_key', [$siteScopeKey, 'global'])
+            ->where(static fn (Builder $query): Builder => $key === 'default'
+                ? $query->where('is_default', true)->orWhere('key', $key)
+                : $query->where('key', $key))
+            ->orderByRaw('case when site_scope_key = ? then 0 else 1 end', [$siteScopeKey])
+            ->orderByDesc('is_default')
+            ->first();
+    }
 
     #[Override]
     public function getTable(): string

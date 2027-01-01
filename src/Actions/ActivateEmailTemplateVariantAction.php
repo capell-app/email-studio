@@ -9,6 +9,7 @@ use Capell\EmailStudio\Enums\EmailVariantStatus;
 use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -20,10 +21,14 @@ class ActivateEmailTemplateVariantAction
     use AsFake;
     use AsObject;
 
+    /** Account mails that are of no use without their link. */
+    private const array MAILS_WITH_A_LINK = ['auth.reset-password', 'auth.verify-email'];
+
     public function handle(EmailTemplateVariant $variant, ?int $approvedBy = null): EmailTemplateVariant
     {
         return DB::transaction(function () use ($variant, $approvedBy): EmailTemplateVariant {
             $variant->loadMissing('template');
+            $this->assertCarriesItsLink($variant);
 
             EmailTemplateVariant::query()
                 ->where('email_template_id', $variant->email_template_id)
@@ -49,5 +54,28 @@ class ActivateEmailTemplateVariantAction
 
             return $variant->refresh();
         });
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function assertCarriesItsLink(EmailTemplateVariant $variant): void
+    {
+        if (! in_array($variant->template?->key, self::MAILS_WITH_A_LINK, true)) {
+            return;
+        }
+
+        foreach ([$variant->html_body, $variant->text_body] as $index => $body) {
+            // A plain text part that is empty is left out of the mail.
+            if ($index === 1 && blank($body)) {
+                continue;
+            }
+
+            if (preg_match('/\{\{\s*action_url\s*\}\}/', $body) !== 1) {
+                throw ValidationException::withMessages([
+                    'html_body' => __('capell-email-studio::templates.messages.link_missing', ['link' => '{{ action_url }}']),
+                ]);
+            }
+        }
     }
 }

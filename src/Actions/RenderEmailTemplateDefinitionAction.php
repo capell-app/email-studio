@@ -9,7 +9,6 @@ use Capell\EmailStudio\Data\EmailTemplateDefinitionData;
 use Capell\EmailStudio\Data\RenderedEmailData;
 use Capell\EmailStudio\Models\EmailTemplateTheme;
 use Capell\EmailStudio\Support\EmailVariableRenderer;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -44,7 +43,7 @@ class RenderEmailTemplateDefinitionAction
         return new RenderedEmailData(
             subject: $rendered->subject,
             previewText: $rendered->previewText,
-            html: ApplyEmailTemplateThemeAction::run($rendered->html, $theme, $rendered->previewText),
+            html: ApplyEmailTemplateThemeAction::run($rendered->html, $theme, $rendered->previewText, $definition->defaultLocale),
             text: $rendered->text,
             headers: $rendered->headers,
         );
@@ -100,20 +99,13 @@ class RenderEmailTemplateDefinitionAction
         $siteScopeKey = $context->metadata['site_scope_key'] ?? 'global';
         $siteScopeKey = is_string($siteScopeKey) && $siteScopeKey !== '' ? $siteScopeKey : 'global';
 
-        $find = fn (): ?EmailTemplateTheme => EmailTemplateTheme::query()
-            ->where('key', $definition->defaultThemeKey)
-            ->whereIn('site_scope_key', [$siteScopeKey, 'global'])
-            ->orderByRaw('case when site_scope_key = ? then 0 else 1 end', [$siteScopeKey])
-            ->when($siteScopeKey !== 'global', fn (Builder $query): Builder => $query->orderByDesc('site_id'))
-            ->first();
-
-        $theme = $find();
+        $theme = EmailTemplateTheme::forTemplate($definition->defaultThemeKey, $siteScopeKey);
 
         if (! $theme instanceof EmailTemplateTheme && $definition->defaultThemeKey === 'default') {
             EnsureDefaultEmailTemplateThemeAction::run();
-            $theme = $find();
+            $theme = EmailTemplateTheme::forTemplate($definition->defaultThemeKey, $siteScopeKey);
         }
 
-        return $theme instanceof EmailTemplateTheme ? $theme : null;
+        return $theme;
     }
 }

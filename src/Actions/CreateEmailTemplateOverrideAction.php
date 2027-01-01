@@ -12,6 +12,7 @@ use Capell\EmailStudio\Models\EmailTemplate;
 use Capell\EmailStudio\Models\EmailTemplateTheme;
 use Capell\EmailStudio\Models\EmailTemplateVariant;
 use Capell\EmailStudio\Support\EmailTemplateRegistry;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -54,6 +55,20 @@ class CreateEmailTemplateOverrideAction
                 ],
             );
 
+            // What people receive now: the site's own version, or else the one for all sites.
+            $live = EmailTemplateVariant::query()
+                ->whereHas('template', fn (Builder $query): Builder => $query->where('key', $definition->key))
+                ->whereIn('site_scope_key', [$siteScopeKey, 'global'])
+                ->where('status', EmailVariantStatus::Active)
+                ->where(fn (Builder $query): Builder => $query->where('locale', $locale ?? $definition->defaultLocale)->orWhereNull('locale'))
+                ->orderByRaw('CASE WHEN site_scope_key = ? THEN 0 ELSE 1 END', [$siteScopeKey])
+                ->orderByRaw('CASE WHEN locale IS NULL THEN 1 ELSE 0 END')
+                ->first();
+
+            if ($live instanceof EmailTemplateVariant) {
+                return CopyEmailTemplateVariantAction::run($live, $template);
+            }
+
             $latestVersion = $template->variants()
                 ->where('site_scope_key', $siteScopeKey)
                 ->max('version');
@@ -92,11 +107,7 @@ class CreateEmailTemplateOverrideAction
             EnsureDefaultEmailTemplateThemeAction::run();
         }
 
-        $theme = EmailTemplateTheme::query()
-            ->where('key', $definition->defaultThemeKey)
-            ->whereIn('site_scope_key', [$siteScopeKey, 'global'])
-            ->orderByRaw('case when site_scope_key = ? then 0 else 1 end', [$siteScopeKey])
-            ->first();
+        $theme = EmailTemplateTheme::forTemplate($definition->defaultThemeKey, $siteScopeKey);
 
         if (! $theme instanceof EmailTemplateTheme) {
             return null;

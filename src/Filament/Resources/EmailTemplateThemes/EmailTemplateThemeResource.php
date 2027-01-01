@@ -27,12 +27,14 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\Rules\Unique;
 use Override;
 
 final class EmailTemplateThemeResource extends Resource
@@ -64,6 +66,13 @@ final class EmailTemplateThemeResource extends Resource
             TextInput::make('key')
                 ->label(__('capell-email-studio::templates.fields.key'))
                 ->required()
+                ->unique(
+                    ignoreRecord: true,
+                    modifyRuleUsing: static fn (Unique $rule, Get $get): Unique => $rule->where(
+                        'site_scope_key',
+                        is_numeric($get('site_id')) ? 'site:' . (int) $get('site_id') : 'global',
+                    ),
+                )
                 ->maxLength(255),
             TextInput::make('name')
                 ->label(__('capell-email-studio::templates.fields.name'))
